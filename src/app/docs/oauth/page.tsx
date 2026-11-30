@@ -64,7 +64,7 @@ const me = await (await fetch("/auth/session")).json();`}
 http.Redirect(w, r, "/auth/oauth/google", http.StatusFound)
 
 // Read it back like any authenticated request:
-sess := session.FromContext(r.Context()) // *session.Session, never the raw ID
+sess := handler.SessionFromContext(r.Context()) // *session.Session, never the raw ID
 _ = sess`}
         />
       </Section>
