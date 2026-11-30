@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { attemptCopy, clampTabIndex } from "@/lib/docs-ui";
 
 export function PageHeader({
   kicker,
@@ -63,18 +64,13 @@ export function Code({
   const list = tabs !== undefined && tabs.length > 0 ? tabs : undefined;
   const [active, setActive] = useState(0);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
-  const clamped = list !== undefined ? Math.min(active, list.length - 1) : 0;
+  const clamped = clampTabIndex(active, list?.length ?? 0);
   const shownTab = list?.[clamped];
   const text = shownTab !== undefined ? shownTab.code : (code ?? "");
   const shownLang = shownTab?.lang ?? lang ?? "go";
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopyState("copied");
-    } catch {
-      // Clipboard API unavailable: ask the user to copy manually.
-      setCopyState("manual");
-    }
+    // Clipboard API missing or denied: ask the user to copy manually.
+    setCopyState(await attemptCopy(() => navigator.clipboard.writeText(text)));
     setTimeout(() => setCopyState("idle"), 1600);
   }
   return (

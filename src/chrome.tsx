@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { NAV_SECTIONS } from "@/nav";
+import { isActivePath, matchSearchLinks } from "@/lib/docs-ui";
 
 const FLAT_LINKS = NAV_SECTIONS.flatMap((s) =>
   s.links.map((l) => ({ ...l, section: s.title })),
@@ -13,15 +14,7 @@ const FLAT_LINKS = NAV_SECTIONS.flatMap((s) =>
 export function SiteSearch() {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
-  const results = useMemo(() => {
-    if (!q) return [];
-    return FLAT_LINKS.filter(
-      (l) =>
-        l.label.toLowerCase().includes(q) ||
-        l.section.toLowerCase().includes(q) ||
-        (l.blurb !== undefined && l.blurb.toLowerCase().includes(q)),
-    ).slice(0, 8);
-  }, [q]);
+  const results = useMemo(() => matchSearchLinks(FLAT_LINKS, query), [query]);
   return (
     <div className="relative ml-auto w-64 max-w-[60vw] sm:w-[35rem]">
       <input
@@ -104,7 +97,7 @@ export function SectionTabs() {
 
 export function SidebarLink({ href, children }: { href: string; children: ReactNode }) {
   const pathname = usePathname();
-  const active = pathname === href;
+  const active = isActivePath(pathname, href);
   return (
     <Link
       href={href}
