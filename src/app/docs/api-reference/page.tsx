@@ -78,7 +78,8 @@ export default function ApiReference() {
         <KeyTable
           rows={[
             ["oauth.NewRegistry()", "Provider registry for login and linking."],
-            ["Providers", "Google, GitHub, Microsoft, Apple, Facebook, Discord, X."],
+            ["oauth.SupportedProviders", "Google, GitHub, Microsoft, Apple, Facebook, Discord, X."],
+            ["oauth.NewProvider(id, cfg)", "Build one provider from its config."],
           ]}
         />
       </Section>
