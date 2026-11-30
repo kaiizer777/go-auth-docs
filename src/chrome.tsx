@@ -57,44 +57,6 @@ export function SiteSearch() {
   );
 }
 
-export function SectionTabs() {
-  const pathname = usePathname();
-  const section = useMemo(
-    () => NAV_SECTIONS.find((s) => s.links.some((l) => isActivePath(pathname, l.href))),
-    [pathname],
-  );
-  if (!section) return null;
-  return (
-    <div className="sticky top-14 z-[5] border-b border-white/8 bg-[#060607]/90 backdrop-blur">
-      <nav
-        aria-label={`${section.title} pages`}
-        className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-5 py-2"
-      >
-        <span className="mr-2 hidden shrink-0 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-600 sm:inline">
-          {section.title}
-        </span>
-        {section.links.map((link) => {
-          const active = isActivePath(pathname, link.href);
-          return (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={active ? "page" : undefined}
-              className={`shrink-0 rounded-[7px] border px-3 py-1.5 text-[13px] font-medium transition-[border-color,box-shadow,color] duration-150 ease-out ${
-                active
-                  ? "border-t-emerald-200/60 border-l border-l-emerald-500/50 border-r border-r-emerald-500/50 border-b border-b-emerald-800 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-600 text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_6px_rgba(0,0,0,0.35)]"
-                  : "border-white/8 bg-gradient-to-b from-zinc-700 to-zinc-800 text-zinc-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_3px_rgba(0,0,0,0.2)] hover:border-t-white/18 hover:text-zinc-100"
-              }`}
-            >
-              {link.label}
-            </Link>
-          );
-        })}
-      </nav>
-    </div>
-  );
-}
-
 export function SidebarLink({ href, children }: { href: string; children: ReactNode }) {
   const pathname = usePathname();
   const active = isActivePath(pathname, href);
