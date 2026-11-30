@@ -21,7 +21,7 @@ export function SiteSearch() {
     ).slice(0, 8);
   }, [q]);
   return (
-    <div className="relative ml-auto w-44 sm:w-56">
+    <div className="relative ml-auto w-28 sm:w-56">
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}

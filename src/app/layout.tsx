@@ -52,7 +52,7 @@ export default function RootLayout({
               <span className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-400 text-sm font-black text-zinc-950">
                 G
               </span>
-              <span className="text-sm font-semibold tracking-tight">
+              <span className="hidden text-sm font-semibold tracking-tight min-[380px]:inline">
                 go-auth <span className="text-zinc-500">docs</span>
               </span>
             </Link>
