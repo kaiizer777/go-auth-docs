@@ -26,8 +26,8 @@ export function SiteSearch() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         type="search"
-        placeholder="Search docs…"
-        aria-label="Search docs"
+        placeholder="Search sections…"
+        aria-label="Search sections"
         className="w-full rounded-md border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-400/50 focus:outline-none"
       />
       {q && (

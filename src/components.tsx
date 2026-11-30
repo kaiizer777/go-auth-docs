@@ -46,20 +46,16 @@ export function Section({
 }
 
 export function Code({ code, lang }: { code: string; lang?: string }) {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   async function copy() {
     try {
       await navigator.clipboard.writeText(code);
+      setCopyState("copied");
     } catch {
-      const ta = document.createElement("textarea");
-      ta.value = code;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
+      // Clipboard API unavailable: ask the user to copy manually.
+      setCopyState("manual");
     }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    setTimeout(() => setCopyState("idle"), 1600);
   }
   return (
     <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/70">
@@ -73,7 +69,7 @@ export function Code({ code, lang }: { code: string; lang?: string }) {
           aria-label="Copy code to clipboard"
           className="rounded px-2 py-1 font-mono text-[11px] text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-emerald-300"
         >
-          {copied ? "Copied ✓" : "Copy"}
+          {copyState === "copied" ? "Copied ✓" : copyState === "manual" ? "Select + copy manually" : "Copy"}
         </button>
       </div>
       <pre className="overflow-x-auto p-4 text-[13px] leading-relaxed text-zinc-200">

@@ -21,7 +21,7 @@ export default function Infra() {
       </Section>
       <Section title="Handler">
         <Code
-          code={`// Framework-agnostic: standard library mux.\n// Mounts /health, /ready, /version plus the /auth routes.\n mux := http.NewServeMux()\nhandler := SecurityHeaders(cfg)(CORS(cfg)(mux))`}
+          code={`// Framework-agnostic: standard library mux.\n// Mounts /health, /ready, /version plus the /auth routes.\nmux := http.NewServeMux()\nhandler := SecurityHeaders(cfg)(CORS(cfg)(mux))`}
         />
       </Section>
       <Section title="Pool tuning">
