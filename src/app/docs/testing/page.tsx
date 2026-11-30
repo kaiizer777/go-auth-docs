@@ -6,7 +6,7 @@ export default function Testing() {
       <PageHeader
         kicker="Reference"
         title="Testing & verification"
-        lede="How V1 proves itself: unit suites per package, real-PostgreSQL integration, cross-engine matrix, security regression, and e2e journeys."
+        lede="How GO-Auth proves itself: unit suites per package, real-PostgreSQL integration, cross-engine matrix, security regression, and e2e journeys."
       />
       <Section title="Unit suites">
         <KeyTable
