@@ -10,6 +10,7 @@ export default function Middleware() {
       />
       <Section title="RequireAuth">
         <Code
+          lang="go"
           code={`// Enforces transport binding and injects *session.Session.\nmux.Handle("/api/profile", handler.RequireAuth(sessionSvc, cfg)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n    sess := handler.SessionFromContext(r.Context()) // *session.Session, never the raw ID\n    _ = sess\n})))\n\n// Raw token comes from exactly one transport.\nrawID, err := session.ReadSessionCookie(r, cfg) // or session.ReadBearerToken(r)`}
         />
         <Callout variant="security" title="Transport binding">
@@ -29,7 +30,7 @@ export default function Middleware() {
             ["Ambiguous transport", "A request carrying both a Bearer token (X-Auth-Type: bearer) and a session cookie is rejected."],
           ]}
         />
-        <Code code={`mux.Handle("/auth/login", csrf.PreAuthMiddleware(cfg)(loginHandler))\nmux.Handle("/api/", csrf.Middleware(cfg)(handler.RequireAuth(sessionSvc, cfg)(apiHandler)))`} />
+        <Code lang="go" code={`mux.Handle("/auth/login", csrf.PreAuthMiddleware(cfg)(loginHandler))\nmux.Handle("/api/", csrf.Middleware(cfg)(handler.RequireAuth(sessionSvc, cfg)(apiHandler)))`} />
       </Section>
       <Section title="Security headers">
         <p>
@@ -38,7 +39,7 @@ export default function Middleware() {
           cleartext HTTP and when disabled; dial custom CSP and frame options
           through config.
         </p>
-        <Code code={`mux.Handle("/", handler.SecurityHeaders(cfg)(mux))`} />
+        <Code lang="go" code={`mux.Handle("/", handler.SecurityHeaders(cfg)(mux))`} />
       </Section>
       <Section title="Wiring order">
         <p>
@@ -47,6 +48,7 @@ export default function Middleware() {
           CSRF-exempt; everything else state-changing is wrapped.
         </p>
         <Code
+          lang="go"
           code={`// Outermost → innermost. Mount once at startup.
 root := handler.SecurityHeaders(cfg)(CORS(cfg)(mux))
 
@@ -68,8 +70,9 @@ mux.Handle("/auth/oauth/", handler.OAuth(cfg, svc, registry))`}
             ["TOTP budget", "Bounded by TOTP.MaxAttemptsPerWindow per window."],
           ]}
         />
-        <Code code={`lim := ratelimit.NewLimiter(window, max)\n// On excess: ratelimit.WriteRateLimitError(w, retryAfter) // 429 + Retry-After`} />
+        <Code lang="go" code={`lim := ratelimit.NewLimiter(window, max)\n// On excess: ratelimit.WriteRateLimitError(w, retryAfter) // 429 + Retry-After`} />
         <Code
+          lang="go"
           code={`// Dual-dimension check: IP and account budgets are independent.
 if !lim.Allow(ratelimit.IPKey(r)) || !lim.Allow(ratelimit.AccountKey(userID)) {
     ratelimit.WriteRateLimitError(w, retryAfter) // 429 + Retry-After; janitor prunes windows
