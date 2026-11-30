@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "GO-Auth docs",
   description:
-    "Dark premium reference for the GO-Auth Go authentication library (V1).",
+    "Dark premium reference for the GO-Auth Go authentication library.",
 };
 
 function Sidebar() {
@@ -53,9 +53,6 @@ export default function RootLayout({
                 GO-Auth <span className="text-zinc-500">docs</span>
               </span>
             </Link>
-            <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-              V1
-            </span>
             <span className="mr-4 hidden text-xs text-zinc-500 md:block">
               Dark-only premium reference
             </span>
@@ -70,7 +67,7 @@ export default function RootLayout({
             {children}
             <Pager />
             <footer className="mt-10 border-t border-zinc-800/60 pt-6 text-xs text-zinc-600">
-              GO-Auth V1 docs — dark-only reference for{" "}
+              GO-Auth docs — dark-only reference for{" "}
               <code className="font-mono text-zinc-500">
                 github.com/kaiizer777/go-auth
               </code>
