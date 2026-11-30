@@ -60,7 +60,7 @@ export function SiteSearch() {
 export function SectionTabs() {
   const pathname = usePathname();
   const section = useMemo(
-    () => NAV_SECTIONS.find((s) => s.links.some((l) => l.href === pathname)),
+    () => NAV_SECTIONS.find((s) => s.links.some((l) => isActivePath(pathname, l.href))),
     [pathname],
   );
   if (!section) return null;
@@ -74,7 +74,7 @@ export function SectionTabs() {
           {section.title}
         </span>
         {section.links.map((link) => {
-          const active = link.href === pathname;
+          const active = isActivePath(pathname, link.href);
           return (
             <Link
               key={link.href}
@@ -130,9 +130,9 @@ export function MobileNav() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    aria-current={pathname === link.href ? "page" : undefined}
+                    aria-current={isActivePath(pathname, link.href) ? "page" : undefined}
                     className={`block rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-zinc-900 hover:text-emerald-300 ${
-                      pathname === link.href
+                      isActivePath(pathname, link.href)
                         ? "text-emerald-300"
                         : "text-zinc-400"
                     }`}
