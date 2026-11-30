@@ -90,6 +90,22 @@ export default function OAuth() {
           ]}
         />
       </Section>
+      <Section title="Provider credentials">
+        <p>
+          Secrets come from the environment and never touch logs — adapters
+          redact via slog.LogValuer. Redirect URLs must match the registered
+          callback path exactly or the provider rejects the exchange.
+        </p>
+        <Code
+          code={`// Client secrets stay in the environment; only IDs are safe to print.
+cfg.Google.ClientID = os.Getenv("GOOGLE_CLIENT_ID")
+cfg.Google.ClientSecret = os.Getenv("GOOGLE_CLIENT_SECRET") // redacted in logs
+cfg.Google.RedirectURL = "https://app.example.com/auth/oauth/google/callback"
+
+// Fail closed when the provider will not assert a verified email.
+cfg.X.RequireVerifiedEmail = true // OAUTH_EMAIL_REQUIRED instead of linking blind`}
+        />
+      </Section>
       <Section title="Registering providers">
         <Code
           code={`package main
@@ -140,6 +156,21 @@ _ = sess
 // From the browser, start the flow with a redirect; the handler
 // sets the signed oauth_state cookie for you.
 http.Redirect(w, r, "/auth/oauth/google", http.StatusFound)`}
+        />
+      </Section>
+      <Section title="Unverified-email link block">
+        <p>
+          A local account with an unverified address never auto-links to a
+          provider identity — the flow stops with 409 and the addresses stay
+          separate until the local email is verified.
+        </p>
+        <Code
+          code={`// Provider asserts verified user@external.com, but the local
+// account user@external.com is still unverified:
+// → 409 OAUTH_ACCOUNT_LINK_CONFLICT, no session minted.
+//
+// After the user verifies the local address, retrying the same
+// callback links the identities and issues a normal session.`}
         />
       </Section>
       <Section title="Routes">

@@ -39,6 +39,58 @@ await fetch("/auth/totp/verify", {
           lang="js"
         />
       </Section>
+      <Section title="Lifecycle walkthrough">
+        <p>
+          Every call below is authenticated (session cookie or bearer) plus
+          the CSRF header where the route requires it. Codes come from the
+          authenticator app seeded by the enroll URI.
+        </p>
+        <Code
+          tabs={[
+            {
+              label: "Enroll",
+              lang: "sh",
+              code: `# POST /auth/totp/enroll → 200 {"otpauth_url": "otpauth://totp/..."}
+# Scan the URI, then confirm with a fresh code.
+curl -s -X POST localhost:8080/auth/totp/enroll -b jar.txt \\
+  -H "X-CSRF-Token: $CSRF"`,
+            },
+            {
+              label: "Confirm",
+              lang: "sh",
+              code: `# POST /auth/totp/confirm enables 2FA on first valid code.
+curl -s -X POST localhost:8080/auth/totp/confirm -b jar.txt \\
+  -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \\
+  -d '{"code":"123456"}'`,
+            },
+            {
+              label: "Verify",
+              lang: "sh",
+              code: `# POST /auth/totp/verify redeems challenge + code for a session.
+# Replay or expiry → 400 TOTP_CODE_REPLAYED / 401 TWO_FACTOR_TOKEN_EXPIRED.
+curl -s -X POST localhost:8080/auth/totp/verify \\
+  -H 'Content-Type: application/json' \\
+  -d '{"challenge_token":"<challenge>","code":"123456"}'`,
+            },
+            {
+              label: "Backup",
+              lang: "sh",
+              code: `# One backup code buys exactly one session, then burns.
+curl -s -X POST localhost:8080/auth/totp/backup \\
+  -H 'Content-Type: application/json' \\
+  -d '{"challenge_token":"<challenge>","backup_code":"ABCD1234"}'`,
+            },
+            {
+              label: "Disable",
+              lang: "sh",
+              code: `# Needs fresh auth: a password re-check or a valid TOTP code.
+curl -s -X POST localhost:8080/auth/totp/disable -b jar.txt \\
+  -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \\
+  -d '{"code":"123456"}'`,
+            },
+          ]}
+        />
+      </Section>
       <Section title="Rate limits and replay">
         <KeyTable
           rows={[
