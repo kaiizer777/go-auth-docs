@@ -92,3 +92,47 @@ table {
     scroll-behavior: auto;
   }
 }
+
+/* Premium snippet theme. Scoped to .docs-snippet so inline `code` and
+   tables outside snippet blocks render exactly as before. */
+.docs-snippet pre {
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f46 transparent;
+}
+
+.docs-snippet pre::-webkit-scrollbar {
+  height: 8px;
+}
+
+.docs-snippet pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.docs-snippet pre::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 8px;
+}
+
+/* Long lines scroll horizontally; overrides the global anywhere-wrap. */
+.docs-snippet code {
+  overflow-wrap: normal;
+  white-space: pre;
+  font-variant-ligatures: none;
+}
+
+/* Dependency-free token hooks for future highlighting; unused until a
+   tokenizer emits these classes, so current plain-text output is unchanged. */
+.docs-snippet .tok-kw { color: #6ee7b7; }
+.docs-snippet .tok-str { color: #fcd34d; }
+.docs-snippet .tok-num { color: #fbbf24; }
+.docs-snippet .tok-fn { color: #7dd3fc; }
+.docs-snippet .tok-op { color: #a1a1aa; }
+.docs-snippet .tok-com { color: #8b8b93; font-style: italic; }
+
+@media (prefers-reduced-motion: reduce) {
+  .docs-snippet *,
+  .docs-snippet *::before,
+  .docs-snippet *::after {
+    transition: none !important;
+  }
+}
