@@ -27,9 +27,10 @@ export default function ErrorReference() {
             ["501", "TRANSACTION_UNSUPPORTED", "Standalone MongoDB without the dev opt-in."],
             ["500", "DATABASE_ADAPTER_FAILED", "Sanitized to INTERNAL_ERROR on the wire."],
             ["500", "INTERNAL_ERROR", "Generic fallback; details stay server-side."],
+            ["500", "DATABASE_ERROR / MIGRATION_FAILED", "Storage failure vs failed migration (default mapping)."],
             ["404", "NOT_FOUND", "Unknown route or resource."],
             ["405", "METHOD_NOT_ALLOWED", "Wrong method for a known route."],
-            ["400", "INVALID_CONFIG", "Rejected Config value (pool, CORS, headers, TOTP, OAuth)."],
+            ["500", "INVALID_CONFIG", "Rejected Config value (pool, CORS, headers, TOTP, OAuth)."],
           ]}
         />
       </Section>
@@ -37,6 +38,9 @@ export default function ErrorReference() {
         <EndpointTable
           rows={[
             ["401", "INVALID_CREDENTIALS", "Bad email/password; timing-equalized."],
+            ["401", "UNAUTHENTICATED", "Missing or invalid authentication."],
+            ["409", "USER_ALREADY_EXISTS / EMAIL_ALREADY_EXISTS", "Duplicate registration."],
+            ["404", "USER_NOT_FOUND", "No user matches the lookup."],
             ["400", "INVALID_TOKEN / TOKEN_EXPIRED", "Unknown/consumed token vs lapsed TTL."],
             ["400", "PASSWORD_TOO_SHORT / TOO_LONG", "Outside the 8–128 rune policy window."],
             ["400", "PASSWORD_TOO_COMMON", "Hit on the top-3,000 blocklist."],
