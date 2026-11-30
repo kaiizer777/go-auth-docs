@@ -6,7 +6,7 @@ export default function Endpoints() {
       <PageHeader
         kicker="Reference"
         title="Endpoint reference"
-        lede="Every mounted route across all V1 phases. Most canonical /auth paths map 1:1 under /api/auth; three aliases are renamed (see Alias paths). OAuth callbacks are the only CSRF-exempt routes."
+        lede="Every mounted route in the library. Most canonical /auth paths map 1:1 under /api/auth; three aliases are renamed (see Alias paths). OAuth callbacks are the only CSRF-exempt routes."
       />
       <Section title="Health & pre-auth">
         <EndpointTable
@@ -16,7 +16,7 @@ export default function Endpoints() {
           ]}
         />
       </Section>
-      <Section title="Core auth (Phase 3)">
+      <Section title="Core auth">
         <EndpointTable
           rows={[
             ["POST", "/auth/signup", "Create account; async verification email; anti-enumerated."],
@@ -28,7 +28,7 @@ export default function Endpoints() {
           ]}
         />
       </Section>
-      <Section title="Sessions (Phase 4)">
+      <Section title="Sessions">
         <EndpointTable
           rows={[
             ["GET", "/auth/session", "Current session (64-char digest id, never the raw token)."],
@@ -39,7 +39,7 @@ export default function Endpoints() {
           ]}
         />
       </Section>
-      <Section title="OAuth (Phases 6 + 9)">
+      <Section title="OAuth">
         <EndpointTable
           rows={[
             ["GET", "/auth/oauth/{provider}", "Initiate flow; sets the signed state cookie."],
@@ -59,7 +59,7 @@ export default function Endpoints() {
           </p>
         </Callout>
       </Section>
-      <Section title="TOTP (Phase 7)">
+      <Section title="TOTP">
         <EndpointTable
           rows={[
             ["POST", "/auth/totp/enroll", "Start enrollment; returns the otpauth URI."],

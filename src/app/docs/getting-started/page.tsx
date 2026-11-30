@@ -6,7 +6,7 @@ export default function GettingStarted() {
       <PageHeader
         kicker="Getting started"
         title="Getting started"
-        lede="What go-auth is, how the V1 phases map to these docs, and where to go first."
+        lede="What go-auth is, how this reference is organized, and where to go first."
       />
       <Section title="What go-auth is">
         <p>
@@ -16,7 +16,7 @@ export default function GettingStarted() {
           middleware (CSRF, rate limiting, security headers).
         </p>
       </Section>
-      <Section title="Phase map">
+      <Section title="Map">
         <KeyTable
           rows={[
             ["Core auth", "Signup, login, verification, password reset."],
@@ -24,7 +24,7 @@ export default function GettingStarted() {
             ["Security baseline", "CSRF, rate limits, security headers."],
             ["OAuth / TOTP", "Provider login and two-factor challenges."],
             ["Database", "Postgres reference, MySQL 8, MongoDB 6 adapters."],
-            ["Errors / Testing", "Typed error codes and verification workflow."],
+            ["Errors / Testing", "Typed error codes and test suites."],
           ]}
         />
       </Section>

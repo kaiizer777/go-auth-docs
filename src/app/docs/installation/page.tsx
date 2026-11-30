@@ -30,7 +30,7 @@ export default function Installation() {
       </Section>
       <Section title="Next">
         <p>
-          Continue to getting started for the V1 phase map, then quickstart for
+          Continue to getting started for the map, then quickstart for
           the first running handler.
         </p>
         <Callout variant="warning" title="No credentials in code">

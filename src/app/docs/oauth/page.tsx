@@ -6,7 +6,7 @@ export default function OAuth() {
       <PageHeader
         kicker="Security & login"
         title="OAuth (Big 3)"
-        lede="Google, GitHub, and Apple sign-in with mandatory PKCE, signed state CSRF defense, verified-email linking, and a bridge into the Phase 4 session engine."
+        lede="Google, GitHub, and Apple sign-in with mandatory PKCE, signed state CSRF defense, verified-email linking, and a bridge into the session engine."
       />
       <Section title="Flow defenses">
         <KeyTable
@@ -43,7 +43,7 @@ export default function OAuth() {
         />
         <p>
           Every route also exists under the /api/auth/oauth/* aliases. The
-          callback completes by issuing a normal Phase 4 session (cookie or
+          callback completes by issuing a normal session (cookie or
           bearer).
         </p>
       </Section>
@@ -60,7 +60,7 @@ const me = await (await fetch("/auth/session")).json();`}
         />
         <Code
           code={`// Same flow from a Go handler: redirect to the initiation URL.
-// The callback issues a normal Phase 4 session (cookie or bearer).
+// The callback issues a normal session (cookie or bearer).
 http.Redirect(w, r, "/auth/oauth/google", http.StatusFound)
 
 // Read it back like any authenticated request:

@@ -14,7 +14,7 @@ export default function Testing() {
             ["config", "Defaults, env overrides, BaseURL rules, pool limits, RedactURL across postgres/MySQL/Mongo."],
             ["crypto", "RFC 9106 Argon2id vectors, 32-byte token entropy, SHA-256 digests, blocklist matching."],
             ["session / csrf / ratelimit", "Dual timeouts, token rotation, Double Submit validation, window + dimension isolation."],
-            ["oauth (+ phase 9)", "PKCE/state engines, per-provider URL/exchange/userinfo parsing against mock servers."],
+            ["oauth (all providers)", "PKCE/state engines, per-provider URL/exchange/userinfo parsing against mock servers."],
             ["totp", "AES-GCM round-trip, ±1-step validation, backup hash/consume, challenge token lifecycle."],
           ]}
         />
@@ -24,7 +24,7 @@ export default function Testing() {
           rows={[
             ["auth / session", "End-to-end signup → verify → login → rotation → revocation with single-use enforcement."],
             ["csrf_auth", "Double Submit enforcement across every state-changing route."],
-            ["oauth / oauth_phase9", "Full flows against mock identity providers, incl. verified-email linking."],
+            ["oauth flows", "Full flows against mock identity providers, incl. verified-email linking."],
             ["totp", "Migration up/down plus enroll → confirm → verify → backup → disable over HTTP."],
           ]}
         />
