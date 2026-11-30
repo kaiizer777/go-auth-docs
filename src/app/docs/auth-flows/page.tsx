@@ -20,8 +20,14 @@ export default function AuthFlows() {
         />
       </Section>
       <Section title="Login with a TOTP challenge">
+        <p>
+          The service layer only verifies credentials
+          (auth.Service.Login takes a db.LoginRequest and returns the user);
+          the TOTP challenge is emitted by the HTTP handler when the account
+          has TOTP enrolled.
+        </p>
         <Code
-          code={`// Login returns a session, or a challenge for TOTP-enrolled users.\nsess, challenge, err := svc.Login(ctx, email, password, ip, ua)\nif err != nil {\n    errors.WriteHTTP(w, err) // INVALID_CREDENTIALS → 401\n    return\n}\nif challenge != nil {\n    // Wire shape: {"two_factor_required": true, "challenge_token": "...", "expires_in": <ttlSeconds>}\n    // Verify with the challenge token inside TOTP.ChallengeTokenTTL (10m default),\n    // bounded by TOTP.MaxAttemptsPerWindow.\n    return\n}`}
+          code={`// POST /auth/login with valid credentials (TOTP enrolled) → 200:\n// {"two_factor_required": true, "challenge_token": "...", "expires_in": <ttlSeconds>}\n//\n// Complete verification with the challenge token inside\n// TOTP.ChallengeTokenTTL (10m default), bounded by\n// TOTP.MaxAttemptsPerWindow.`}
         />
         <Callout variant="warning" title="Challenge tokens expire">
           <p>
