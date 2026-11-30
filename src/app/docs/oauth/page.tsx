@@ -4,7 +4,7 @@ export default function OAuth() {
   return (
     <div>
       <PageHeader
-        kicker="Security & login"
+        kicker="Guides"
         title="OAuth: Google, GitHub, Apple"
         lede="Google, GitHub, and Apple sign-in with mandatory PKCE, signed state CSRF defense, verified-email linking, and a bridge into the session engine."
       />

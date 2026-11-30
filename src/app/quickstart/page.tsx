@@ -4,7 +4,7 @@ export default function Quickstart() {
   return (
     <div>
       <PageHeader
-        kicker="Getting started"
+        kicker="Getting Started"
         title="Quickstart"
         lede="Install the library, configure it, mount the handler, and make your first signup request."
       />

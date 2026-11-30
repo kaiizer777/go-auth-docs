@@ -4,7 +4,7 @@ export default function Totp() {
   return (
     <div>
       <PageHeader
-        kicker="Security & login"
+        kicker="Guides"
         title="TOTP / 2FA"
         lede="RFC 6238 time-based codes with AES-256-GCM secrets, Argon2id backup codes, dual-key rate limits, short-lived challenge tokens, and replay-proof verification."
       />

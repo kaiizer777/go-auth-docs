@@ -4,7 +4,7 @@ export default function Security() {
   return (
     <div>
       <PageHeader
-        kicker="Security & login"
+        kicker="Concepts"
         title="Security baseline"
         lede="ASVS L1 cross-cutting defenses: security headers on every response, Double Submit CSRF on every state-changing route, dual-dimension rate limiting, and zero-leak audit logging."
       />

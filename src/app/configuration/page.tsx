@@ -4,7 +4,7 @@ export default function Configuration() {
   return (
     <div>
       <PageHeader
-        kicker="Getting started"
+        kicker="Getting Started"
         title="Configuration"
         lede="Everything flows through config.Config with validated, secure-by-default values from DefaultConfig()."
       />

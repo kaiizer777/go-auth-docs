@@ -4,7 +4,7 @@ export default function Email() {
   return (
     <div>
       <PageHeader
-        kicker="Core"
+        kicker="Concepts"
         title="Email hooks"
         lede="The library never sends email itself. Host apps supply delivery callbacks; dispatch is async, bounded, and panic-safe."
       />

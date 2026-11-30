@@ -4,7 +4,7 @@ export default function Sessions() {
   return (
     <div>
       <PageHeader
-        kicker="Core"
+        kicker="Guides"
         title="Sessions"
         lede="128-bit session IDs hashed with SHA-256 at rest, dual cookie/bearer transports with binding enforcement, idle and absolute timeouts, rotation, and server-side revocation."
       />

@@ -4,7 +4,7 @@ export default function CoreAuth() {
   return (
     <div>
       <PageHeader
-        kicker="Core"
+        kicker="Concepts"
         title="Core auth"
         lede="Email/password signup, login, logout, verification, and password reset with Argon2id and anti-enumeration."
       />

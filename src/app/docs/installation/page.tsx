@@ -4,7 +4,7 @@ export default function Installation() {
   return (
     <div>
       <PageHeader
-        kicker="Getting started"
+        kicker="Getting Started"
         title="Installation"
         lede="Add go-auth to your module, check the Go toolchain, and point it at a supported database."
       />

@@ -4,7 +4,7 @@ export default function Errors() {
   return (
     <div>
       <PageHeader
-        kicker="Core"
+        kicker="Concepts"
         title="Error handling (P-1.MD)"
         lede="Typed error codes owned by a central errors package, with deterministic HTTP mapping and one wire envelope."
       />

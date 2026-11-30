@@ -4,7 +4,7 @@ export default function GettingStarted() {
   return (
     <div>
       <PageHeader
-        kicker="Getting started"
+        kicker="Getting Started"
         title="Getting started"
         lede="What go-auth is, how this reference is organized, and where to go first."
       />

@@ -4,7 +4,7 @@ export default function OAuthExtended() {
   return (
     <div>
       <PageHeader
-        kicker="Security & login"
+        kicker="Guides"
         title="OAuth: Microsoft, X, Facebook, Discord"
         lede="Microsoft Entra ID, X, Facebook, and Discord on the same PKCE + signed-state + verified-email foundation as the Google, GitHub, and Apple providers, each with provider-specific defenses."
       />

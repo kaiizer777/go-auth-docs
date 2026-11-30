@@ -4,7 +4,7 @@ export default function Infra() {
   return (
     <div>
       <PageHeader
-        kicker="Core"
+        kicker="Concepts"
         title="Infrastructure"
         lede="PostgreSQL over GORM with pgx/v5, versioned SQL migrations, a net/http handler, and configurable CORS."
       />
