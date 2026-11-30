@@ -1,4 +1,4 @@
-import { KeyTable, PageHeader, Section } from "@/components";
+import { Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function CoreAuth() {
   return (
@@ -33,6 +33,21 @@ export default function CoreAuth() {
           equalizing timing. USER_ALREADY_EXISTS stays an internal
           discriminant and is never leaked.
         </p>
+      </Section>
+      <Section title="Signing up and logging in">
+        <Code
+          code={`// Signup dispatches the verification email asynchronously.
+if err := svc.SignUp(ctx, email, password); err != nil {
+    errors.WriteHTTP(w, err) // INVALID_EMAIL, PASSWORD_TOO_*, blocklist hits → 400
+}
+
+// Login returns a session — or a 2FA challenge for TOTP users.
+sess, challenge, err := svc.Login(ctx, email, password, ip, ua)
+if err != nil {
+    errors.WriteHTTP(w, err) // INVALID_CREDENTIALS → 401, timing-equalized
+    return
+}`}
+        />
       </Section>
       <Section title="Endpoints">
         <KeyTable

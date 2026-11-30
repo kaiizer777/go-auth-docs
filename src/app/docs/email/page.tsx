@@ -25,6 +25,17 @@ export default function Email() {
           .
         </p>
       </Section>
+      <Section title="Wiring the hooks">
+        <Code
+          code={`cfg.BaseURL = "https://app.example.com"
+cfg.SendVerificationEmail = func(ctx context.Context, p email.VerificationEmailPayload) error {
+    // p.To, p.Token, p.URL ({BaseURL}/auth/verify/email?token=...), p.ExpiresAt
+    return mailer.Send(p.To, "Verify your email", p.URL)
+}
+// AsyncDispatcher bounds delivery at EmailDispatchTimeout (10s)
+// with panic recovery; nil hooks surface EMAIL_HOOK_NIL.`}
+        />
+      </Section>
       <Section title="Dispatcher behavior">
         <KeyTable
           rows={[

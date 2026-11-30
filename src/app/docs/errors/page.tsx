@@ -21,6 +21,17 @@ export default function Errors() {
           code={`{\n  "code": "DATABASE_UNAVAILABLE",\n  "message": "database connection pool is exhausted"\n}`}
         />
       </Section>
+      <Section title="Returning errors">
+        <Code
+          code={`// One call maps code → status → JSON envelope.
+errors.WriteHTTP(w, err)
+
+// Sentinels unwrap cleanly for branching without leaking internals:
+if errors.Is(err, errors.ErrEmailAlreadyExists) {
+    // still respond 200 — anti-enumeration, never the raw sentinel
+}`}
+        />
+      </Section>
       <Section title="Core mappings">
         <KeyTable
           rows={[

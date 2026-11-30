@@ -24,6 +24,13 @@ export default function Infra() {
           code={`// Framework-agnostic: standard library mux.\n// Mounts /health, /ready, /version plus the /auth routes.\n mux := http.NewServeMux()\nhandler := SecurityHeaders(cfg)(CORS(cfg)(mux))`}
         />
       </Section>
+      <Section title="Pool tuning">
+        <Code
+          code={`cfg := config.DefaultConfig() // MaxOpenConns 25, MaxIdleConns 10
+cfg.ConnMaxLifetime = time.Hour     // pooled connection max age
+cfg.ConnMaxIdleTime = 30 * time.Minute // idle close threshold`}
+        />
+      </Section>
       <Section title="Root facade">
         <KeyTable
           rows={[

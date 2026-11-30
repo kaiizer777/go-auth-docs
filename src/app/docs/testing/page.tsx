@@ -1,0 +1,53 @@
+import { KeyTable, PageHeader, Section } from "@/components";
+
+export default function Testing() {
+  return (
+    <div>
+      <PageHeader
+        kicker="Reference"
+        title="Testing & verification"
+        lede="How V1 proves itself: unit suites per package, real-PostgreSQL integration, cross-engine matrix, security regression, and e2e journeys."
+      />
+      <Section title="Unit suites">
+        <KeyTable
+          rows={[
+            ["config", "Defaults, env overrides, BaseURL rules, pool limits, RedactURL across postgres/MySQL/Mongo."],
+            ["crypto", "RFC 9106 Argon2id vectors, 32-byte token entropy, SHA-256 digests, blocklist matching."],
+            ["session / csrf / ratelimit", "Dual timeouts, token rotation, Double Submit validation, window + dimension isolation."],
+            ["oauth (+ phase 9)", "PKCE/state engines, per-provider URL/exchange/userinfo parsing against mock servers."],
+            ["totp", "AES-GCM round-trip, ±1-step validation, backup hash/consume, challenge token lifecycle."],
+          ]}
+        />
+      </Section>
+      <Section title="Integration (real PostgreSQL)">
+        <KeyTable
+          rows={[
+            ["auth / session", "End-to-end signup → verify → login → rotation → revocation with single-use enforcement."],
+            ["csrf_auth", "Double Submit enforcement across every state-changing route."],
+            ["oauth / oauth_phase9", "Full flows against mock identity providers, incl. verified-email linking."],
+            ["totp", "Migration up/down plus enroll → confirm → verify → backup → disable over HTTP."],
+          ]}
+        />
+      </Section>
+      <Section title="Cross-engine matrix">
+        <KeyTable
+          rows={[
+            ["Engines", "PostgreSQL, MySQL 8, MongoDB 6 behind one fixture harness."],
+            ["Coverage", "User lifecycle, concurrent sessions, TOTP security, OAuth linking, transaction atomicity."],
+            ["Negative paths", "SQL/BSON injection as literal data, midway-fault rollback, hard-delete verification."],
+          ]}
+        />
+      </Section>
+      <Section title="Security regression">
+        <KeyTable
+          rows={[
+            ["log_leak", "Full lifecycle under an in-memory slog buffer; zero credentials, tokens, or headers escape."],
+            ["asvs_l1", "OWASP L1: headers, CSRF, rate limits, anti-enumeration timing, session flags, audit events."],
+            ["oauth_security", "Pre-hijacking, link conflicts, state fixation, PKCE tampering, replay rejection."],
+            ["totp_security + e2e", "11 replay/limit scenarios, 5-way concurrent replay barrier, full enrollment→disable journeys."],
+          ]}
+        />
+      </Section>
+    </div>
+  );
+}

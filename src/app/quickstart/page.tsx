@@ -9,7 +9,7 @@ export default function Quickstart() {
         lede="Install the library, configure it, mount the handler, and make your first signup request."
       />
       <Section title="Install">
-        <Code code={`go get github.com/your-org/go-auth`} />
+        <Code code={`go get github.com/kaiizer777/go-auth`} />
       </Section>
       <Section title="Minimal setup">
         <Code
