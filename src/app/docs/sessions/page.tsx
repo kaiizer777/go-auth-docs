@@ -54,6 +54,20 @@ export default function Sessions() {
           ]}
         />
       </Section>
+      <Section title="Logout, revoke, rotate — which to use">
+        <p>
+          There are no refresh tokens. Rotation is the only renewal model:
+          sessions die by idle timeout, absolute cap, or explicit
+          invalidation — never by exchanging a long-lived token.
+        </p>
+        <KeyTable
+          rows={[
+            ["Log out this device → POST /auth/logout", "Invalidates the current session server-side and clears the cookie. DELETE /auth/session is the idempotent equivalent."],
+            ["Kill every session → DELETE /auth/sessions", "Bulk revocation for password change, reset, or compromise (svc.InvalidateAllUserSessions)."],
+            ["Fresh ID, same session → POST /auth/session/rotate", "Issues a new raw ID and invalidates the old one; call on privilege escalation (svc.RotateSession)."],
+          ]}
+        />
+      </Section>
       <Section title="Protecting a handler">
         <Code
           code={`// RequireAuth enforces transport binding and injects the session.

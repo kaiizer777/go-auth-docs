@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Callout, Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function AuthFlows() {
@@ -47,8 +48,27 @@ export default function AuthFlows() {
         </p>
       </Section>
       <Section title="Logout and revocation">
+        <p>
+          No refresh tokens exist — rotation is the renewal model. See{" "}
+          <Link href="/docs/sessions" className="text-emerald-300 hover:underline">
+            Sessions
+          </Link>{" "}
+          for which endpoint each goal needs.
+        </p>
         <Code
-          code={`// Single session.\nif err := svc.InvalidateSession(ctx, rawID); err != nil {\n    errors.WriteHTTP(w, err)\n}\n\n// Every session for the user.\nif err := svc.InvalidateAllUserSessions(ctx, userID); err != nil {\n    errors.WriteHTTP(w, err)\n}`}
+          code={`// POST /auth/logout or DELETE /auth/session: single session.
+if err := svc.InvalidateSession(ctx, rawID); err != nil {
+    errors.WriteHTTP(w, err)
+}
+
+// DELETE /auth/sessions: every session for the user.
+if err := svc.InvalidateAllUserSessions(ctx, userID); err != nil {
+    errors.WriteHTTP(w, err)
+}
+
+// POST /auth/session/rotate: fresh ID on privilege escalation
+// (pass the raw 32-hex transport token, never sess.IDHash).
+newSess, newRawID, err := svc.RotateSession(ctx, rawID, ip, userAgent)`}
         />
       </Section>
     </div>
