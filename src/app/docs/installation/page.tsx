@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Callout, Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function Installation() {
@@ -19,20 +20,39 @@ export default function Installation() {
         />
       </Section>
       <Section title="Install">
-        <Code code={`go get github.com/kaiizer777/go-auth`} />
+        <Code code={`go get github.com/kaiizer777/go-auth`} lang="sh" />
       </Section>
-      <Section title="Database choice">
+      <Section title="Point at a database">
         <p>
-          Pick one store adapter. Connection tuning (MaxOpenConns, MaxIdleConns,
-          ConnMaxLifetime, ConnMaxIdleTime) lives on config.Config; the adapter
-          comparison lives on the database page.
+          One environment variable selects the engine; credentials never live
+          in committed config. The adapter comparison lives on the{" "}
+          <Link href="/docs/database" className="text-emerald-300 hover:underline">
+            database page
+          </Link>
+          .
         </p>
-      </Section>
-      <Section title="Next">
-        <p>
-          Continue to getting started for the map, then quickstart for
-          the first running handler.
-        </p>
+        <Code
+          tabs={[
+            {
+              label: "PostgreSQL",
+              lang: "sh",
+              code: `export DATABASE_URL="postgres://app:[REDACTED]@localhost:5432/goauth?sslmode=require"
+go run ./...`,
+            },
+            {
+              label: "MySQL",
+              lang: "sh",
+              code: `export DATABASE_URL="app:[REDACTED]@tcp(localhost:3306)/goauth?parseTime=true"
+go run ./...`,
+            },
+            {
+              label: "MongoDB",
+              lang: "sh",
+              code: `export DATABASE_URL="mongodb://app:[REDACTED]@localhost:27017/goauth?replicaSet=rs0"
+go run ./...`,
+            },
+          ]}
+        />
         <Callout variant="warning" title="No credentials in code">
           <p>
             Never paste real DSNs or secrets into config files you commit.
@@ -40,6 +60,27 @@ export default function Installation() {
             values in environment or secret management.
           </p>
         </Callout>
+      </Section>
+      <Section title="Verify the install">
+        <Code
+          code={`cfg := config.DefaultConfig() // validated, secure-by-default values
+if err := cfg.Validate(); err != nil {
+    log.Fatalf("invalid config: %v", err) // INVALID_CONFIG → fix before serving
+}`}
+        />
+      </Section>
+      <Section title="Next">
+        <p>
+          Continue to{" "}
+          <Link href="/docs/getting-started" className="text-emerald-300 hover:underline">
+            getting started
+          </Link>{" "}
+          for the map, then{" "}
+          <Link href="/docs/quickstart" className="text-emerald-300 hover:underline">
+            quickstart
+          </Link>{" "}
+          for the first running handler.
+        </p>
       </Section>
     </div>
   );

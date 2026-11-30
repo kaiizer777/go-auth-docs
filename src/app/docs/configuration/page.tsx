@@ -1,4 +1,5 @@
-import { KeyTable, PageHeader, Section } from "@/components";
+import Link from "next/link";
+import { Callout, Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function Configuration() {
   return (
@@ -8,6 +9,27 @@ export default function Configuration() {
         title="Configuration"
         lede="Everything flows through config.Config with validated, secure-by-default values from DefaultConfig()."
       />
+      <Section title="Baseline">
+        <p>
+          Start from defaults and override only what deployment demands.
+          Validate before serving — invalid values fail fast instead of
+          misbehaving at runtime.
+        </p>
+        <Code
+          code={`cfg := config.DefaultConfig()
+cfg.BaseURL = "https://app.example.com" // required: builds email URLs, checked by Validate
+cfg.DatabaseType = "postgres"           // postgres | mysql | mongodb
+
+if err := cfg.Validate(); err != nil {
+    log.Fatalf("invalid config: %v", err) // INVALID_CONFIG → fix before serving
+}
+
+auth, err := goauth.New(cfg)
+if err != nil {
+    log.Fatal(err)
+}`}
+        />
+      </Section>
       <Section title="Connection pool">
         <KeyTable
           rows={[
@@ -16,6 +38,12 @@ export default function Configuration() {
             ["ConnMaxLifetime (1h)", "Maximum age of a pooled connection."],
             ["ConnMaxIdleTime (30m)", "Maximum idle time before a connection is closed."],
           ]}
+        />
+        <Code
+          code={`cfg.MaxOpenConns = 25
+cfg.MaxIdleConns = 10
+cfg.ConnMaxLifetime = time.Hour
+cfg.ConnMaxIdleTime = 30 * time.Minute`}
         />
       </Section>
       <Section title="CORS">
@@ -27,6 +55,12 @@ export default function Configuration() {
             ["AllowCredentials", "Enables credentialed cross-origin calls."],
           ]}
         />
+        <Code
+          code={`// Fail-closed CORS: exact origins only, no "*" with credentials.
+cfg.AllowedOrigins = []string{"https://app.example.com"}
+cfg.AllowedMethods = []string{"GET", "POST", "DELETE", "OPTIONS"}
+cfg.AllowCredentials = true`}
+        />
       </Section>
       <Section title="Sessions & CSRF">
         <KeyTable
@@ -36,6 +70,11 @@ export default function Configuration() {
             ["SessionCookieSecure (true)", "Cookies require HTTPS by default."],
             ["CSRFCookieMaxAge (24h)", "Lifetime of the Double Submit CSRF cookie."],
           ]}
+        />
+        <Code
+          code={`// Shorten idle windows on shared devices; keep the absolute cap.
+cfg.SessionIdleTimeout = 15 * time.Minute
+cfg.SessionAbsoluteMaxAge = 12 * time.Hour`}
         />
       </Section>
       <Section title="TOTP">
@@ -47,6 +86,30 @@ export default function Configuration() {
             ["TOTP.MaxAttemptsPerWindow", "Rate-limit budget for code verification."],
           ]}
         />
+      </Section>
+      <Section title="Invalid values">
+        <p>
+          Zero BaseURL, unknown DatabaseType, negative pool sizes, and
+          wildcard origins are rejected by Validate. Every rejection maps to{" "}
+          <code className="font-mono text-[13px] text-zinc-200">INVALID_CONFIG</code>{" "}
+          — see{" "}
+          <Link href="/docs/error-reference" className="text-emerald-300 hover:underline">
+            error reference
+          </Link>
+          . Redact connection strings in diagnostics with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">config.RedactURL</code>:
+        </p>
+        <Code
+          code={`// Safe to log: credentials replaced before the string hits slog.
+log.Info("connecting", "dsn", config.RedactURL(cfg.DatabaseURL))`}
+        />
+        <Callout variant="security" title="Redact before you log">
+          <p>
+            DSNs carry passwords. Route every connection string through
+            config.RedactURL (and MySQL DSNs through RedactMySQLDSN) before
+            logging, or credentials leak into log aggregation.
+          </p>
+        </Callout>
       </Section>
     </div>
   );

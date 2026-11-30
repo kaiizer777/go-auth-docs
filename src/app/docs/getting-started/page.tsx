@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function GettingStarted() {
@@ -29,7 +30,31 @@ export default function GettingStarted() {
         />
       </Section>
       <Section title="Reading order">
-        <Code code={`# Suggested path through these docs\ninstallation → quickstart → configuration → core-auth → sessions → security → middleware → auth-flows`} />
+        <Code
+          code={`# Suggested path through these docs
+installation → quickstart → configuration → core-auth → sessions → security → middleware → auth-flows`}
+          lang="sh"
+        />
+      </Section>
+      <Section title="First handler in thirty seconds">
+        <p>
+          The shape of every integration: build a validated config, construct
+          the stack once, mount it. Full wiring is on the{" "}
+          <Link href="/docs/quickstart" className="text-emerald-300 hover:underline">
+            quickstart page
+          </Link>
+          .
+        </p>
+        <Code
+          code={`cfg := config.DefaultConfig()
+cfg.BaseURL = "https://app.example.com"
+
+auth, err := goauth.New(cfg) // *Auth: validated config + reference store
+if err != nil {
+    log.Fatal(err)
+}
+http.ListenAndServe(":8080", auth.Handler())`}
+        />
       </Section>
       <Section title="Where detail lives">
         <p>
