@@ -26,7 +26,7 @@ export default function Middleware() {
             ["csrf.Middleware", "Post-auth routes; skips when a non-empty Bearer token is present."],
             ["csrf.PreAuthMiddleware", "Login/signup/verify; no bearer exemption since pre-auth never reads Authorization."],
             ["Safe methods", "GET/HEAD/OPTIONS/TRACE ensure a valid 64-hex CSRF cookie exists."],
-            ["Ambiguous transport", "Bearer + X-Auth-Type: bearer with a session cookie present is rejected."],
+            ["Ambiguous transport", "A request carrying both a Bearer token (X-Auth-Type: bearer) and a session cookie is rejected."],
           ]}
         />
         <Code code={`mux.Handle("/auth/login", csrf.PreAuthMiddleware(cfg)(loginHandler))\nmux.Handle("/api/", csrf.Middleware(cfg)(handler.RequireAuth(sessionSvc, cfg)(apiHandler)))`} />
