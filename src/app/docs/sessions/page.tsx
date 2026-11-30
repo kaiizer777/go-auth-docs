@@ -57,8 +57,8 @@ export default function Sessions() {
       <Section title="Protecting a handler">
         <Code
           code={`// RequireAuth enforces transport binding and injects the session.
-mux.Handle("/api/profile", session.RequireAuth(store, cfg, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-    sess := session.FromContext(r.Context()) // *session.Session, never the raw ID
+mux.Handle("/api/profile", handler.RequireAuth(sessionSvc, cfg)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+    sess := handler.SessionFromContext(r.Context()) // *session.Session, never the raw ID
     _ = sess
 })))
 
