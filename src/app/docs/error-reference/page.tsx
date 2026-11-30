@@ -64,20 +64,14 @@ export default function ErrorReference() {
         <EndpointTable
           rows={[
             ["403", "OAUTH_STATE_INVALID", "Missing, tampered, or replayed state."],
-            ["400", "OAUTH_CALLBACK_FAILED", "Callback handling failed before exchange."],
             ["400", "OAUTH_CODE_INVALID", "Provider rejected the code exchange."],
             ["400", "OAUTH_EMAIL_UNVERIFIED", "No verified email asserted; fail closed."],
             ["400", "OAUTH_EMAIL_REQUIRED", "X withheld email; no linkable session."],
-            ["400", "OAUTH_TENANT_INVALID", "Untrusted Microsoft tenant blocked."],
-            ["409", "OAUTH_ACCOUNT_ALREADY_LINKED", "Provider account already linked to a user."],
+            ["403", "OAUTH_TENANT_INVALID", "Untrusted Microsoft tenant blocked."],
             ["409", "OAUTH_ACCOUNT_LINK_CONFLICT", "Local unverified account blocks auto-link."],
             ["404", "OAUTH_PROVIDER_NOT_FOUND", "Unknown provider segment."],
-            ["404", "OAUTH_ACCOUNT_NOT_LINKED", "No linked account for this provider user."],
             ["401", "OAUTH_ID_TOKEN_INVALID", "JWKS/JWT validation failed."],
-            ["401", "OAUTH_REAUTH_REQUIRED", "Stored tokens unusable; user must sign in again."],
-            ["500", "OAUTH_TOKEN_DECRYPTION_FAILED", "Stored OAuth tokens cannot be decrypted."],
-            ["501", "OAUTH_REFRESH_UNSUPPORTED", "Provider has no refresh flow configured."],
-            ["502", "OAUTH_PROVIDER_ERROR / TOKEN_EXCHANGE_FAILED", "Provider-side failure."],
+            ["502", "OAUTH_PROVIDER_ERROR / OAUTH_TOKEN_EXCHANGE_FAILED", "Provider-side failure."],
             ["429", "OAUTH_RATE_LIMIT_EXCEEDED", "Provider throttled the exchange."],
           ]}
         />
