@@ -26,6 +26,23 @@ export default function CoreAuth() {
           password change wipes all outstanding reset tokens for the user.
         </p>
       </Section>
+      <Section title="Verifying and resetting">
+        <Code
+          code={`// POST /auth/verify — single-use: the token is consumed
+// with a DELETE on its SHA-256 digest, so replay hits INVALID_TOKEN.
+if err := svc.VerifyEmail(ctx, token); err != nil {
+    errors.WriteHTTP(w, err) // INVALID_TOKEN / TOKEN_EXPIRED → 400
+    return
+}
+
+// POST /auth/password/reset — consumes the token, sets the new
+// password, and purges every other outstanding reset token.
+if err := svc.ResetPassword(ctx, token, newPassword); err != nil {
+    errors.WriteHTTP(w, err) // INVALID_TOKEN / PASSWORD_TOO_* → 400
+    return
+}`}
+        />
+      </Section>
       <Section title="Anti-enumeration">
         <p>
           Signup, login, and reset-request endpoints return identical success
