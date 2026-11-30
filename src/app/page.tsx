@@ -58,7 +58,7 @@ export default function Home() {
       </h1>
       <div className="mt-7 flex flex-wrap gap-3">
         <Link
-          href="/quickstart"
+          href="/docs/quickstart"
           className="rounded-[7px] border-b border-b-emerald-800 border-l border-l-emerald-500/50 border-r border-r-emerald-500/50 border-t border-t-emerald-200/60 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-600 px-4 py-2 text-sm font-semibold text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_6px_rgba(0,0,0,0.35)] transition-[box-shadow,border-color] duration-150 ease-out hover:border-t-emerald-200/70 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_3px_8px_rgba(0,0,0,0.35)] active:translate-y-[0.5px] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.35)]"
         >
           Get started

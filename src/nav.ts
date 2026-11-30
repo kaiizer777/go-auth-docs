@@ -24,12 +24,12 @@ export const NAV_SECTIONS: NavSection[] = [
         blurb: "First handler, first request.",
       },
       {
-        href: "/quickstart",
+        href: "/docs/quickstart",
         label: "Quickstart",
         blurb: "Install, configure, mount, signup.",
       },
       {
-        href: "/configuration",
+        href: "/docs/configuration",
         label: "Configuration",
         blurb: "Every knob on DefaultConfig.",
       },

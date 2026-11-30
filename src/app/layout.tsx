@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NAV_SECTIONS } from "@/nav";
-import { Breadcrumbs, MobileNav, Pager, SiteSearch } from "@/chrome";
+import { Breadcrumbs, MobileNav, Pager, SectionTabs, SiteSearch } from "@/chrome";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -57,6 +57,7 @@ export default function RootLayout({
           </div>
         </header>
         <MobileNav />
+        <SectionTabs />
         <div className="mx-auto flex max-w-6xl">
           <Sidebar />
           <main className="min-w-0 flex-1 px-5 py-10 sm:px-10">
@@ -69,9 +70,6 @@ export default function RootLayout({
                 <code className="font-mono text-zinc-500">
                   github.com/kaiizer777/go-auth
                 </code>
-              </span>
-              <span className="font-mono text-[11px] uppercase tracking-[0.12em]">
-                near-black · no light mode
               </span>
             </footer>
           </main>
