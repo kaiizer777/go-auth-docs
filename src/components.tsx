@@ -3,6 +3,12 @@
 import { useId, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { attemptCopy, clampTabIndex } from "@/lib/docs-ui";
+import {
+  activeSnippetTabs,
+  resolveSnippetLang,
+  resolveSnippetText,
+  snippetCopyLabel,
+} from "@/lib/snippet-ui";
 
 export function PageHeader({
   kicker,
@@ -62,7 +68,7 @@ export function Code({
   lang?: string;
   tabs?: CodeTab[];
 }) {
-  const list = tabs !== undefined && tabs.length > 0 ? tabs : undefined;
+  const list = activeSnippetTabs(tabs);
   const [active, setActive] = useState(0);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const clamped = clampTabIndex(active, list?.length ?? 0);
@@ -82,15 +88,19 @@ export function Code({
     document.getElementById(tabId(next))?.focus();
   }
   const shownTab = list?.[clamped];
-  const text = shownTab !== undefined ? shownTab.code : (code ?? "");
-  const shownLang = shownTab?.lang ?? lang ?? "go";
+  const text = resolveSnippetText(shownTab?.code, code);
+  const shownLang = resolveSnippetLang(shownTab?.lang, lang);
   async function copy() {
     // Clipboard API missing or denied: ask the user to copy manually.
     setCopyState(await attemptCopy(() => navigator.clipboard.writeText(text)));
     setTimeout(() => setCopyState("idle"), 1600);
   }
   return (
-    <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/70">
+    <div
+      data-snippet
+      data-lang={shownLang}
+      className="overflow-hidden rounded-lg border border-zinc-800 border-t-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
+    >
       <div className="flex items-center justify-between gap-2 border-b border-zinc-800/70 px-4 py-1.5">
         {list !== undefined ? (
           <div
@@ -120,7 +130,12 @@ export function Code({
             ))}
           </div>
         ) : (
-          <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-600">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+            {shownLang}
+          </span>
+        )}
+        {list !== undefined && (
+          <span className="shrink-0 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
             {shownLang}
           </span>
         )}
@@ -128,9 +143,10 @@ export function Code({
           type="button"
           onClick={copy}
           aria-label="Copy code to clipboard"
+          aria-live="polite"
           className="ml-auto shrink-0 rounded px-2 py-1 font-mono text-[11px] text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-emerald-300"
         >
-          {copyState === "copied" ? "Copied ✓" : copyState === "manual" ? "Select + copy manually" : "Copy"}
+          {snippetCopyLabel(copyState)}
         </button>
       </div>
       <pre
