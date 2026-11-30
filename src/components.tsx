@@ -45,11 +45,31 @@ export function Section({
   );
 }
 
-export function Code({ code, lang }: { code: string; lang?: string }) {
+export interface CodeTab {
+  label: string;
+  code: string;
+  lang?: string;
+}
+
+export function Code({
+  code,
+  lang,
+  tabs,
+}: {
+  code?: string;
+  lang?: string;
+  tabs?: CodeTab[];
+}) {
+  const list = tabs !== undefined && tabs.length > 0 ? tabs : undefined;
+  const [active, setActive] = useState(0);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
+  const clamped = list !== undefined ? Math.min(active, list.length - 1) : 0;
+  const shownTab = list?.[clamped];
+  const text = shownTab !== undefined ? shownTab.code : (code ?? "");
+  const shownLang = shownTab?.lang ?? lang ?? "go";
   async function copy() {
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(text);
       setCopyState("copied");
     } catch {
       // Clipboard API unavailable: ask the user to copy manually.
@@ -59,21 +79,42 @@ export function Code({ code, lang }: { code: string; lang?: string }) {
   }
   return (
     <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/70">
-      <div className="flex items-center justify-between border-b border-zinc-800/70 px-4 py-1.5">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-600">
-          {lang ?? "go"}
-        </span>
+      <div className="flex items-center justify-between gap-2 border-b border-zinc-800/70 px-4 py-1.5">
+        {list !== undefined ? (
+          <div role="tablist" aria-label="Code variants" className="flex min-w-0 items-center gap-1 overflow-x-auto">
+            {list.map((tab, i) => (
+              <button
+                key={tab.label}
+                type="button"
+                role="tab"
+                aria-selected={i === clamped}
+                onClick={() => setActive(i)}
+                className={`shrink-0 rounded px-2 py-1 font-mono text-[11px] transition-colors ${
+                  i === clamped
+                    ? "bg-zinc-800 text-emerald-300"
+                    : "text-zinc-500 hover:bg-zinc-800/60 hover:text-zinc-300"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-600">
+            {shownLang}
+          </span>
+        )}
         <button
           type="button"
           onClick={copy}
           aria-label="Copy code to clipboard"
-          className="rounded px-2 py-1 font-mono text-[11px] text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-emerald-300"
+          className="ml-auto shrink-0 rounded px-2 py-1 font-mono text-[11px] text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-emerald-300"
         >
           {copyState === "copied" ? "Copied ✓" : copyState === "manual" ? "Select + copy manually" : "Copy"}
         </button>
       </div>
       <pre className="overflow-x-auto p-4 text-[13px] leading-relaxed text-zinc-200">
-        <code>{code}</code>
+        <code>{text}</code>
       </pre>
     </div>
   );
