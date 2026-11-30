@@ -5,9 +5,9 @@ import { Breadcrumbs, MobileNav, Pager, SiteSearch } from "@/chrome";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "go-auth docs",
+  title: "GO-Auth docs",
   description:
-    "Dark premium reference for the go-auth Go authentication library (V1).",
+    "Dark premium reference for the GO-Auth Go authentication library (V1).",
 };
 
 function Sidebar() {
@@ -70,7 +70,7 @@ export default function RootLayout({
             {children}
             <Pager />
             <footer className="mt-10 border-t border-zinc-800/60 pt-6 text-xs text-zinc-600">
-              go-auth V1 docs — dark-only reference for{" "}
+              GO-Auth V1 docs — dark-only reference for{" "}
               <code className="font-mono text-zinc-500">
                 github.com/kaiizer777/go-auth
               </code>
