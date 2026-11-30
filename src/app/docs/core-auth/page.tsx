@@ -1,0 +1,51 @@
+import { KeyTable, PageHeader, Section } from "@/components";
+
+export default function CoreAuth() {
+  return (
+    <div>
+      <PageHeader
+        kicker="Core"
+        title="Core auth"
+        lede="Email/password signup, login, logout, verification, and password reset with Argon2id and anti-enumeration."
+      />
+      <Section title="Password security">
+        <KeyTable
+          rows={[
+            ["Argon2id (m=65536, t=3, p=4)", "RFC 9106 low-memory params; PHC-encoded hashes."],
+            ["Constant-time verify", "crypto/subtle comparison on every check."],
+            ["Length 8–128 (runes)", "ASVS L1 policy; no forced complexity rules."],
+            ["Top-3,000 blocklist", "Offline O(1) check at signup and reset."],
+          ]}
+        />
+      </Section>
+      <Section title="Tokens">
+        <p>
+          Verification and reset tokens are 32 CSPRNG bytes rendered as 64
+          lowercase hex characters; only the SHA-256 digest is stored. Tokens
+          are single-use — consumed with a DELETE on the digest hash — and a
+          password change wipes all outstanding reset tokens for the user.
+        </p>
+      </Section>
+      <Section title="Anti-enumeration">
+        <p>
+          Signup, login, and reset-request endpoints return identical success
+          shapes whether or not the account exists, with dummy Argon2id work
+          equalizing timing. USER_ALREADY_EXISTS stays an internal
+          discriminant and is never leaked.
+        </p>
+      </Section>
+      <Section title="Endpoints">
+        <KeyTable
+          rows={[
+            ["POST /auth/signup", "Create account; async verification email."],
+            ["POST /auth/login", "Authenticate; session or 2FA challenge."],
+            ["POST /auth/logout", "Invalidate session and clear cookies."],
+            ["POST /auth/verify", "Consume an email verification token."],
+            ["POST /auth/password/reset-request", "Always 200; dispatches reset email if known."],
+            ["POST /auth/password/reset", "Consume reset token and set the new password."],
+          ]}
+        />
+      </Section>
+    </div>
+  );
+}

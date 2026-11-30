@@ -1,0 +1,38 @@
+import { Code, KeyTable, PageHeader, Section } from "@/components";
+
+export default function Infra() {
+  return (
+    <div>
+      <PageHeader
+        kicker="Core"
+        title="Infrastructure"
+        lede="PostgreSQL over GORM with pgx/v5, versioned SQL migrations, a net/http handler, and configurable CORS."
+      />
+      <Section title="Database">
+        <p>
+          The reference adapter is GORM over{" "}
+          <code className="font-mono text-[13px] text-zinc-200">pgx/v5/stdlib</code>{" "}
+          with pool tunables applied to the underlying{" "}
+          <code className="font-mono text-[13px] text-zinc-200">*sql.DB</code>.
+          Migrations are owned strictly by SQL files via golang-migrate — no
+          AutoMigrate: 000001 users, 000002 sessions, 000003 verification
+          tokens, 000004 password reset tokens.
+        </p>
+      </Section>
+      <Section title="Handler">
+        <Code
+          code={`// Framework-agnostic: standard library mux.\n// Mounts /health, /ready, /version plus the /auth routes.\n mux := http.NewServeMux()\nhandler := SecurityHeaders(cfg)(CORS(cfg)(mux))`}
+        />
+      </Section>
+      <Section title="Root facade">
+        <KeyTable
+          rows={[
+            ["goauth.New(cfg)", "Build the Auth stack with the configured store."],
+            ["goauth.NewWithStore(store, cfg)", "Inject a custom db.Store (e.g. MySQL, MongoDB)."],
+            ["goauth.NewWithDB(db, cfg)", "Backward-compatible GORM constructor."],
+          ]}
+        />
+      </Section>
+    </div>
+  );
+}
