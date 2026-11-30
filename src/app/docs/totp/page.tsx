@@ -61,10 +61,13 @@ await fetch("/auth/totp/verify", {
             ["POST", "/auth/totp/confirm", "Confirm with a fresh code; enables 2FA."],
             ["POST", "/auth/totp/verify", "Redeem a challenge token + code for a session."],
             ["POST", "/auth/totp/backup", "Spend one backup code for a session."],
-            ["DELETE", "/auth/totp", "Disable; requires fresh password or TOTP auth."],
+            ["POST", "/auth/totp/backup-code", "Alias of /auth/totp/backup."],
+            ["POST", "/auth/totp/disable", "Disable; requires fresh password or TOTP auth."],
+            ["DELETE", "/auth/totp", "Alias of /auth/totp/disable."],
+            ["GET", "/auth/totp/status", "Whether 2FA is enabled for the caller."],
           ]}
         />
-        <p>All five exist under the /api/auth/* aliases with CSRF + RequireAuth as specified.</p>
+        <p>All eight exist under the /api/auth/* aliases with CSRF + RequireAuth as specified.</p>
       </Section>
       <Section title="Errors">
         <EndpointTable
@@ -72,7 +75,8 @@ await fetch("/auth/totp/verify", {
             ["400", "TOTP_CODE_INVALID", "Wrong code or outside the ±1-step window."],
             ["400", "TOTP_CODE_REPLAYED", "Code already consumed."],
             ["400", "TOTP_BACKUP_CODE_INVALID", "Unknown or already-spent backup code."],
-            ["400", "TWO_FACTOR_REQUIRED", "Password passed; challenge token needed."],
+            ["401", "MFA_REQUIRED", "Password passed; challenge token needed."],
+            ["401", "MFA_INVALID_CODE", "Wrong code presented during the MFA step."],
             ["401", "TWO_FACTOR_TOKEN_INVALID", "Unknown or tampered challenge token."],
             ["401", "TWO_FACTOR_TOKEN_EXPIRED", "Challenge older than 10 minutes."],
             ["403", "EMAIL_NOT_VERIFIED", "Enrollment attempted before verification."],
