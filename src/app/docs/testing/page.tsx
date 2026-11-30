@@ -1,4 +1,4 @@
-import { KeyTable, PageHeader, Section } from "@/components";
+import { Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function Testing() {
   return (
@@ -36,6 +36,24 @@ export default function Testing() {
             ["Coverage", "User lifecycle, concurrent sessions, TOTP security, OAuth linking, transaction atomicity."],
             ["Negative paths", "SQL/BSON injection as literal data, midway-fault rollback, hard-delete verification."],
           ]}
+        />
+      </Section>
+      <Section title="Handler-level check">
+        <p>
+          Spin the real handler over httptest and assert the wire envelope —
+          code, status, and shape — not internals.
+        </p>
+        <Code
+          code={`req := httptest.NewRequest(http.MethodPost, "/auth/login", strings.NewReader(payload))
+req.Header.Set("Content-Type", "application/json")
+rec := httptest.NewRecorder()
+
+auth.Handler().ServeHTTP(rec, req)
+
+if rec.Code != http.StatusUnauthorized {
+    t.Fatalf("want 401, got %d: %s", rec.Code, rec.Body.String())
+}
+// Body is always {"code","message"} — assert the code, never a secret field.`}
         />
       </Section>
       <Section title="Security regression">

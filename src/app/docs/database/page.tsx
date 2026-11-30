@@ -53,6 +53,22 @@ auth, err = goauth.NewWithStore(myStore, cfg)`}
           ]}
         />
       </Section>
+      <Section title="Transactions at the boundary">
+        <Code
+          code={`// Multi-write domain operations cross one atomic boundary.
+// Standalone MongoDB without a replica set returns
+// 501 TRANSACTION_UNSUPPORTED here unless dev mode is opted in.
+if err := store.Transaction(ctx, func(tx db.Store) error {
+    if err := tx.CreateUser(ctx, user); err != nil {
+        return err // MySQL 1062 / Mongo 11000 → domain sentinels above
+    }
+    return tx.CreateSession(ctx, sess)
+}); err != nil {
+    errors.WriteHTTP(w, err)
+    return
+}`}
+        />
+      </Section>
       <Section title="Errors">
         <EndpointTable
           rows={[

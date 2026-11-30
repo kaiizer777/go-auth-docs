@@ -1,4 +1,4 @@
-import { Callout, EndpointTable, KeyTable, PageHeader, Section } from "@/components";
+import { Callout, Code, EndpointTable, KeyTable, PageHeader, Section } from "@/components";
 
 export default function Endpoints() {
   return (
@@ -79,6 +79,23 @@ export default function Endpoints() {
             ["/auth/password/reset-request → /api/auth/request-password-reset", "Always 200; dispatches only for known accounts."],
             ["/auth/password/reset → /api/auth/reset-password", "Consume reset token, set the new password."],
           ]}
+        />
+      </Section>
+      <Section title="Branching on errors">
+        <p>
+          WriteHTTP maps code to status for you; branch with errors.Is when
+          the handler must react instead of just rendering.
+        </p>
+        <Code
+          code={`if err := svc.Login(ctx, req); err != nil {
+    if errors.Is(err, errors.ErrTwoFactorRequired) {
+        // mint a challenge token; the session comes after /auth/totp/verify
+        writeChallenge(w, userID)
+        return
+    }
+    errors.WriteHTTP(w, err) // INVALID_CREDENTIALS → 401, timing-equalized
+    return
+}`}
         />
       </Section>
       <Section title="CSRF & rate-limit behavior">

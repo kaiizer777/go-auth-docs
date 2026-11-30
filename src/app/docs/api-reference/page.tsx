@@ -1,4 +1,4 @@
-import { KeyTable, PageHeader, Section } from "@/components";
+import { Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function ApiReference() {
   return (
@@ -88,6 +88,28 @@ export default function ApiReference() {
             ["totp.GenerateBackupCodes()", "Mint single-use recovery codes."],
             ["totp.HashBackupCodes(codes)", "Hash codes for storage."],
             ["totp.VerifyAndConsumeBackupCode(stored, code)", "Verify and burn one code."],
+          ]}
+        />
+      </Section>
+      <Section title="Boot shapes">
+        <Code
+          tabs={[
+            {
+              label: "Default store",
+              code: `cfg.DatabaseType = "postgres" // validated by cfg.Validate()
+auth, err := goauth.New(cfg) // *Auth: handler, services, reference store
+if err != nil {
+    log.Fatal(err) // INVALID_CONFIG or DATABASE_* → fix before serving
+}`,
+            },
+            {
+              label: "Custom store",
+              code: `// Any db.Store works: MySQL, MongoDB, or your own implementation.
+auth, err := goauth.NewWithStore(myStore, cfg)
+if err != nil {
+    log.Fatal(err)
+}`,
+            },
           ]}
         />
       </Section>

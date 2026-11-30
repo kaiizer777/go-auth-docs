@@ -32,6 +32,18 @@ if errors.Is(err, errors.ErrEmailAlreadyExists) {
 }`}
         />
       </Section>
+      <Section title="Wrapping without leaking">
+        <Code
+          code={`// Wrap preserves the cause for logs while the wire keeps code+message.
+op := func() error {
+    return errors.Wrap(err, errors.CodeDatabaseUnavailable, "open pool")
+}
+
+if errors.Is(err, errors.ErrEmailAlreadyExists) {
+    // still respond 200 — anti-enumeration, never the raw sentinel
+}`}
+        />
+      </Section>
       <Section title="Core mappings">
         <KeyTable
           rows={[

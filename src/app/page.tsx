@@ -86,7 +86,15 @@ export default function Home() {
         ))}
       </dl>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 flex items-baseline justify-between">
+        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">
+          Start anywhere
+        </p>
+        <Link href="/docs" className="text-xs text-zinc-500 transition-colors hover:text-emerald-300">
+          Browse all docs →
+        </Link>
+      </div>
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
         {CARDS.map((card) => (
           <Link
             key={card.href}
