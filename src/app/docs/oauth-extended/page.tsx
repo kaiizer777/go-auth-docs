@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Callout, Code, EndpointTable, KeyTable, PageHeader, Section } from "@/components";
 
 export default function OAuthExtended() {
@@ -14,9 +15,9 @@ export default function OAuthExtended() {
           signed state cookie on first verification, fail closed without a
           verified email, and preserve cookie/bearer transport binding. No
           synthetic emails are ever minted. See{" "}
-          <a href="/docs/oauth" className="text-emerald-300 hover:underline">
+          <Link href="/docs/oauth" className="text-emerald-300 hover:underline">
             OAuth: Google, GitHub, Apple
-          </a>{" "}
+          </Link>{" "}
           for the base flow; this page covers only what differs per provider.
         </p>
       </Section>
