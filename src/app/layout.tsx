@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NAV_SECTIONS } from "@/nav";
-import { Breadcrumbs, MobileNav, Pager, SectionTabs, SiteSearch } from "@/chrome";
+import { Breadcrumbs, MobileNav, Pager, SectionTabs, SidebarLink, SiteSearch } from "@/chrome";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,12 +22,7 @@ function Sidebar() {
             <ul className="space-y-1">
               {section.links.map((link) => (
                 <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="block rounded-md px-2.5 py-1.5 text-sm text-zinc-400 transition-colors hover:bg-white/5 hover:text-emerald-300"
-                  >
-                    {link.label}
-                  </Link>
+                  <SidebarLink href={link.href}>{link.label}</SidebarLink>
                 </li>
               ))}
             </ul>

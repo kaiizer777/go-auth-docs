@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { NAV_SECTIONS } from "@/nav";
 
 const FLAT_LINKS = NAV_SECTIONS.flatMap((s) =>
@@ -17,7 +18,8 @@ export function SiteSearch() {
     return FLAT_LINKS.filter(
       (l) =>
         l.label.toLowerCase().includes(q) ||
-        l.section.toLowerCase().includes(q),
+        l.section.toLowerCase().includes(q) ||
+        (l.blurb !== undefined && l.blurb.toLowerCase().includes(q)),
     ).slice(0, 8);
   }, [q]);
   return (
@@ -48,6 +50,11 @@ export function SiteSearch() {
                   {r.section}
                 </span>
                 {r.label}
+                {r.blurb !== undefined && (
+                  <span className="mt-0.5 block text-xs leading-relaxed text-zinc-500">
+                    {r.blurb}
+                  </span>
+                )}
               </Link>
             </li>
           ))}
@@ -95,10 +102,27 @@ export function SectionTabs() {
   );
 }
 
+export function SidebarLink({ href, children }: { href: string; children: ReactNode }) {
+  const pathname = usePathname();
+  const active = pathname === href;
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`block rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-white/5 hover:text-emerald-300 ${
+        active ? "bg-white/5 text-emerald-300" : "text-zinc-400"
+      }`}
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function MobileNav() {
   const pathname = usePathname();
   return (
-    <details className="border-b border-zinc-800/80 bg-zinc-950/60 lg:hidden">
+    // Remount per route so the disclosure closes on navigate.
+    <details key={pathname} className="border-b border-zinc-800/80 bg-zinc-950/60 lg:hidden">
       <summary className="cursor-pointer list-none px-5 py-3 text-sm font-medium text-zinc-300 marker:hidden hover:text-emerald-300">
         Browse sections
       </summary>

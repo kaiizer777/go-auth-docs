@@ -56,6 +56,37 @@ table {
   border-collapse: collapse;
 }
 
+/* Coherent premium system: type scale anchors, tabular figures, code theme.
+   Base layer so Tailwind utilities on individual elements always win. */
+@layer base {
+  :root {
+    --docs-type-base: 0.9375rem;
+    --docs-type-small: 0.8125rem;
+    --docs-leading: 1.65;
+  }
+
+  main :is(h1, h2, h3) {
+    text-wrap: balance;
+  }
+
+  main p,
+  main li {
+    line-height: var(--docs-leading);
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  pre {
+    tab-size: 2;
+  }
+
+  pre code {
+    font-variant-ligatures: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
