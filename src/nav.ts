@@ -8,6 +8,7 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "Getting started",
     links: [
       { href: "/", label: "Overview" },
+      { href: "/docs", label: "Docs overview" },
       { href: "/docs/installation", label: "Installation" },
       { href: "/docs/getting-started", label: "Getting started" },
       { href: "/quickstart", label: "Quickstart" },
