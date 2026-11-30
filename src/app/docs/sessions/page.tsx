@@ -62,10 +62,20 @@ mux.Handle("/api/profile", handler.RequireAuth(sessionSvc, cfg)(http.HandlerFunc
     _ = sess
 })))
 
-// Rotate after privilege escalation.
-if err := svc.RotateSession(ctx, sess.IDHash); err != nil {
+// Rotate after privilege escalation: pass the raw 32-hex transport token
+// (never sess.IDHash, the stored 64-hex digest). The raw ID is never logged.
+rawID, err := session.ReadSessionCookie(r, cfg) // or session.ReadBearerToken(r) for bearer transport
+if err != nil {
+    errors.WriteHTTP(w, err) // SESSION_NOT_FOUND / SESSION_INVALID → 401
+    return
+}
+newSess, newRawID, err := svc.RotateSession(ctx, rawID, ip, userAgent)
+if err != nil {
     errors.WriteHTTP(w, err) // SESSION_NOT_FOUND / EXPIRED / INVALID → 401
-}`}
+    return
+}
+_ = newSess
+_ = newRawID`}
         />
       </Section>
       <Section title="Errors">
