@@ -37,13 +37,13 @@ export default function Home() {
   return (
     <div>
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-400">
-        go-auth V1
+        GO-Auth V1
       </p>
       <h1 className="max-w-2xl text-4xl font-bold leading-tight tracking-tight text-zinc-50">
         Authentication for Go, documented end to end.
       </h1>
       <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-zinc-400">
-        go-auth is a framework-agnostic Go library built on{" "}
+        GO-Auth is a framework-agnostic Go library built on{" "}
         <code className="font-mono text-[14px] text-zinc-200">
           net/http.ServeMux
         </code>{" "}

@@ -6,7 +6,7 @@ export default function Installation() {
       <PageHeader
         kicker="Getting Started"
         title="Installation"
-        lede="Add go-auth to your module, check the Go toolchain, and point it at a supported database."
+        lede="Add GO-Auth to your module, check the Go toolchain, and point it at a supported database."
       />
       <Section title="Prerequisites">
         <KeyTable

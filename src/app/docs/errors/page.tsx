@@ -11,7 +11,7 @@ export default function Errors() {
       <Section title="Standard">
         <p>
           Errors are typed codes, never raw strings. The central module owns
-          every code and the response envelope, shared across go-auth
+          every code and the response envelope, shared across GO-Auth
           surfaces. Helpers support Go errors.Unwrap and cause tracing without
           leaking secrets to the client.
         </p>

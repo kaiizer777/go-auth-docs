@@ -8,7 +8,7 @@ export default function Docs() {
       <PageHeader
         kicker="Overview"
         title="Docs"
-        lede="Every go-auth V1 guide and reference in one place, grouped the same way as the sidebar."
+        lede="Every GO-Auth V1 guide and reference in one place, grouped the same way as the sidebar."
       />
       {NAV_SECTIONS.map((section) => (
         <Section key={section.title} title={section.title}>

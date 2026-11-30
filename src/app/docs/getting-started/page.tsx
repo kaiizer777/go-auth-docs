@@ -6,11 +6,11 @@ export default function GettingStarted() {
       <PageHeader
         kicker="Getting Started"
         title="Getting started"
-        lede="What go-auth is, how this reference is organized, and where to go first."
+        lede="What GO-Auth is, how this reference is organized, and where to go first."
       />
-      <Section title="What go-auth is">
+      <Section title="What GO-Auth is">
         <p>
-          go-auth is a session-based authentication library for Go: email and
+          GO-Auth is a session-based authentication library for Go: email and
           password auth with Argon2id, SHA-256-hashed sessions over dual
           cookie/bearer transports, TOTP two-factor, OAuth login, and hardened
           middleware (CSRF, rate limiting, security headers).
