@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function CoreAuth() {
@@ -51,6 +52,17 @@ if err := svc.ResetPassword(ctx, token, newPassword); err != nil {
           discriminant and is never leaked.
         </p>
       </Section>
+      <Section title="Requesting a reset">
+        <Code
+          code={`// POST /auth/password/reset-request — always 200, even for unknown
+// addresses. Dispatch happens only when the account exists.
+if err := svc.RequestPasswordReset(ctx, email); err != nil {
+    errors.WriteHTTP(w, err) // transport failure only; unknown email still 200
+    return
+}
+// Response shape is identical either way: no oracle for attackers.`}
+        />
+      </Section>
       <Section title="Signing up and logging in">
         <Code
           code={`// Signup dispatches the verification email asynchronously.
@@ -68,6 +80,13 @@ if err != nil {
         />
       </Section>
       <Section title="Endpoints">
+        <p>
+          Every route below also exists under the /api/auth aliases — see{" "}
+          <Link href="/docs/endpoints" className="text-emerald-300 hover:underline">
+            endpoint reference
+          </Link>
+          .
+        </p>
         <KeyTable
           rows={[
             ["POST /auth/signup", "Create account; async verification email."],

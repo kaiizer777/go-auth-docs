@@ -36,6 +36,19 @@ cfg.SendVerificationEmail = func(ctx context.Context, p email.VerificationEmailP
 // with panic recovery; nil hooks surface EMAIL_HOOK_NIL.`}
         />
       </Section>
+      <Section title="Reset hook and shutdown">
+        <Code
+          code={`cfg.SendPasswordResetEmail = func(ctx context.Context, p email.PasswordResetEmailPayload) error {
+    // p.To, p.Token, p.URL ({BaseURL}/auth/password/reset?token=...), p.ExpiresAt
+    // Never log p.Token or p.URL: zero-leak logs are enforced by test.
+    return mailer.Send(p.To, "Reset your password", p.URL)
+}
+
+// AsyncDispatcher bounds delivery at EmailDispatchTimeout (10s) with
+// panic recovery; nil hooks surface EMAIL_HOOK_NIL. Shut down cleanly:
+// disp.Shutdown(ctx) drains in-flight sends before process exit.`}
+        />
+      </Section>
       <Section title="Dispatcher behavior">
         <KeyTable
           rows={[

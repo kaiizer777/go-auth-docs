@@ -31,6 +31,28 @@ cfg.ConnMaxLifetime = time.Hour     // pooled connection max age
 cfg.ConnMaxIdleTime = 30 * time.Minute // idle close threshold`}
         />
       </Section>
+      <Section title="Selecting an engine">
+        <Code
+          tabs={[
+            {
+              label: "PostgreSQL",
+              code: `cfg.DatabaseType = "postgres" // reference adapter: pgx/v5, migrations 000001–000008
+auth, err := goauth.New(cfg)`,
+            },
+            {
+              label: "MySQL",
+              code: `cfg.DatabaseType = "mysql" // InnoDB, utf8mb4/unicode_ci, migrations 000001–000008
+auth, err := goauth.New(cfg)`,
+            },
+            {
+              label: "MongoDB",
+              code: `cfg.DatabaseType = "mongodb" // replica set required; standalone fails closed (501)
+// unless AllowNonTransactionalMongo opts into dev mode
+auth, err := goauth.New(cfg)`,
+            },
+          ]}
+        />
+      </Section>
       <Section title="Root facade">
         <KeyTable
           rows={[

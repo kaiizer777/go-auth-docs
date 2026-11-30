@@ -40,6 +40,26 @@ export default function Middleware() {
         </p>
         <Code code={`mux.Handle("/", handler.SecurityHeaders(cfg)(mux))`} />
       </Section>
+      <Section title="Wiring order">
+        <p>
+          Outermost first: headers cover everything, CORS gates origins, then
+          per-route CSRF and RequireAuth. The OAuth callback stays
+          CSRF-exempt; everything else state-changing is wrapped.
+        </p>
+        <Code
+          code={`// Outermost → innermost. Mount once at startup.
+root := handler.SecurityHeaders(cfg)(CORS(cfg)(mux))
+
+// Pre-auth: no bearer exemption before a session can exist.
+mux.Handle("/auth/login", csrf.PreAuthMiddleware(cfg)(loginHandler))
+
+// Post-auth: bearer requests skip CSRF; RequireAuth enforces binding.
+mux.Handle("/api/", csrf.Middleware(cfg)(handler.RequireAuth(sessionSvc, cfg)(apiHandler)))
+
+// OAuth callbacks: CSRF-exempt (provider posts from outside the session).
+mux.Handle("/auth/oauth/", handler.OAuth(cfg, svc, registry))`}
+        />
+      </Section>
       <Section title="Rate limiting">
         <KeyTable
           rows={[
@@ -49,6 +69,13 @@ export default function Middleware() {
           ]}
         />
         <Code code={`lim := ratelimit.NewLimiter(window, max)\n// On excess: ratelimit.WriteRateLimitError(w, retryAfter) // 429 + Retry-After`} />
+        <Code
+          code={`// Dual-dimension check: IP and account budgets are independent.
+if !lim.Allow(ratelimit.IPKey(r)) || !lim.Allow(ratelimit.AccountKey(userID)) {
+    ratelimit.WriteRateLimitError(w, retryAfter) // 429 + Retry-After; janitor prunes windows
+    return
+}`}
+        />
       </Section>
     </div>
   );

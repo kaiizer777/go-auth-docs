@@ -28,7 +28,27 @@ export default function AuthFlows() {
           has TOTP enrolled.
         </p>
         <Code
-          code={`// POST /auth/login with valid credentials (TOTP enrolled) → 200:\n// {"two_factor_required": true, "challenge_token": "...", "expires_in": <ttlSeconds>}\n//\n// Complete verification with the challenge token inside\n// TOTP.ChallengeTokenTTL (10m default), bounded by\n// TOTP.MaxAttemptsPerWindow.`}
+          tabs={[
+            {
+              label: "1 · Challenge",
+              lang: "sh",
+              code: `# POST /auth/login with valid credentials (TOTP enrolled) → 200:
+# {"two_factor_required": true, "challenge_token": "<...>", "expires_in": 600}
+curl -s -X POST localhost:8080/auth/login \\
+  -H 'Content-Type: application/json' \\
+  -d '{"email":"you@example.com","password":"..."}'`,
+            },
+            {
+              label: "2 · Verify",
+              lang: "sh",
+              code: `# Complete inside TOTP.ChallengeTokenTTL (10m), bounded by
+# TOTP.MaxAttemptsPerWindow; excess attempts get 429 + Retry-After.
+curl -s -X POST localhost:8080/auth/totp/verify \\
+  -H 'Content-Type: application/json' \\
+  -d '{"challenge_token":"<challenge>","code":"123456"}'
+# → session cookie or bearer token, as usual`,
+            },
+          ]}
         />
         <Callout variant="warning" title="Challenge tokens expire">
           <p>
@@ -46,6 +66,23 @@ export default function AuthFlows() {
           other pre-auth entry points; session transport binding applies from
           there on.
         </p>
+      </Section>
+      <Section title="Password reset end to end">
+        <p>
+          Request always returns 200 (no account oracle); the emailed token
+          is single-use and consumed with a DELETE on its digest. A password
+          change wipes outstanding reset tokens and every session via{" "}
+          <code className="font-mono text-[13px] text-zinc-200">credential_version</code>.
+        </p>
+        <Code
+          code={`// 1. POST /auth/password/reset-request {"email": ...} → always 200.
+// 2. User clicks {BaseURL}/auth/password/reset?token={token}.
+// 3. POST /auth/password/reset consumes it and sets the new password.
+if err := svc.ResetPassword(ctx, token, newPassword); err != nil {
+    errors.WriteHTTP(w, err) // INVALID_TOKEN / TOKEN_EXPIRED / PASSWORD_TOO_* → 400
+    return
+}`}
+/>
       </Section>
       <Section title="Logout and revocation">
         <p>

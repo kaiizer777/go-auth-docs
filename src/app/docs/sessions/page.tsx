@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Callout, Code, EndpointTable, KeyTable, PageHeader, Section } from "@/components";
 
 export default function Sessions() {
@@ -39,6 +40,40 @@ export default function Sessions() {
           rows={[
             ["SessionIdleTimeout (30m)", "Sliding window on LastActiveAt; touched in the background with a 1-minute throttle."],
             ["SessionAbsoluteMaxAge (24h)", "Hard lifetime cap enforced on every lookup regardless of activity."],
+          ]}
+        />
+      </Section>
+      <Section title="Minting a session">
+        <p>
+          Password login mints the session; the handler sets the cookie or
+          returns the bearer token. Guard the profile route the same way on
+          every transport — see{" "}
+          <Link href="/docs/middleware" className="text-emerald-300 hover:underline">
+            middleware
+          </Link>
+          .
+        </p>
+        <Code
+          tabs={[
+            {
+              label: "Cookie",
+              code: `// POST /auth/login → 200 sets sid=HttpOnly;Secure;SameSite=Lax.
+// No token in the body: the browser carries it from here on.
+curl -c jar.txt -X POST localhost:8080/auth/login \\
+  -H 'Content-Type: application/json' \\
+  -d '{"email":"you@example.com","password":"..."}'`,
+              lang: "sh",
+            },
+            {
+              label: "Bearer",
+              code: `// POST /auth/login with X-Auth-Type: bearer → 200 returns
+// {"token": "<32-hex-char ID>"}. Send it back per request:
+// Authorization: Bearer <token>. Never log or persist it.
+curl -X POST localhost:8080/auth/login \\
+  -H 'Content-Type: application/json' -H 'X-Auth-Type: bearer' \\
+  -d '{"email":"you@example.com","password":"..."}'`,
+              lang: "sh",
+            },
           ]}
         />
       </Section>
