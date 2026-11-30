@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import type { KeyboardEvent } from "react";
 import { attemptCopy, clampTabIndex } from "@/lib/docs-ui";
 
 export function PageHeader({
@@ -65,6 +66,21 @@ export function Code({
   const [active, setActive] = useState(0);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const clamped = clampTabIndex(active, list?.length ?? 0);
+  const tablistId = useId();
+  const tabId = (i: number) => `${tablistId}-tab-${i}`;
+  function onTabKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (list === undefined) return;
+    let next: number | null = null;
+    if (e.key === "ArrowRight") next = (clamped + 1) % list.length;
+    else if (e.key === "ArrowLeft")
+      next = (clamped - 1 + list.length) % list.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = list.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    setActive(next);
+    document.getElementById(tabId(next))?.focus();
+  }
   const shownTab = list?.[clamped];
   const text = shownTab !== undefined ? shownTab.code : (code ?? "");
   const shownLang = shownTab?.lang ?? lang ?? "go";
@@ -77,13 +93,21 @@ export function Code({
     <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/70">
       <div className="flex items-center justify-between gap-2 border-b border-zinc-800/70 px-4 py-1.5">
         {list !== undefined ? (
-          <div role="tablist" aria-label="Code variants" className="flex min-w-0 items-center gap-1 overflow-x-auto">
+          <div
+            role="tablist"
+            aria-label="Code variants"
+            onKeyDown={onTabKeyDown}
+            className="flex min-w-0 items-center gap-1 overflow-x-auto"
+          >
             {list.map((tab, i) => (
               <button
-                key={tab.label}
+                key={`${tab.label}-${i}`}
+                id={tabId(i)}
                 type="button"
                 role="tab"
                 aria-selected={i === clamped}
+                aria-controls={`${tablistId}-panel`}
+                tabIndex={i === clamped ? 0 : -1}
                 onClick={() => setActive(i)}
                 className={`shrink-0 rounded px-2 py-1 font-mono text-[11px] transition-colors ${
                   i === clamped
@@ -109,7 +133,13 @@ export function Code({
           {copyState === "copied" ? "Copied ✓" : copyState === "manual" ? "Select + copy manually" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto p-4 text-[13px] leading-relaxed text-zinc-200">
+      <pre
+        role={list !== undefined ? "tabpanel" : undefined}
+        id={list !== undefined ? `${tablistId}-panel` : undefined}
+        aria-labelledby={list !== undefined ? tabId(clamped) : undefined}
+        tabIndex={list !== undefined ? 0 : undefined}
+        className="overflow-x-auto p-4 text-[13px] leading-relaxed text-zinc-200"
+      >
         <code>{text}</code>
       </pre>
     </div>
