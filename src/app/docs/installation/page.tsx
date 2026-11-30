@@ -13,8 +13,8 @@ export default function Installation() {
           rows={[
             ["Go 1.26+", "Required toolchain floor per go.mod."],
             ["PostgreSQL", "Primary reference store adapter."],
-            ["MySQL 8", "Supported adapter; DSN secrets stay redacted in logs."],
-            ["MongoDB 6", "Supported adapter via the same Store interface."],
+            ["MySQL 8.0+", "Supported adapter; DSN secrets stay redacted in logs."],
+            ["MongoDB 6.0+", "Supported adapter via the same Store interface."],
           ]}
         />
       </Section>
