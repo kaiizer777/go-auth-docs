@@ -6,7 +6,7 @@ export default function Docs() {
   return (
     <div>
       <PageHeader
-        kicker="Reference"
+        kicker="Overview"
         title="Docs"
         lede="Every go-auth V1 guide and reference in one place, grouped the same way as the sidebar."
       />
