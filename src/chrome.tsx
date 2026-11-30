@@ -21,14 +21,14 @@ export function SiteSearch() {
     ).slice(0, 8);
   }, [q]);
   return (
-    <div className="relative ml-auto w-28 sm:w-56">
+    <div className="relative ml-auto w-64 max-w-[60vw] sm:w-[35rem]">
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         type="search"
         placeholder="Search sections…"
         aria-label="Search sections"
-        className="w-full rounded-md border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-400/50 focus:outline-none"
+        className="w-full rounded-md border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500/30 focus:outline-none focus:ring-0"
       />
       {q && (
         <ul className="absolute right-0 top-full z-20 mt-2 w-64 rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 shadow-xl shadow-black/50">
@@ -107,7 +107,7 @@ export function Breadcrumbs() {
   return (
     <nav aria-label="Breadcrumb" className="mb-6 text-xs text-zinc-500">
       <Link href="/" className="hover:text-emerald-300">
-        Docs
+        Documentation
       </Link>
       <span aria-hidden="true" className="mx-1.5 text-zinc-700">
         /
