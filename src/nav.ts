@@ -41,6 +41,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/docs/database", label: "Database adapters" },
       { href: "/docs/endpoints", label: "Endpoint reference" },
       { href: "/docs/error-reference", label: "Error reference" },
+      { href: "/docs/api-reference", label: "API reference" },
+      { href: "/docs/faq", label: "FAQ" },
       { href: "/docs/testing", label: "Testing & verification" },
     ],
   },
