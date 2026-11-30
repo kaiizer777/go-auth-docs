@@ -64,7 +64,7 @@ mux.Handle("/api/profile", session.RequireAuth(store, cfg, http.HandlerFunc(func
 
 // Rotate after privilege escalation.
 if err := svc.RotateSession(ctx, sess.IDHash); err != nil {
-    errors.WriteHTTP(w, err) // SESSION_NOT_FOUND / EXPIRED / REVOKED → 401
+    errors.WriteHTTP(w, err) // SESSION_NOT_FOUND / EXPIRED / INVALID → 401
 }`}
         />
       </Section>
@@ -73,7 +73,7 @@ if err := svc.RotateSession(ctx, sess.IDHash); err != nil {
           rows={[
             ["SESSION_NOT_FOUND → 401", "Unknown digest hash."],
             ["SESSION_EXPIRED → 401", "Idle or absolute timeout elapsed."],
-            ["SESSION_REVOKED → 401", "Invalidated by logout, rotation, or bulk revocation."],
+            ["SESSION_INVALID → 401", "Invalidated by logout, rotation, or bulk revocation."],
           ]}
         />
       </Section>
