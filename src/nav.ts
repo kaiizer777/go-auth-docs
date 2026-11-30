@@ -28,6 +28,8 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "Security & login",
     links: [
       { href: "/docs/security", label: "Security baseline" },
+      { href: "/docs/middleware", label: "Middleware" },
+      { href: "/docs/auth-flows", label: "Auth flows" },
       { href: "/docs/oauth", label: "OAuth (Big 3)" },
       { href: "/docs/oauth-extended", label: "Extended providers" },
       { href: "/docs/totp", label: "TOTP / 2FA" },
