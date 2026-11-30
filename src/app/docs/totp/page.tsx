@@ -90,6 +90,43 @@ curl -s -X POST localhost:8080/auth/totp/disable -b jar.txt \\
             },
           ]}
         />
+        <Code
+          code={`// Same lifecycle in Go: every step is authenticated (RequireAuth)
+// plus the CSRF header where the route requires it.
+// Enroll returns the otpauth URI; the first valid code enables 2FA.
+uri, err := svc.BeginTOTPEnrollment(ctx, userID) // EMAIL_NOT_VERIFIED → 403
+if err != nil {
+    errors.WriteHTTP(w, err)
+    return
+}
+if err := svc.ConfirmTOTPEnrollment(ctx, userID, code); err != nil {
+    errors.WriteHTTP(w, err) // TOTP_CODE_INVALID → 400
+    return
+}
+
+// Verify consumes the short-lived challenge: success and exhaustion
+// both hard-delete the token, and each code works exactly once.
+if err := svc.VerifyTOTPChallenge(ctx, challenge, code); err != nil {
+    // TOTP_CODE_REPLAYED → 400, TWO_FACTOR_TOKEN_EXPIRED → 401
+    errors.WriteHTTP(w, err)
+    return
+}
+// A backup code buys exactly one session, then burns atomically.
+if err := svc.RedeemTOTPBackupCode(ctx, challenge, backupCode); err != nil {
+    errors.WriteHTTP(w, err) // TOTP_BACKUP_CODE_INVALID → 400
+    return
+}
+
+// Verify before privileged work: dual-key budget first, TTL window second.
+if !lim.Allow(ratelimit.IPKey(r)) || !lim.Allow(ratelimit.AccountKey(userID)) {
+    ratelimit.WriteRateLimitError(w, retryAfter) // 429 + Retry-After
+    return
+}
+// Disable needs fresh auth — a password re-check or a valid TOTP code.
+if err := svc.DisableTOTP(ctx, userID, code); err != nil {
+    errors.WriteHTTP(w, err)
+}`}
+        />
       </Section>
       <Section title="Rate limits and replay">
         <KeyTable
