@@ -58,6 +58,15 @@ window.location.href = "/auth/oauth/google";
 const me = await (await fetch("/auth/session")).json();`}
           lang="js"
         />
+        <Code
+          code={`// Same flow from a Go handler: redirect to the initiation URL.
+// The callback issues a normal Phase 4 session (cookie or bearer).
+http.Redirect(w, r, "/auth/oauth/google", http.StatusFound)
+
+// Read it back like any authenticated request:
+sess := session.FromContext(r.Context()) // *session.Session, never the raw ID
+_ = sess`}
+        />
       </Section>
       <Section title="Errors">
         <EndpointTable
