@@ -48,6 +48,24 @@ curl -s -X POST localhost:8080/auth/totp/verify \\
   -d '{"challenge_token":"<challenge>","code":"123456"}'
 # → session cookie or bearer token, as usual`,
             },
+            {
+              label: "Go",
+              code: `// Password check first — the handler emits the challenge
+// only when the account has TOTP enrolled.
+user, err := svc.Login(ctx, db.LoginRequest{Email: email, Password: password})
+if err != nil {
+    errors.WriteHTTP(w, err)
+    return
+}
+// Complete inside TOTP.ChallengeTokenTTL (10m); attempts draw from
+// TOTP.MaxAttemptsPerWindow, excess gets 429 + Retry-After.
+if err := svc.VerifyTOTPChallenge(ctx, challenge, code); err != nil {
+    // TOTP_CODE_REPLAYED → 400, TWO_FACTOR_TOKEN_EXPIRED → 401
+    errors.WriteHTTP(w, err)
+    return
+}
+// → issue the session cookie or bearer token, as usual.`,
+            },
           ]}
         />
         <Callout variant="warning" title="Challenge tokens expire">
