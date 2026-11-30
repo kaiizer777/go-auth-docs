@@ -37,7 +37,7 @@ export default function Home() {
   return (
     <div>
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-400">
-        GO-Auth V1
+        GO-Auth
       </p>
       <h1 className="max-w-2xl text-4xl font-bold leading-tight tracking-tight text-zinc-50">
         Authentication for Go, documented end to end.
@@ -49,7 +49,7 @@ export default function Home() {
         </code>{" "}
         with PostgreSQL as the reference store, typed errors, async email
         hooks, sessions, an ASVS L1 security baseline, OAuth, and TOTP. This
-        site is the complete V1 reference.
+        site is the complete reference.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
