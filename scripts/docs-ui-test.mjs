@@ -16,6 +16,8 @@ execFileSync(
     tsc,
     "src/lib/docs-ui.ts",
     "src/lib/docs-ui.test.ts",
+    "src/lib/snippet-ui.ts",
+    "src/lib/snippet-ui.test.ts",
     "--outDir",
     outDir,
     "--module",
@@ -28,6 +30,8 @@ execFileSync(
   ],
   { stdio: "inherit" },
 );
-execFileSync(process.execPath, ["--test", path.join(outDir, "docs-ui.test.js")], {
-  stdio: "inherit",
-});
+for (const f of ["docs-ui.test.js", "snippet-ui.test.js"]) {
+  execFileSync(process.execPath, ["--test", path.join(outDir, f)], {
+    stdio: "inherit",
+  });
+}
