@@ -66,10 +66,8 @@ export default function Endpoints() {
             ["POST", "/auth/totp/confirm", "Confirm with a fresh code; enables 2FA."],
             ["POST", "/auth/totp/verify", "Redeem challenge token + code for a session."],
             ["POST", "/auth/totp/backup", "Spend one single-use backup code for a session."],
-            ["POST", "/auth/totp/backup-code", "Alias of /auth/totp/backup."],
             ["POST", "/auth/totp/disable", "Disable; needs fresh password or TOTP auth."],
             ["DELETE", "/auth/totp", "Alias of /auth/totp/disable."],
-            ["GET", "/auth/totp/status", "Whether 2FA is enabled for the caller."],
           ]}
         />
       </Section>

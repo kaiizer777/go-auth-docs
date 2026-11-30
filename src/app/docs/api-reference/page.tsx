@@ -21,8 +21,7 @@ export default function ApiReference() {
         <KeyTable
           rows={[
             ["config.DefaultConfig()", "Validated, secure-by-default Config."],
-            ["config.RedactURL(rawURL)", "Redact credentials in connection strings for logs."],
-            ["config.RedactMySQLDSN(dsn)", "Redact secrets in MySQL DSNs for logs."],
+            ["config.RedactURL(rawURL)", "Redact credentials in PostgreSQL, MySQL DSN, and MongoDB URIs for logs."],
           ]}
         />
       </Section>

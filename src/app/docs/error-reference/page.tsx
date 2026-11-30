@@ -38,16 +38,13 @@ export default function ErrorReference() {
         <EndpointTable
           rows={[
             ["401", "INVALID_CREDENTIALS", "Bad email/password; timing-equalized."],
-            ["401", "UNAUTHENTICATED", "Missing or invalid authentication."],
             ["409", "USER_ALREADY_EXISTS / EMAIL_ALREADY_EXISTS", "Duplicate registration."],
-            ["404", "USER_NOT_FOUND", "No user matches the lookup."],
             ["400", "INVALID_TOKEN / TOKEN_EXPIRED", "Unknown/consumed token vs lapsed TTL."],
             ["400", "PASSWORD_TOO_SHORT / TOO_LONG", "Outside the 8–128 rune policy window."],
             ["400", "PASSWORD_TOO_COMMON", "Hit on the top-3,000 blocklist."],
             ["400", "INVALID_EMAIL / VALIDATION_ERROR", "Malformed input payload."],
-            ["404", "TOKEN_NOT_FOUND", "No stored token matches the digest."],
-            ["401", "SESSION_NOT_FOUND / EXPIRED / INVALID", "Unknown digest, elapsed timeout, or invalidated session."],
-            ["401", "MFA_REQUIRED / MFA_INVALID_CODE", "Challenge token needed vs wrong code in the MFA step."],
+            ["401", "SESSION_NOT_FOUND / EXPIRED / REVOKED", "Unknown digest, elapsed timeout, or invalidated session."],
+            ["401", "TWO_FACTOR_REQUIRED", "Password passed; challenge token needed."],
           ]}
         />
       </Section>
@@ -83,11 +80,10 @@ export default function ErrorReference() {
             ["409", "TOTP_ALREADY_ENABLED", "Enroll attempted while 2FA is already on."],
             ["400", "TOTP_CODE_INVALID / TOTP_CODE_REPLAYED", "Wrong code vs already-consumed code."],
             ["400", "TOTP_BACKUP_CODE_INVALID", "Unknown or spent backup code."],
-            ["401", "MFA_REQUIRED", "Password passed; challenge token needed."],
+            ["401", "TWO_FACTOR_REQUIRED", "Password passed; challenge token needed."],
             ["401", "TWO_FACTOR_TOKEN_INVALID / EXPIRED", "Bad token vs over-10-minute token."],
             ["403", "EMAIL_NOT_VERIFIED", "Enrollment before address verification."],
             ["429", "TOTP_RATE_LIMIT_EXCEEDED", "Dual-key TOTP budget exhausted."],
-            ["429", "TWO_FACTOR_MAX_ATTEMPTS_EXCEEDED", "Challenge-token attempt budget exhausted."],
           ]}
         />
         <Callout variant="security" title="Leak-tested mapping">
