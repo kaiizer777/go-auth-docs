@@ -85,13 +85,8 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       {
         href: "/docs/oauth",
-        label: "OAuth: Google, GitHub, Apple",
-        blurb: "PKCE, state defense, verified-email linking.",
-      },
-      {
-        href: "/docs/oauth-extended",
-        label: "OAuth: Microsoft, X, Facebook, Discord",
-        blurb: "Same flow, four more providers.",
+        label: "OAuth",
+        blurb: "Seven providers; PKCE, state defense, verified-email linking.",
       },
       {
         href: "/docs/totp",
