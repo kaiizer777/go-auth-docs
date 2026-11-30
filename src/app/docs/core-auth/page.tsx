@@ -41,12 +41,13 @@ if err := svc.SignUp(ctx, email, password); err != nil {
     errors.WriteHTTP(w, err) // INVALID_EMAIL, PASSWORD_TOO_*, blocklist hits → 400
 }
 
-// Login returns a session — or a 2FA challenge for TOTP users.
-sess, challenge, err := svc.Login(ctx, email, password, ip, ua)
+// Login verifies credentials; the handler emits a 2FA challenge for TOTP users.
+user, err := svc.Login(ctx, db.LoginRequest{Email: email, Password: password})
 if err != nil {
     errors.WriteHTTP(w, err) // INVALID_CREDENTIALS → 401, timing-equalized
     return
-}`}
+}
+// TOTP enrolled → handler returns {"two_factor_required": true, ...}; else it mints a session.`}
         />
       </Section>
       <Section title="Endpoints">
