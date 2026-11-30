@@ -18,8 +18,8 @@ const CARDS = [
   },
   {
     href: "/docs/oauth",
-    title: "OAuth Big 3",
-    body: "Google, GitHub, Apple with PKCE, state defense, verified-email linking.",
+    title: "OAuth login",
+    body: "Google, GitHub, Apple, Microsoft, X, Facebook, Discord with PKCE, state defense, verified-email linking.",
   },
   {
     href: "/docs/totp",

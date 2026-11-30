@@ -5,8 +5,8 @@ export default function OAuthExtended() {
     <div>
       <PageHeader
         kicker="Security & login"
-        title="Extended providers"
-        lede="Microsoft Entra ID, X, Facebook, and Discord on the same PKCE + signed-state + verified-email foundation as the Big 3, each with provider-specific defenses."
+        title="OAuth: Microsoft, X, Facebook, Discord"
+        lede="Microsoft Entra ID, X, Facebook, and Discord on the same PKCE + signed-state + verified-email foundation as the Google, GitHub, and Apple providers, each with provider-specific defenses."
       />
       <Section title="Shared invariants">
         <p>
@@ -15,7 +15,7 @@ export default function OAuthExtended() {
           verified email, and preserve cookie/bearer transport binding. No
           synthetic emails are ever minted. See{" "}
           <a href="/docs/oauth" className="text-emerald-300 hover:underline">
-            OAuth (Big 3)
+            OAuth: Google, GitHub, Apple
           </a>{" "}
           for the base flow; this page covers only what differs per provider.
         </p>
