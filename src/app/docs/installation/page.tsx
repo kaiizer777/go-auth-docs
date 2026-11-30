@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Callout, Code, KeyTable, PageHeader, Section } from "@/components";
+import styles from "./installation.module.css";
 
 export default function Installation() {
   return (
-    <div>
+    <div className={styles.surface}>
       <PageHeader
         kicker="Getting Started"
         title="Installation"
@@ -26,7 +27,7 @@ export default function Installation() {
         <p>
           One environment variable selects the engine; credentials never live
           in committed config. The adapter comparison lives on the{" "}
-          <Link href="/docs/database" className="text-emerald-300 hover:underline">
+          <Link href="/docs/database" className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60">
             database page
           </Link>
           .
@@ -72,11 +73,11 @@ if err := cfg.Validate(); err != nil {
       <Section title="Next">
         <p>
           Continue to{" "}
-          <Link href="/docs/getting-started" className="text-emerald-300 hover:underline">
+          <Link href="/docs/getting-started" className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60">
             getting started
           </Link>{" "}
           for the map, then{" "}
-          <Link href="/docs/quickstart" className="text-emerald-300 hover:underline">
+          <Link href="/docs/quickstart" className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60">
             quickstart
           </Link>{" "}
           for the first running handler.
