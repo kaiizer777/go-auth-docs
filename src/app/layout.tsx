@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NAV_SECTIONS } from "@/nav";
-import { Breadcrumbs, MobileNav, Pager, SectionTabs, SidebarLink, SiteSearch } from "@/chrome";
+import { Breadcrumbs, MobileNav, Pager, SidebarLink, SiteSearch } from "@/chrome";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -52,7 +52,6 @@ export default function RootLayout({
           </div>
         </header>
         <MobileNav />
-        <SectionTabs />
         <div className="mx-auto flex max-w-6xl">
           <Sidebar />
           <main className="min-w-0 flex-1 px-5 py-10 sm:px-10">

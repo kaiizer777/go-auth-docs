@@ -52,7 +52,7 @@ export function matchSearchLinks<T extends SearchLink>(
     .slice(0, limit);
 }
 
-// Exact-match active rule shared by SidebarLink (mirrors SectionTabs/MobileNav).
+// Exact-match active rule shared by SidebarLink (mirrors MobileNav).
 export function isActivePath(pathname: string | null, href: string): boolean {
   return pathname === href;
 }
