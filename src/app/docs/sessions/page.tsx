@@ -1,0 +1,82 @@
+import { Callout, Code, EndpointTable, KeyTable, PageHeader, Section } from "@/components";
+
+export default function Sessions() {
+  return (
+    <div>
+      <PageHeader
+        kicker="Core"
+        title="Sessions"
+        lede="128-bit session IDs hashed with SHA-256 at rest, dual cookie/bearer transports with binding enforcement, idle and absolute timeouts, rotation, and server-side revocation."
+      />
+      <Section title="Identity model">
+        <KeyTable
+          rows={[
+            ["16 CSPRNG bytes → 32 hex chars", "Raw session ID; generated per login, never reused."],
+            ["SHA-256 at rest (64 hex chars)", "Only the digest is stored; the raw ID is never logged or returned after creation."],
+            ["Fixation defense", "Fresh session ID on every login; RotateSession on privilege escalation."],
+            ["credential_version", "Password change or reset invalidates all of the user's sessions immediately."],
+          ]}
+        />
+      </Section>
+      <Section title="Transports and binding">
+        <KeyTable
+          rows={[
+            ["Cookie (sid)", "HttpOnly: true, Secure: true, SameSite: Lax. Read only from the cookie."],
+            ["Bearer", "Authorization: Bearer <32-hex-char ID>. Read only from the header."],
+            ["Binding rule", "Cookie sessions authenticate via cookie only; bearer sessions via header only."],
+          ]}
+        />
+        <Callout variant="security" title="No cross-transport reads">
+          <p>
+            A session created over one transport is never accepted on the
+            other. This closes session-injection vectors where an attacker
+            plants one transport&apos;s credential into the other channel.
+          </p>
+        </Callout>
+      </Section>
+      <Section title="Timeouts">
+        <KeyTable
+          rows={[
+            ["SessionIdleTimeout (30m)", "Sliding window on LastActiveAt; touched in the background with a 1-minute throttle."],
+            ["SessionAbsoluteMaxAge (24h)", "Hard lifetime cap enforced on every lookup regardless of activity."],
+          ]}
+        />
+      </Section>
+      <Section title="Endpoints">
+        <EndpointTable
+          rows={[
+            ["GET", "/auth/session", "Current session; session_id is the 64-char hash, never the raw token."],
+            ["DELETE", "/auth/session", "Invalidate one session (idempotent) and clear the cookie."],
+            ["GET", "/auth/sessions", "List active sessions with an is_current flag."],
+            ["DELETE", "/auth/sessions", "Bulk revocation of all user sessions."],
+            ["POST", "/auth/session/rotate", "Issue a fresh ID, invalidate the old one."],
+            ["POST", "/auth/logout", "Server-side invalidation plus cookie clearance."],
+          ]}
+        />
+      </Section>
+      <Section title="Protecting a handler">
+        <Code
+          code={`// RequireAuth enforces transport binding and injects the session.
+mux.Handle("/api/profile", session.RequireAuth(store, cfg, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+    sess := session.FromContext(r.Context()) // *session.Session, never the raw ID
+    _ = sess
+})))
+
+// Rotate after privilege escalation.
+if err := svc.RotateSession(ctx, sess.IDHash); err != nil {
+    errors.WriteHTTP(w, err) // SESSION_NOT_FOUND / EXPIRED / REVOKED → 401
+}`}
+        />
+      </Section>
+      <Section title="Errors">
+        <KeyTable
+          rows={[
+            ["SESSION_NOT_FOUND → 401", "Unknown digest hash."],
+            ["SESSION_EXPIRED → 401", "Idle or absolute timeout elapsed."],
+            ["SESSION_REVOKED → 401", "Invalidated by logout, rotation, or bulk revocation."],
+          ]}
+        />
+      </Section>
+    </div>
+  );
+}

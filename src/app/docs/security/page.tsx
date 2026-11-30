@@ -1,0 +1,102 @@
+import { Callout, Code, EndpointTable, KeyTable, PageHeader, Section } from "@/components";
+
+export default function Security() {
+  return (
+    <div>
+      <PageHeader
+        kicker="Security & login"
+        title="Security baseline"
+        lede="ASVS L1 cross-cutting defenses: security headers on every response, Double Submit CSRF on every state-changing route, dual-dimension rate limiting, and zero-leak audit logging."
+      />
+      <Section title="Security headers">
+        <p>
+          The headers middleware wraps the whole router, so preflights, 404s,
+          and 405s carry the same baseline. Downstream handlers cannot strip
+          them.
+        </p>
+        <KeyTable
+          rows={[
+            ["X-Content-Type-Options: nosniff", "Blocks MIME sniffing."],
+            ["X-Frame-Options: DENY", "Configurable to SAMEORIGIN; default DENY."],
+            ["Referrer-Policy", "Default strict-origin-when-cross-origin."],
+            ["Content-Security-Policy", "Default default-src 'self'; frame-ancestors 'none'."],
+            ["Strict-Transport-Security", "Only over TLS (active r.TLS or X-Forwarded-Proto: https); never on cleartext per RFC 6797."],
+          ]}
+        />
+        <Code
+          code={`// Outermost wrapper: headers survive CORS, 404s, and preflights.
+handler := SecurityHeaders(cfg)(CORS(cfg)(mux))`}
+        />
+      </Section>
+      <Section title="CSRF (Double Submit Cookie)">
+        <KeyTable
+          rows={[
+            ["Token", "32 CSPRNG bytes, hex-encoded; constant-time compared."],
+            ["GET /auth/csrf (+ /api/auth/csrf alias)", "Pre-auth acquisition; reuses a valid cookie to avoid multi-tab overwrites."],
+            ["Cookie contract", "HttpOnly: false, Path /, SameSite: Strict, MaxAge 24h (CSRFCookieMaxAge)."],
+            ["Logout", "Clears the CSRF cookie alongside the session cookie."],
+          ]}
+        />
+        <Callout variant="warning" title="Covered routes">
+          <p>
+            Every state-changing core-auth route is wrapped, canonical and
+            alias: signup, login, verify, password reset-request/reset, plus
+            the /api/auth/* aliases. OAuth callbacks are exempt (Apple posts
+            form_post from outside the session).
+          </p>
+        </Callout>
+        <KeyTable
+          rows={[
+            ["Safe methods exempt", "GET, HEAD, OPTIONS, TRACE skip verification and auto-initialize the cookie."],
+            ["Bearer requests exempt", "Authorization: Bearer calls carry their own credential."],
+            ["X-Auth-Type: bearer", "Exempt only with no session cookie present; cookie + bearer flag together → 403 CSRF_TOKEN_INVALID."],
+          ]}
+        />
+      </Section>
+      <Section title="Rate limiting">
+        <KeyTable
+          rows={[
+            ["Sliding window, dual keys", "ratelimit.IPKey and AccountKey tracked independently; exhaustion in one dimension never bleeds into the other."],
+            ["429 + Retry-After", "RFC 7231 header on every rejection; non-blocking janitor prunes windows."],
+            ["TOTP has its own limiter", "totp:ip: / totp:user: keys, separate from login budgets."],
+          ]}
+        />
+      </Section>
+      <Section title="Audit logging (zero-leak)">
+        <p>
+          Structured slog events fire at the handler layer: signup_attempt,
+          signup_success, login_success, login_failure, logout,
+          email_verification_attempt, email_verified, password_reset_request,
+          password_changed, rate_limit_exceeded, csrf_violation. Raw tokens,
+          passwords, hashes, session IDs, CSRF tokens, and sensitive headers
+          (Authorization, Cookie, Set-Cookie) never enter logs or error
+          payloads — enforced by an automated leak test.
+        </p>
+      </Section>
+      <Section title="Reading a CSRF token">
+        <Code
+          code={`// 1. Browser clients fetch a token before mutating.
+const { csrf_token } = await (await fetch("/auth/csrf")).json();
+
+// 2. Send it back as the X-CSRF-Token header with credentials.
+await fetch("/auth/login", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf_token },
+  body: JSON.stringify({ email, password }),
+});`}
+          lang="js"
+        />
+      </Section>
+      <Section title="Errors">
+        <EndpointTable
+          rows={[
+            ["403", "CSRF_TOKEN_MISSING", "State-changing request without a token."],
+            ["403", "CSRF_TOKEN_INVALID", "Mismatch, tampered token, or cookie + bearer-flag ambiguity."],
+            ["429", "RATE_LIMIT_EXCEEDED", "Window exhausted; honor Retry-After."],
+          ]}
+        />
+      </Section>
+    </div>
+  );
+}
