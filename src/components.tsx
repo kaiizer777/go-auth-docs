@@ -99,7 +99,7 @@ export function Code({
     <div
       data-snippet
       data-lang={shownLang}
-      className="overflow-hidden rounded-lg border border-zinc-800 border-t-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
+      className="docs-snippet overflow-hidden rounded-lg border border-zinc-800 border-t-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
     >
       <div className="flex items-center justify-between gap-2 border-b border-zinc-800/70 px-4 py-1.5">
         {list !== undefined ? (
