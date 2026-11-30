@@ -6,7 +6,7 @@ export default function Endpoints() {
       <PageHeader
         kicker="Reference"
         title="Endpoint reference"
-        lede="Every mounted route across all V1 phases. Each canonical /auth path also exists as an /api/auth alias; OAuth callbacks are the only CSRF-exempt routes."
+        lede="Every mounted route across all V1 phases. Most canonical /auth paths map 1:1 under /api/auth; three aliases are renamed (see Alias paths). OAuth callbacks are the only CSRF-exempt routes."
       />
       <Section title="Health & pre-auth">
         <EndpointTable
@@ -66,7 +66,20 @@ export default function Endpoints() {
             ["POST", "/auth/totp/confirm", "Confirm with a fresh code; enables 2FA."],
             ["POST", "/auth/totp/verify", "Redeem challenge token + code for a session."],
             ["POST", "/auth/totp/backup", "Spend one single-use backup code for a session."],
-            ["DELETE", "/auth/totp", "Disable; needs fresh password or TOTP auth."],
+            ["POST", "/auth/totp/backup-code", "Alias of /auth/totp/backup."],
+            ["POST", "/auth/totp/disable", "Disable; needs fresh password or TOTP auth."],
+            ["DELETE", "/auth/totp", "Alias of /auth/totp/disable."],
+            ["GET", "/auth/totp/status", "Whether 2FA is enabled for the caller."],
+          ]}
+        />
+      </Section>
+      <Section title="Alias paths (/api/auth)">
+        <KeyTable
+          rows={[
+            ["1:1 aliases", "Every /auth route above maps to the same path under /api/auth, except the three renamed rows below."],
+            ["/auth/verify → /api/auth/verify-email", "Consume a single-use verification token."],
+            ["/auth/password/reset-request → /api/auth/request-password-reset", "Always 200; dispatches only for known accounts."],
+            ["/auth/password/reset → /api/auth/reset-password", "Consume reset token, set the new password."],
           ]}
         />
       </Section>
