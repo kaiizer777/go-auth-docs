@@ -68,7 +68,7 @@ export default function ErrorReference() {
             ["409", "OAUTH_ACCOUNT_ALREADY_LINKED", "Provider account already linked to a user."],
             ["409", "OAUTH_ACCOUNT_LINK_CONFLICT", "Local unverified account blocks auto-link."],
             ["404", "OAUTH_PROVIDER_NOT_FOUND", "Unknown provider segment."],
-            ["404", "OAUTH_ACCOUNT_NOT_LINKED", "No linked account for this provider user."],,
+            ["404", "OAUTH_ACCOUNT_NOT_LINKED", "No linked account for this provider user."],
             ["401", "OAUTH_ID_TOKEN_INVALID", "JWKS/JWT validation failed."],
             ["401", "OAUTH_REAUTH_REQUIRED", "Stored tokens unusable; user must sign in again."],
             ["500", "OAUTH_TOKEN_DECRYPTION_FAILED", "Stored OAuth tokens cannot be decrypted."],
