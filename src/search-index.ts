@@ -19,14 +19,14 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     ],
   },
   "/docs/getting-started": {
-    keywords: ["handler", "boot", "setup", "overview", "architecture", "goauth.New"],
+    keywords: ["handler", "boot", "setup", "overview", "architecture", "goauth.NewWithStore"],
     sections: [
       { title: "What GO-Auth is", blurb: "Batteries-included Go authentication library." },
       { title: "First handler in thirty seconds", blurb: "Mount the auth router on net/http." },
     ],
   },
   "/docs/quickstart": {
-    keywords: ["signup", "login", "mount", "minimal", "curl", "goauth.New"],
+    keywords: ["signup", "login", "mount", "minimal", "curl", "goauth.NewWithStore"],
     sections: [
       { title: "Minimal setup", blurb: "Minimal working Go server with GO-Auth." },
       { title: "First requests", blurb: "Test signup, login, and protected routes." },
@@ -353,12 +353,12 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     ],
   },
   "/docs/api-reference/core": {
-    keywords: ["goauth.New", "goauth", "config", "handler", "errors", "DefaultConfig", "godoc"],
+    keywords: ["goauth.NewWithStore", "goauth", "config", "handler", "errors", "DefaultConfig", "godoc"],
     sections: [
       {
         title: "goauth — Root facade",
-        blurb: "goauth.New constructor, Handler(), and lifecycle methods.",
-        keywords: ["goauth.New", "facade", "handler"],
+        blurb: "goauth.NewWithStore constructor, Handler, and lifecycle methods.",
+        keywords: ["goauth.NewWithStore", "facade", "handler"],
       },
       { title: "config — Configuration & redaction", blurb: "DefaultConfig and secret redaction." },
       { title: "handler — Router, options & middleware", blurb: "ServeMux mounting and handler options." },
