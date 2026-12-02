@@ -1,14 +1,43 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { attemptCopy, clampTabIndex } from "@/lib/docs-ui";
+import { attemptCopy, clampTabIndex, slugifySectionTitle } from "@/lib/docs-ui";
 import {
   activeSnippetTabs,
+  parseHighlightLines,
   resolveSnippetLang,
   resolveSnippetText,
+  resolveSyncedTabIndex,
   snippetCopyLabel,
+  snippetSyncStorageKey,
+  splitTokensByLine,
+  tokenizeSnippet,
 } from "@/lib/snippet-ui";
+
+const CODE_SYNC_EVENT = "go-auth-docs:code-tab-sync";
+
+function useCopyFeedback() {
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  async function triggerCopy(text: string) {
+    setCopyState(await attemptCopy(() => navigator.clipboard.writeText(text)));
+    if (timerRef.current !== null) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setCopyState("idle");
+      timerRef.current = null;
+    }, 1600);
+  }
+
+  return { copyState, triggerCopy };
+}
 
 export function PageHeader({
   kicker,
@@ -36,13 +65,16 @@ export function PageHeader({
 
 export function Section({
   title,
+  id,
   children,
 }: {
   title: string;
+  id?: string;
   children: React.ReactNode;
 }) {
+  const sectionId = id ?? slugifySectionTitle(title);
   return (
-    <section className="mb-8">
+    <section id={sectionId} className="mb-8 scroll-mt-20">
       <h2 className="mb-3 text-lg font-semibold tracking-tight text-zinc-100">
         {title}
       </h2>
@@ -57,23 +89,84 @@ export interface CodeTab {
   label: string;
   code: string;
   lang?: string;
+  filename?: string;
+  highlightLines?: string | readonly number[];
 }
 
 export function Code({
   code,
   lang,
   tabs,
+  filename,
+  highlightLines,
+  syncKey,
 }: {
   code?: string;
   lang?: string;
   tabs?: CodeTab[];
+  filename?: string;
+  highlightLines?: string | readonly number[];
+  syncKey?: string;
 }) {
   const list = activeSnippetTabs(tabs);
   const [active, setActive] = useState(0);
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
+  const { copyState, triggerCopy } = useCopyFeedback();
   const clamped = clampTabIndex(active, list?.length ?? 0);
   const tablistId = useId();
   const tabId = (i: number) => `${tablistId}-tab-${i}`;
+  const storageKey = snippetSyncStorageKey(syncKey);
+
+  useEffect(() => {
+    if (!storageKey || list === undefined) return;
+
+    try {
+      const stored = window.localStorage.getItem(storageKey);
+      if (stored !== null) {
+        setActive((prev) => resolveSyncedTabIndex(list, stored, prev));
+      }
+    } catch {
+      // Ignore storage access errors in restricted/private contexts.
+    }
+
+    function onStorage(e: StorageEvent) {
+      if (e.key !== storageKey || list === undefined) return;
+      setActive((prev) => resolveSyncedTabIndex(list, e.newValue, prev));
+    }
+
+    function onSyncEvent(e: Event) {
+      if (list === undefined) return;
+      const detail = (e as CustomEvent<{ key?: string; label?: string }>).detail;
+      if (!detail || detail.key !== storageKey || typeof detail.label !== "string") {
+        return;
+      }
+      setActive((prev) => resolveSyncedTabIndex(list, detail.label, prev));
+    }
+
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(CODE_SYNC_EVENT, onSyncEvent);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(CODE_SYNC_EVENT, onSyncEvent);
+    };
+  }, [storageKey, list]);
+
+  function selectTab(nextIndex: number) {
+    setActive(nextIndex);
+    if (!storageKey || list === undefined) return;
+    const chosen = list[nextIndex];
+    if (!chosen) return;
+    try {
+      window.localStorage.setItem(storageKey, chosen.label);
+    } catch {
+      // Ignore storage quota/access errors.
+    }
+    window.dispatchEvent(
+      new CustomEvent(CODE_SYNC_EVENT, {
+        detail: { key: storageKey, label: chosen.label },
+      }),
+    );
+  }
+
   function onTabKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (list === undefined) return;
     let next: number | null = null;
@@ -84,17 +177,31 @@ export function Code({
     else if (e.key === "End") next = list.length - 1;
     if (next === null) return;
     e.preventDefault();
-    setActive(next);
+    selectTab(next);
     document.getElementById(tabId(next))?.focus();
   }
+
   const shownTab = list?.[clamped];
   const text = resolveSnippetText(shownTab?.code, code);
   const shownLang = resolveSnippetLang(shownTab?.lang, lang);
-  async function copy() {
+  const rawFilename = shownTab?.filename ?? filename;
+  const shownFilename =
+    rawFilename !== undefined && rawFilename.trim() !== ""
+      ? rawFilename
+      : undefined;
+  const highlighted = parseHighlightLines(shownTab?.highlightLines ?? highlightLines);
+  const tokens = tokenizeSnippet(text, shownLang);
+  const rawLines = splitTokensByLine(tokens);
+  const lines =
+    rawLines.length > 1 && rawLines[rawLines.length - 1].length === 0
+      ? rawLines.slice(0, -1)
+      : rawLines;
+
+  function copy() {
     // Clipboard API missing or denied: ask the user to copy manually.
-    setCopyState(await attemptCopy(() => navigator.clipboard.writeText(text)));
-    setTimeout(() => setCopyState("idle"), 1600);
+    void triggerCopy(text);
   }
+
   return (
     <div
       data-snippet
@@ -118,8 +225,8 @@ export function Code({
                 aria-selected={i === clamped}
                 aria-controls={`${tablistId}-panel`}
                 tabIndex={i === clamped ? 0 : -1}
-                onClick={() => setActive(i)}
-                className={`shrink-0 rounded px-2 py-1 font-mono text-[11px] transition-colors ${
+                onClick={() => selectTab(i)}
+                className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px ${
                   i === clamped
                     ? "bg-zinc-800 text-emerald-300"
                     : "text-zinc-500 hover:bg-zinc-800/60 hover:text-zinc-300"
@@ -130,33 +237,78 @@ export function Code({
             ))}
           </div>
         ) : (
-          <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-            {shownLang}
-          </span>
+          <div className="flex min-w-0 items-center gap-2">
+            {shownFilename ? (
+              <span className="docs-snippet-filename truncate font-mono text-[11px] text-zinc-300">
+                {shownFilename}
+              </span>
+            ) : (
+              <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                {shownLang}
+              </span>
+            )}
+          </div>
         )}
-        {list !== undefined && (
-          <span className="shrink-0 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-            {shownLang}
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={copy}
-          aria-label="Copy code to clipboard"
-          aria-live="polite"
-          className="ml-auto shrink-0 rounded px-2 py-1 font-mono text-[11px] text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-emerald-300"
-        >
-          {snippetCopyLabel(copyState)}
-        </button>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {list !== undefined && shownFilename && (
+            <span className="docs-snippet-filename hidden truncate font-mono text-[11px] text-zinc-400 sm:inline">
+              {shownFilename}
+            </span>
+          )}
+          {(list !== undefined || shownFilename) && (
+            <span className="shrink-0 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+              {shownLang}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={copy}
+            aria-label="Copy code to clipboard"
+            aria-live="polite"
+            className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px ${
+              copyState === "copied"
+                ? "bg-emerald-500/15 text-emerald-300"
+                : "text-zinc-500 hover:bg-zinc-800 hover:text-emerald-300"
+            }`}
+          >
+            {snippetCopyLabel(copyState)}
+          </button>
+        </div>
       </div>
       <pre
         role={list !== undefined ? "tabpanel" : undefined}
         id={list !== undefined ? `${tablistId}-panel` : undefined}
         aria-labelledby={list !== undefined ? tabId(clamped) : undefined}
         tabIndex={list !== undefined ? 0 : undefined}
-        className="overflow-x-auto p-4 text-[13px] leading-relaxed text-zinc-200"
+        className="overflow-x-auto py-3.5 text-[13px] leading-relaxed text-zinc-200"
       >
-        <code>{text}</code>
+        <code className="block min-w-max">
+          {lines.map((lineTokens, lineIdx) => {
+            const lineNumber = lineIdx + 1;
+            const isHighlighted = highlighted.has(lineNumber);
+            return (
+              <span
+                key={lineIdx}
+                data-highlighted={isHighlighted ? "true" : undefined}
+                className={
+                  isHighlighted
+                    ? "docs-code-line docs-code-line-highlighted"
+                    : "docs-code-line"
+                }
+              >
+                {lineTokens.map((tok, tokIdx) =>
+                  tok.kind === "plain" ? (
+                    tok.value
+                  ) : (
+                    <span key={tokIdx} className={`tok-${tok.kind}`}>
+                      {tok.value}
+                    </span>
+                  ),
+                )}
+              </span>
+            );
+          })}
+        </code>
       </pre>
     </div>
   );
@@ -210,18 +362,80 @@ export function EndpointTable({
   );
 }
 
-const CALLOUT_STYLES: Record<string, string> = {
+export type CalloutVariant = "warning" | "security" | "info" | "note" | "tip";
+
+const CALLOUT_STYLES: Record<CalloutVariant, string> = {
   warning: "border-amber-400/30 bg-amber-400/5 text-amber-200/90",
   security: "border-red-400/30 bg-red-400/5 text-red-200/90",
   info: "border-emerald-400/30 bg-emerald-400/5 text-zinc-300",
+  note: "border-sky-400/30 bg-sky-400/5 text-sky-100/90",
+  tip: "border-teal-400/30 bg-teal-400/5 text-teal-100/90",
 };
+
+const CALLOUT_ACCENTS: Record<CalloutVariant, string> = {
+  warning: "text-amber-300",
+  security: "text-red-300",
+  info: "text-emerald-300",
+  note: "text-sky-300",
+  tip: "text-teal-300",
+};
+
+function CalloutIcon({ variant }: { variant: CalloutVariant }) {
+  const props = {
+    width: 15,
+    height: 15,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+    className: `mt-0.5 shrink-0 ${CALLOUT_ACCENTS[variant]}`,
+  };
+
+  if (variant === "warning") {
+    return (
+      <svg {...props}>
+        <path d="M12 3 2.5 20h19L12 3Z" />
+        <path d="M12 10v4" />
+        <circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (variant === "security") {
+    return (
+      <svg {...props}>
+        <path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.7 7.5 9.8 4.3-1.1 7.5-5 7.5-9.8V6L12 3Z" />
+        <path d="M12 9v4" />
+        <circle cx="12" cy="16" r="0.6" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (variant === "tip") {
+    return (
+      <svg {...props}>
+        <path d="M9 18h6" />
+        <path d="M10 21h4" />
+        <path d="M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.1 1.2 1.2 2.1h4.6c.1-.9.5-1.6 1.2-2.1A6 6 0 0 0 12 3Z" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 
 export function Callout({
   variant = "info",
   title,
   children,
 }: {
-  variant?: "warning" | "security" | "info";
+  variant?: CalloutVariant;
   title: string;
   children: React.ReactNode;
 }) {
@@ -229,10 +443,156 @@ export function Callout({
     <div
       role="note"
       aria-label={title}
+      data-variant={variant}
       className={`rounded-lg border px-4 py-3 text-sm leading-relaxed ${CALLOUT_STYLES[variant]}`}
     >
-      <p className="mb-1 text-[13px] font-semibold">{title}</p>
+      <div className="mb-1 flex items-center gap-2">
+        <CalloutIcon variant={variant} />
+        <p className="text-[13px] font-semibold">{title}</p>
+      </div>
       <div className="space-y-2">{children}</div>
+    </div>
+  );
+}
+
+function statusTierClasses(status: number | string): string {
+  const code = typeof status === "number" ? status : Number.parseInt(status, 10);
+  if (Number.isFinite(code)) {
+    if (code >= 200 && code < 300) {
+      return "border-emerald-400/30 bg-emerald-400/10 text-emerald-300";
+    }
+    if (code >= 300 && code < 400) {
+      return "border-sky-400/30 bg-sky-400/10 text-sky-300";
+    }
+    if (code >= 400 && code < 500) {
+      return "border-amber-400/30 bg-amber-400/10 text-amber-300";
+    }
+    if (code >= 500 && code < 600) {
+      return "border-red-400/30 bg-red-400/10 text-red-300";
+    }
+  }
+  return "border-zinc-700 bg-zinc-800/80 text-zinc-300";
+}
+
+export function StatusBadge({
+  status,
+  label,
+  className = "",
+}: {
+  status: number | string;
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums ${statusTierClasses(status)} ${className}`}
+    >
+      <span>{status}</span>
+      {label ? <span className="opacity-85">{label}</span> : null}
+    </span>
+  );
+}
+
+function formatJsonPayload(data: unknown): string {
+  if (typeof data === "string") {
+    try {
+      return JSON.stringify(JSON.parse(data), null, 2);
+    } catch {
+      return data;
+    }
+  }
+  try {
+    return JSON.stringify(data, null, 2) ?? String(data);
+  } catch {
+    return String(data);
+  }
+}
+
+export function JsonDrawer({
+  title,
+  data,
+  status,
+  statusLabel,
+  defaultOpen = false,
+}: {
+  title: string;
+  data: unknown;
+  status?: number | string;
+  statusLabel?: string;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const { copyState, triggerCopy } = useCopyFeedback();
+  const panelId = useId();
+  const formatted = formatJsonPayload(data);
+  const tokens = tokenizeSnippet(formatted, "json");
+
+  function copy() {
+    void triggerCopy(formatted);
+  }
+
+  return (
+    <div className="docs-snippet overflow-hidden rounded-lg border border-zinc-800 border-t-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 shadow-[0_2px_8px_rgba(0,0,0,0.35)]">
+      <div className="flex items-center justify-between gap-2 px-4 py-2">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((prev) => !prev)}
+          className="flex min-w-0 flex-1 items-center gap-2.5 text-left text-xs font-medium text-zinc-200 transition-colors hover:text-zinc-50"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className={`docs-drawer-chevron shrink-0 text-zinc-500 transition-transform duration-150 ${
+              open ? "rotate-90 text-emerald-300" : ""
+            }`}
+          >
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+          <span className="truncate">{title}</span>
+          {status !== undefined ? (
+            <StatusBadge status={status} label={statusLabel} />
+          ) : null}
+        </button>
+        <button
+          type="button"
+          onClick={copy}
+          aria-label={`Copy ${title} JSON`}
+          aria-live="polite"
+          className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px ${
+            copyState === "copied"
+              ? "bg-emerald-500/15 text-emerald-300"
+              : "text-zinc-500 hover:bg-zinc-800 hover:text-emerald-300"
+          }`}
+        >
+          {snippetCopyLabel(copyState)}
+        </button>
+      </div>
+      {open && (
+        <div id={panelId} className="border-t border-zinc-800/70">
+          <pre className="overflow-x-auto p-4 text-[13px] leading-relaxed text-zinc-200">
+            <code>
+              {tokens.map((tok, i) =>
+                tok.kind === "plain" ? (
+                  tok.value
+                ) : (
+                  <span key={i} className={`tok-${tok.kind}`}>
+                    {tok.value}
+                  </span>
+                ),
+              )}
+            </code>
+          </pre>
+        </div>
+      )}
     </div>
   );
 }
