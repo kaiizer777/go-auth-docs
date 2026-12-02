@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { NAV_SECTIONS } from "@/nav";
-import { Breadcrumbs, MobileNav, Pager, SidebarLink, SiteSearch } from "@/chrome";
+import {
+  Breadcrumbs,
+  MobileNav,
+  OnThisPage,
+  Pager,
+  Sidebar,
+  SiteSearch,
+} from "@/chrome";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,29 +15,6 @@ export const metadata: Metadata = {
   description:
     "Dark premium reference for the GO-Auth Go authentication library.",
 };
-
-function Sidebar() {
-  return (
-    <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto overscroll-contain border-r border-white/8 bg-[#060607] [scrollbar-gutter:stable] lg:block">
-      <nav className="px-5 py-8">
-        {NAV_SECTIONS.map((section) => (
-          <div key={section.title} className="mb-7 last:mb-0">
-            <p className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">
-              {section.title}
-            </p>
-            <ul className="space-y-1">
-              {section.links.map((link) => (
-                <li key={link.href}>
-                  <SidebarLink href={link.href}>{link.label}</SidebarLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
-    </aside>
-  );
-}
 
 export default function RootLayout({
   children,
@@ -42,7 +25,7 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className="min-h-screen bg-[#060607] font-sans text-zinc-100 antialiased">
         <header className="sticky top-0 z-10 border-b border-white/8 bg-[#060607]/90 backdrop-blur">
-          <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-5">
+          <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-5">
             <Link href="/" className="flex items-center gap-2.5">
               <span className="hidden text-sm font-semibold tracking-tight min-[380px]:inline">
                 GO-Auth <span className="font-normal text-zinc-500">Documentation</span>
@@ -52,7 +35,7 @@ export default function RootLayout({
           </div>
         </header>
         <MobileNav />
-        <div className="mx-auto flex max-w-6xl">
+        <div className="mx-auto flex max-w-7xl">
           <Sidebar />
           <main className="min-w-0 flex-1 px-5 py-10 sm:px-10">
             <Breadcrumbs />
@@ -67,6 +50,7 @@ export default function RootLayout({
               </span>
             </footer>
           </main>
+          <OnThisPage />
         </div>
       </body>
     </html>
