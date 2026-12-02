@@ -1,0 +1,689 @@
+import {
+  Callout,
+  Code,
+  EndpointTable,
+  JsonDrawer,
+  KeyTable,
+  PageHeader,
+  Section,
+  StatusBadge,
+} from "@/components";
+
+export default function CoreEndpointsPage() {
+  return (
+    <div>
+      <PageHeader
+        kicker="Endpoint reference"
+        title="Core & session endpoints"
+        lede="Health, CSRF bootstrap, credential lifecycle, and session management routes. Every canonical /auth path is mirrored under /api/auth, with three renamed aliases and additional /sessions shortcuts."
+      />
+
+      <Section title="Route summary">
+        <EndpointTable
+          rows={[
+            ["GET", "/health", "Liveness and database ping; /ready and /version are not mounted."],
+            ["GET", "/auth/csrf (+ /api/auth/csrf)", "Acquire or reuse Double Submit CSRF cookie and token."],
+            ["POST", "/auth/signup (+ /api/auth/signup)", "Register account; anti-enumerated 200 response."],
+            ["POST", "/auth/login (+ /api/auth/login)", "Authenticate for cookie, bearer, or 2FA challenge."],
+            ["POST", "/auth/verify (+ /api/auth/verify-email)", "Consume single-use 64-hex verification token."],
+            ["POST", "/auth/password/reset-request (+ /api/auth/request-password-reset)", "Dispatch reset email for known accounts; always 200."],
+            ["POST", "/auth/password/reset (+ /api/auth/reset-password)", "Consume reset token, update password, clear session cookie."],
+            ["GET", "/auth/session (+ /api/auth/session, /sessions/me)", "Inspect current session digest and metadata."],
+            ["DELETE", "/auth/session (+ /api/auth/session, /sessions/me)", "Invalidate current session and clear cookies."],
+            ["POST", "/auth/logout (+ /api/auth/logout)", "Alias of DELETE /auth/session."],
+            ["GET", "/auth/sessions (+ /api/auth/sessions, /sessions)", "List active sessions for the authenticated user."],
+            ["DELETE", "/auth/sessions (+ /api/auth/sessions, /sessions)", "Invalidate all active sessions for the user."],
+            ["POST", "/auth/session/rotate (+ /api/auth/session/rotate, /sessions/rotate)", "Rotate current session ID or bearer token."],
+          ]}
+        />
+      </Section>
+
+      <Section title="CSRF & wire error contracts">
+        <KeyTable
+          rows={[
+            [
+              "Pre-auth CSRF",
+              "POST /auth/signup, /auth/login, /auth/verify, /auth/password/reset-request, and /auth/password/reset use PreAuthMiddleware (Double Submit cookie + X-CSRF-Token header). Authorization: Bearer does not exempt pre-auth routes.",
+            ],
+            [
+              "Authed CSRF",
+              "Session mutation routes use CSRF middleware + RequireAuth. Authorization: Bearer skips CSRF unless X-Auth-Type: bearer is paired with a session cookie, which fails with 403 CSRF_TOKEN_INVALID.",
+            ],
+            [
+              "Session error mapping",
+              "Internal SESSION_NOT_FOUND and SESSION_EXPIRED sentinels map to 401 {\"code\":\"SESSION_INVALID\",\"message\":\"Session is invalid or has expired\"} on the wire.",
+            ],
+            [
+              "500 sanitization",
+              "All 500 responses serialize as {\"code\":\"INTERNAL_ERROR\",\"message\":\"internal server error\"} with no stack traces or cause details.",
+            ],
+          ]}
+        />
+      </Section>
+
+      <Section title="GET /health" id="health">
+        <p>
+          Checks handler liveness and pings the backing database.{" "}
+          <code className="text-zinc-200">/ready</code> and{" "}
+          <code className="text-zinc-200">/version</code> are not mounted.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="OK" />
+          <StatusBadge status={503} label="DATABASE_UNAVAILABLE" />
+        </div>
+        <JsonDrawer
+          title="Health response"
+          status={200}
+          statusLabel="OK"
+          data={{ status: "ok" }}
+        />
+        <JsonDrawer
+          title="Database unavailable"
+          status={503}
+          statusLabel="DATABASE_UNAVAILABLE"
+          data={{
+            code: "DATABASE_UNAVAILABLE",
+            message: "database unavailable",
+          }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `curl -i https://auth.example.com/health`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `const res = await fetch("/health");
+if (!res.ok) throw new Error(\`Health check failed: \${res.status}\`);
+const data: { status: string } = await res.json();`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="GET /auth/csrf" id="csrf">
+        <p>
+          Issues a 64-character hex Double Submit CSRF token and sets the{" "}
+          <code className="text-zinc-200">csrf_token</code> cookie. If a valid
+          cookie is already present, the existing token is reused. Responses
+          include <code className="text-zinc-200">Cache-Control: no-store</code>.
+          Alias: <code className="text-zinc-200">GET /api/auth/csrf</code>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="OK (no-store)" />
+        </div>
+        <JsonDrawer
+          title="CSRF token response"
+          status={200}
+          statusLabel="OK"
+          data={{ csrf_token: "<64-hex>" }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `curl -c cookies.txt https://auth.example.com/auth/csrf`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `const res = await fetch("/auth/csrf", { credentials: "include" });
+const { csrf_token }: { csrf_token: string } = await res.json();`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="POST /auth/signup" id="signup">
+        <p>
+          Creates an account and dispatches an async verification email. Returns
+          an anti-enumerated <code className="text-zinc-200">200</code> whether
+          or not the email is already registered. Protected by{" "}
+          <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
+          <code className="text-zinc-200">POST /api/auth/signup</code>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="Anti-enumerated" />
+          <StatusBadge status={400} label="INVALID_EMAIL / VALIDATION_ERROR" />
+          <StatusBadge status={400} label="PASSWORD_TOO_SHORT / LONG / COMMON" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED" />
+        </div>
+        <JsonDrawer
+          title="Request body"
+          data={{ email: "user@example.com", password: "correct-horse-battery-staple" }}
+        />
+        <JsonDrawer
+          title="Anti-enumerated response"
+          status={200}
+          statusLabel="OK"
+          data={{ message: "if this email is new, a verification link has been sent" }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `curl -X POST https://auth.example.com/auth/signup \\
+  -b cookies.txt \\
+  -H "Content-Type: application/json" \\
+  -H "X-CSRF-Token: $CSRF_TOKEN" \\
+  -d '{"email":"user@example.com","password":"correct-horse-battery-staple"}'`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `const res = await fetch("/auth/signup", {
+  method: "POST",
+  credentials: "include",
+  headers: {
+    "Content-Type": "application/json",
+    "X-CSRF-Token": csrfToken,
+  },
+  body: JSON.stringify({ email, password }),
+});`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="POST /auth/login" id="login">
+        <p>
+          Authenticates credentials and returns one of three{" "}
+          <code className="text-zinc-200">200</code> shapes depending on{" "}
+          <code className="text-zinc-200">X-Auth-Type: bearer</code> (or{" "}
+          <code className="text-zinc-200">?type=bearer</code>) and whether 2FA
+          is enabled. Protected by{" "}
+          <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
+          <code className="text-zinc-200">POST /api/auth/login</code>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="Cookie / Bearer / 2FA" />
+          <StatusBadge status={401} label="INVALID_CREDENTIALS" />
+          <StatusBadge status={403} label="EMAIL_NOT_VERIFIED" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED" />
+        </div>
+        <JsonDrawer
+          title="Request body"
+          data={{ email: "user@example.com", password: "correct-horse-battery-staple" }}
+        />
+        <JsonDrawer
+          title="Cookie session response (sets sid & csrf_token cookies)"
+          status={200}
+          statusLabel="Cookie"
+          data={{
+            user_id: "usr_01J...",
+            csrf_token: "<64-hex>",
+            message: "Login successful",
+          }}
+        />
+        <JsonDrawer
+          title="Bearer token response (Cache-Control: no-store)"
+          status={200}
+          statusLabel="Bearer"
+          data={{
+            user_id: "usr_01J...",
+            token: "<opaque-bearer-token>",
+            expires_at: "2026-12-03T01:00:00Z",
+          }}
+        />
+        <JsonDrawer
+          title="2FA challenge response (Cache-Control: no-store, private)"
+          status={200}
+          statusLabel="2FA"
+          data={{
+            two_factor_required: true,
+            challenge_token: "<challenge-token>",
+            expires_in: 600,
+          }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `# Cookie session
+curl -X POST https://auth.example.com/auth/login \\
+  -b cookies.txt -c cookies.txt \\
+  -H "Content-Type: application/json" \\
+  -H "X-CSRF-Token: $CSRF_TOKEN" \\
+  -d '{"email":"user@example.com","password":"correct-horse-battery-staple"}'
+
+# Bearer token
+curl -X POST https://auth.example.com/auth/login \\
+  -b cookies.txt \\
+  -H "Content-Type: application/json" \\
+  -H "X-CSRF-Token: $CSRF_TOKEN" \\
+  -H "X-Auth-Type: bearer" \\
+  -d '{"email":"user@example.com","password":"correct-horse-battery-staple"}'`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `const res = await fetch("/auth/login", {
+  method: "POST",
+  credentials: "include",
+  headers: {
+    "Content-Type": "application/json",
+    "X-CSRF-Token": csrfToken,
+  },
+  body: JSON.stringify({ email, password }),
+});
+const data = await res.json();
+if (data.two_factor_required) {
+  // Redirect to TOTP prompt with data.challenge_token
+}`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="POST /auth/verify" id="verify">
+        <p>
+          Consumes a single-use 64-character hex email verification token.
+          Protected by <code className="text-zinc-200">PreAuthMiddleware</code>.
+          Alias: <code className="text-zinc-200">POST /api/auth/verify-email</code>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="OK" />
+          <StatusBadge status={400} label="INVALID_TOKEN" />
+          <StatusBadge status={400} label="TOKEN_EXPIRED" />
+        </div>
+        <JsonDrawer title="Request body" data={{ token: "<64-hex>" }} />
+        <JsonDrawer
+          title="Verified response"
+          status={200}
+          statusLabel="OK"
+          data={{ message: "email verified" }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `curl -X POST https://auth.example.com/auth/verify \\
+  -b cookies.txt \\
+  -H "Content-Type: application/json" \\
+  -H "X-CSRF-Token: $CSRF_TOKEN" \\
+  -d '{"token":"'"$VERIFY_TOKEN"'"}'`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `const res = await fetch("/auth/verify", {
+  method: "POST",
+  credentials: "include",
+  headers: {
+    "Content-Type": "application/json",
+    "X-CSRF-Token": csrfToken,
+  },
+  body: JSON.stringify({ token }),
+});`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="POST /auth/password/reset-request" id="password-reset-request">
+        <p>
+          Requests a password reset email. Always returns{" "}
+          <code className="text-zinc-200">200</code> to prevent account
+          enumeration. Protected by{" "}
+          <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
+          <code className="text-zinc-200">POST /api/auth/request-password-reset</code>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="Anti-enumerated" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED" />
+        </div>
+        <JsonDrawer title="Request body" data={{ email: "user@example.com" }} />
+        <JsonDrawer
+          title="Reset request response"
+          status={200}
+          statusLabel="OK"
+          data={{
+            message:
+              "if an account with that email exists, a password reset link has been sent",
+          }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `curl -X POST https://auth.example.com/auth/password/reset-request \\
+  -b cookies.txt \\
+  -H "Content-Type: application/json" \\
+  -H "X-CSRF-Token: $CSRF_TOKEN" \\
+  -d '{"email":"user@example.com"}'`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `const res = await fetch("/auth/password/reset-request", {
+  method: "POST",
+  credentials: "include",
+  headers: {
+    "Content-Type": "application/json",
+    "X-CSRF-Token": csrfToken,
+  },
+  body: JSON.stringify({ email }),
+});`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="POST /auth/password/reset" id="password-reset">
+        <p>
+          Consumes the 64-character hex reset token, updates the password,
+          invalidates active sessions, and clears the session cookie. Protected
+          by <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
+          <code className="text-zinc-200">POST /api/auth/reset-password</code>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="OK" />
+          <StatusBadge status={400} label="INVALID_TOKEN / TOKEN_EXPIRED" />
+          <StatusBadge status={400} label="PASSWORD_TOO_SHORT / LONG / COMMON" />
+        </div>
+        <JsonDrawer
+          title="Request body"
+          data={{ token: "<64-hex>", new_password: "new-correct-horse-battery" }}
+        />
+        <JsonDrawer
+          title="Password reset response"
+          status={200}
+          statusLabel="OK"
+          data={{ message: "password reset successful" }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `curl -X POST https://auth.example.com/auth/password/reset \\
+  -b cookies.txt -c cookies.txt \\
+  -H "Content-Type: application/json" \\
+  -H "X-CSRF-Token: $CSRF_TOKEN" \\
+  -d '{"token":"'"$RESET_TOKEN"'","new_password":"new-correct-horse-battery"}'`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `const res = await fetch("/auth/password/reset", {
+  method: "POST",
+  credentials: "include",
+  headers: {
+    "Content-Type": "application/json",
+    "X-CSRF-Token": csrfToken,
+  },
+  body: JSON.stringify({ token, new_password: newPassword }),
+});`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="GET /auth/session" id="get-session">
+        <p>
+          Returns the authenticated session metadata using its 64-character hex
+          SHA-256 digest (<code className="text-zinc-200">session_id</code>),
+          never the raw token. Aliases:{" "}
+          <code className="text-zinc-200">GET /api/auth/session</code> and{" "}
+          <code className="text-zinc-200">GET /sessions/me</code>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="OK" />
+          <StatusBadge status={401} label="SESSION_INVALID" />
+        </div>
+        <JsonDrawer
+          title="Current session response"
+          status={200}
+          statusLabel="OK"
+          data={{
+            session: {
+              session_id: "<64-hex-sha256>",
+              created_at: "2026-12-01T12:00:00Z",
+              last_active_at: "2026-12-02T01:00:00Z",
+              expires_at: "2026-12-08T12:00:00Z",
+              session_type: "cookie",
+            },
+          }}
+        />
+        <JsonDrawer
+          title="Missing or expired session"
+          status={401}
+          statusLabel="SESSION_INVALID"
+          data={{
+            code: "SESSION_INVALID",
+            message: "Session is invalid or has expired",
+          }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `curl -b cookies.txt https://auth.example.com/auth/session`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `const res = await fetch("/auth/session", { credentials: "include" });
+if (res.status === 401) {
+  // {"code":"SESSION_INVALID","message":"Session is invalid or has expired"}
+}`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="DELETE /auth/session & POST /auth/logout" id="logout">
+        <p>
+          Invalidates the current session server-side and clears both the
+          session and CSRF cookies. Aliases:{" "}
+          <code className="text-zinc-200">DELETE /api/auth/session</code>,{" "}
+          <code className="text-zinc-200">DELETE /sessions/me</code>, and{" "}
+          <code className="text-zinc-200">POST /api/auth/logout</code>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="OK" />
+          <StatusBadge status={401} label="SESSION_INVALID" />
+          <StatusBadge status={403} label="CSRF_TOKEN_INVALID" />
+        </div>
+        <JsonDrawer
+          title="Logout response"
+          status={200}
+          statusLabel="OK"
+          data={{ message: "Logged out successfully" }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `curl -X POST https://auth.example.com/auth/logout \\
+  -b cookies.txt -c cookies.txt \\
+  -H "X-CSRF-Token: $CSRF_TOKEN"`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `await fetch("/auth/logout", {
+  method: "POST",
+  credentials: "include",
+  headers: { "X-CSRF-Token": csrfToken },
+});`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="GET /auth/sessions" id="list-sessions">
+        <p>
+          Lists all active sessions for the authenticated user, marking the
+          caller&apos;s session with{" "}
+          <code className="text-zinc-200">is_current</code>. Aliases:{" "}
+          <code className="text-zinc-200">GET /api/auth/sessions</code> and{" "}
+          <code className="text-zinc-200">GET /sessions</code>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="OK" />
+          <StatusBadge status={401} label="SESSION_INVALID" />
+        </div>
+        <JsonDrawer
+          title="Sessions list response"
+          status={200}
+          statusLabel="OK"
+          data={{
+            sessions: [
+              {
+                session_id: "<64-hex-sha256>",
+                created_at: "2026-12-01T12:00:00Z",
+                last_active_at: "2026-12-02T01:00:00Z",
+                expires_at: "2026-12-08T12:00:00Z",
+                session_type: "cookie",
+                is_current: true,
+              },
+            ],
+          }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `curl -b cookies.txt https://auth.example.com/auth/sessions`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `const res = await fetch("/auth/sessions", { credentials: "include" });
+const { sessions } = await res.json();`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="DELETE /auth/sessions" id="revoke-all-sessions">
+        <p>
+          Invalidates every active session belonging to the authenticated user.
+          Aliases:{" "}
+          <code className="text-zinc-200">DELETE /api/auth/sessions</code> and{" "}
+          <code className="text-zinc-200">DELETE /sessions</code>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="OK" />
+          <StatusBadge status={401} label="SESSION_INVALID" />
+          <StatusBadge status={403} label="CSRF_TOKEN_INVALID" />
+        </div>
+        <JsonDrawer
+          title="Bulk invalidation response"
+          status={200}
+          statusLabel="OK"
+          data={{ message: "All sessions invalidated" }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `curl -X DELETE https://auth.example.com/auth/sessions \\
+  -b cookies.txt -c cookies.txt \\
+  -H "X-CSRF-Token: $CSRF_TOKEN"`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `await fetch("/auth/sessions", {
+  method: "DELETE",
+  credentials: "include",
+  headers: { "X-CSRF-Token": csrfToken },
+});`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="POST /auth/session/rotate" id="rotate-session">
+        <p>
+          Issues a fresh session identifier and invalidates the previous one.
+          Cookie sessions receive updated <code className="text-zinc-200">sid</code>{" "}
+          and <code className="text-zinc-200">csrf_token</code> cookies; bearer
+          sessions receive a new token in the JSON body. Aliases:{" "}
+          <code className="text-zinc-200">POST /api/auth/session/rotate</code>{" "}
+          and <code className="text-zinc-200">POST /sessions/rotate</code>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="Cookie / Bearer" />
+          <StatusBadge status={401} label="SESSION_INVALID" />
+          <StatusBadge status={403} label="CSRF_TOKEN_INVALID" />
+        </div>
+        <JsonDrawer
+          title="Cookie rotation response"
+          status={200}
+          statusLabel="Cookie"
+          data={{ message: "Session rotated successfully" }}
+        />
+        <JsonDrawer
+          title="Bearer rotation response"
+          status={200}
+          statusLabel="Bearer"
+          data={{
+            token: "<new-opaque-bearer-token>",
+            expires_at: "2026-12-09T01:00:00Z",
+          }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `# Cookie session
+curl -X POST https://auth.example.com/auth/session/rotate \\
+  -b cookies.txt -c cookies.txt \\
+  -H "X-CSRF-Token: $CSRF_TOKEN"
+
+# Bearer session (CSRF-exempt)
+curl -X POST https://auth.example.com/auth/session/rotate \\
+  -H "Authorization: Bearer $BEARER_TOKEN"`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `const res = await fetch("/auth/session/rotate", {
+  method: "POST",
+  credentials: "include",
+  headers: { "X-CSRF-Token": csrfToken },
+});`,
+            },
+          ]}
+        />
+        <Callout variant="security" title="Bearer + cookie collision">
+          <p>
+            Sending <code className="text-zinc-200">X-Auth-Type: bearer</code>{" "}
+            together with an active session cookie on authed routes is rejected
+            with <code className="text-zinc-200">403 CSRF_TOKEN_INVALID</code>.
+            Use <code className="text-zinc-200">Authorization: Bearer</code>{" "}
+            without session cookies for stateless clients.
+          </p>
+        </Callout>
+      </Section>
+    </div>
+  );
+}
