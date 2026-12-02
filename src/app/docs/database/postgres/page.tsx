@@ -1,0 +1,248 @@
+import Link from "next/link";
+import {
+  Callout,
+  Code,
+  EndpointTable,
+  KeyTable,
+  PageHeader,
+  Section,
+  StatusBadge,
+} from "@/components";
+
+export default function PostgresDatabase() {
+  return (
+    <div>
+      <PageHeader
+        kicker="Databases"
+        title="PostgreSQL"
+        lede="Canonical reference engine backed by GORM over pgx/v5/stdlib, embedded golang-migrate SQL migrations 000001–000014, and FOR UPDATE row locking."
+      />
+
+      <Section title="Driver & connection setup">
+        <p>
+          PostgreSQL is the reference{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.Store</code>{" "}
+          implementation. Calling{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            goauth.New(cfg)
+          </code>{" "}
+          with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            DatabaseType = &quot;postgres&quot;
+          </code>{" "}
+          invokes{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            db.Connect(cfg)
+          </code>{" "}
+          using the{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            pgx/v5/stdlib
+          </code>{" "}
+          SQL driver, configures the connection pool, and applies embedded SQL
+          migrations before returning a ready store.
+        </p>
+        <Code
+          syncKey="db-engine"
+          tabs={[
+            {
+              label: "PostgreSQL",
+              lang: "go",
+              code: `cfg := config.DefaultConfig()
+cfg.BaseURL = "https://app.example.com"
+cfg.DatabaseType = "postgres"
+cfg.DatabaseURL = os.Getenv("DATABASE_URL") // postgres://user:pass@host:5432/goauth?sslmode=require
+
+// Pool defaults from config.DefaultConfig():
+cfg.MaxOpenConns = 25
+cfg.MaxIdleConns = 10
+cfg.ConnMaxLifetime = time.Hour
+cfg.ConnMaxIdleTime = 30 * time.Minute
+
+auth, err := goauth.New(cfg)
+if err != nil {
+    log.Fatal(err)
+}`,
+            },
+            {
+              label: "MySQL",
+              lang: "go",
+              code: `cfg := config.DefaultConfig()
+cfg.BaseURL = "https://app.example.com"
+cfg.DatabaseType = "mysql"
+cfg.DatabaseURL = os.Getenv("DATABASE_URL") // user:pass@tcp(host:3306)/goauth?parseTime=true
+
+auth, err := goauth.New(cfg)`,
+            },
+            {
+              label: "MongoDB",
+              lang: "go",
+              code: `cfg := config.DefaultConfig()
+cfg.BaseURL = "https://app.example.com"
+cfg.DatabaseType = "mongodb"
+cfg.DatabaseURL = os.Getenv("MONGODB_URI")
+cfg.MongoDB.DatabaseName = "goauth"
+
+auth, err := goauth.New(cfg)`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="Connection pool defaults">
+        <KeyTable
+          rows={[
+            ["MaxOpenConns (25)", "Maximum concurrent open PostgreSQL connections."],
+            ["MaxIdleConns (10)", "Warm idle connections retained in the pool."],
+            ["ConnMaxLifetime (1h)", "Maximum lifetime of any pooled connection before recycling."],
+            ["ConnMaxIdleTime (30m)", "Maximum idle duration before a connection is closed."],
+          ]}
+        />
+        <Callout variant="security" title="Redact connection strings in logs">
+          <p>
+            PostgreSQL URLs embed credentials. Always wrap{" "}
+            <code>cfg.DatabaseURL</code> in <code>config.RedactURL</code> before
+            emitting diagnostic logs.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section title="Row locking & concurrency">
+        <p>
+          Inside transactions,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            lockForUpdate
+          </code>{" "}
+          attaches{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            clause.Locking&#123;Strength: &quot;UPDATE&quot;&#125;
+          </code>{" "}
+          (<code className="font-mono text-[13px] text-zinc-200">FOR UPDATE</code>)
+          on PostgreSQL to serialize concurrent state transitions on user rows
+          and email claims:
+        </p>
+        <KeyTable
+          rows={[
+            ["GetByIDForUpdate", "Locks the target user row before credential or profile updates."],
+            ["IncrementCredentialVersion", "Atomically bumps credential_version under row lock to invalidate older tokens."],
+            ["ClaimWithin", "Serializes claimed_emails insert/verify checks inside the active transaction."],
+            ["ReleaseLinkClaim", "Safely releases an email claim when unlinking or cleaning up a user."],
+          ]}
+        />
+      </Section>
+
+      <Section title="Migrations 000001–000014">
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            db.Connect
+          </code>{" "}
+          embeds{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            migrations/*.sql
+          </code>{" "}
+          via{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            defaultMigrationsFS
+          </code>{" "}
+          (or loads a custom directory from{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            cfg.MigrationsPath
+          </code>
+          ).
+        </p>
+        <div className="flex flex-wrap gap-2 pb-1">
+          <StatusBadge status="000001–000008" label="Core schema" />
+          <StatusBadge status="000009–000014" label="OAuth, TOTP & Claims" />
+        </div>
+        <KeyTable
+          rows={[
+            [
+              "000001–000008",
+              "Core tables: users, sessions (plus phase-4 columns and credential_version), verification_tokens, password_reset_tokens, oauth_accounts, and totp_secrets/totp_used_codes.",
+            ],
+            [
+              "000009",
+              "Adds oauth_accounts.verified to track provider-verified email status.",
+            ],
+            [
+              "000010",
+              "Resolves and deduplicates legacy Microsoft Entra ID OID links.",
+            ],
+            [
+              "000011",
+              "Adds provider_tenant_id and the uq_oauth_accounts_provider_tenant_uid composite unique index on (provider_id, provider_tenant_id, provider_user_id).",
+            ],
+            [
+              "000012",
+              "Adds encrypted OAuth provider access/refresh token columns.",
+            ],
+            [
+              "000013",
+              "Adds totp_secrets.secret_kid for keyring rotation of TOTP secrets.",
+            ],
+            [
+              "000014",
+              "Creates the claimed_emails table enforcing canonical normalized email uniqueness.",
+            ],
+          ]}
+        />
+        <Callout variant="warning" title="Claimed emails backfill is an operator step">
+          <p>
+            Migration <code>000014</code> creates <code>claimed_emails</code>{" "}
+            without populating existing accounts on boot. Run{" "}
+            <code>db.BackfillClaimedEmails(ctx, database)</code> explicitly during
+            maintenance: it pages 500 rows per transaction and aborts with
+            conflict details if two accounts hold the same normalized address.
+          </p>
+        </Callout>
+        <Code
+          lang="go"
+          code={`res, err := db.BackfillClaimedEmails(ctx, gormDB)
+if err != nil {
+    // Aborts on multi-owner normalized email conflicts
+    log.Fatalf("claimed_emails backfill failed: %v", err)
+}
+log.Printf("claimed_emails backfilled: %+v", res)`}
+        />
+      </Section>
+
+      <Section title="Error normalization">
+        <p>
+          PostgreSQL{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            *pgconn.PgError
+          </code>{" "}
+          codes are normalized by the shared SQL error normalizer{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            db.NormalizeMySQLError
+          </code>{" "}
+          (shared across both MySQL and PostgreSQL):
+        </p>
+        <EndpointTable
+          rows={[
+            ["23503", "ErrUserNotFound", "Foreign key violation when referencing a missing user row."],
+            ["23505", "ErrEmailClaimed", "Unique constraint violation on claimed_emails."],
+            ["23505", "ErrEmailAlreadyExists", "Unique constraint violation on users.email."],
+            ["23505", "ErrTOTPCodeReplayed", "Unique constraint violation on totp_used_codes."],
+            ["23505", "ErrTOTPAlreadyEnabled", "Unique constraint violation on totp_secrets."],
+            ["23505", "ErrOAuthAccountAlreadyLinked", "Unique constraint violation on oauth_accounts."],
+          ]}
+        />
+        <p className="pt-1 text-sm text-zinc-400">
+          See also{" "}
+          <Link href="/docs/database" className="text-emerald-300 hover:underline">
+            database overview
+          </Link>
+          ,{" "}
+          <Link href="/docs/database/mysql" className="text-emerald-300 hover:underline">
+            MySQL 8.0+
+          </Link>
+          , and{" "}
+          <Link href="/docs/database/mongodb" className="text-emerald-300 hover:underline">
+            MongoDB 6.0+
+          </Link>
+          .
+        </p>
+      </Section>
+    </div>
+  );
+}
