@@ -72,7 +72,11 @@ export default function Home() {
       </div>
 
       <div className="mt-8 max-w-2xl">
-        <Code lang="sh" code="go get github.com/kaiizer777/go-auth" />
+        <Code
+          lang="sh"
+          code={`go get github.com/kaiizer777/go-auth
+go get github.com/kaiizer777/go-auth/db/gorm # or db/mongo`}
+        />
       </div>
 
       <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/8 bg-white/8 sm:grid-cols-4">

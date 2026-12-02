@@ -36,19 +36,34 @@ cfg.ConnMaxIdleTime = 30 * time.Minute // idle close threshold`}
           tabs={[
             {
               label: "PostgreSQL",
-              code: `cfg.DatabaseType = "postgres" // reference adapter: pgx/v5, migrations 000001–000008
-auth, err := goauth.New(cfg)`,
+              code: `// github.com/kaiizer777/go-auth/db/gorm
+cfg.DatabaseType = "postgres" // reference adapter: pgx/v5, migrations 000001–000008
+gormDB, err := gormstore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             },
             {
               label: "MySQL",
-              code: `cfg.DatabaseType = "mysql" // InnoDB, utf8mb4/unicode_ci, migrations 000001–000008
-auth, err := goauth.New(cfg)`,
+              code: `// github.com/kaiizer777/go-auth/db/gorm
+cfg.DatabaseType = "mysql" // InnoDB, utf8mb4/unicode_ci, migrations 000001–000008
+gormDB, err := gormstore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             },
             {
               label: "MongoDB",
-              code: `cfg.DatabaseType = "mongodb" // replica set required; standalone fails closed (501)
+              code: `// github.com/kaiizer777/go-auth/db/mongo
+cfg.DatabaseType = "mongodb" // replica set required; standalone fails closed (501)
 // unless AllowNonTransactionalMongo opts into dev mode
-auth, err := goauth.New(cfg)`,
+store, err := mongostore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)`,
             },
           ]}
         />
@@ -56,9 +71,9 @@ auth, err := goauth.New(cfg)`,
       <Section title="Root facade">
         <KeyTable
           rows={[
-            ["goauth.New(cfg)", "Build the Auth stack with the configured store."],
-            ["goauth.NewWithStore(store, cfg)", "Inject a custom db.Store (e.g. MySQL, MongoDB)."],
-            ["goauth.NewWithDB(db, cfg)", "Backward-compatible GORM constructor."],
+            ["goauth.NewWithStore(store, cfg)", "Build the Auth stack with any db.Store implementation."],
+            ["gormstore.Connect(cfg) + gormstore.New(gormDB)", "PostgreSQL / MySQL adapter from db/gorm submodule."],
+            ["mongostore.Connect(cfg)", "MongoDB adapter from db/mongo submodule."],
           ]}
         />
       </Section>

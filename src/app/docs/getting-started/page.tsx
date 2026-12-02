@@ -49,11 +49,16 @@ installation → quickstart → configuration → core-auth → sessions → sec
           code={`cfg := config.DefaultConfig()
 cfg.BaseURL = "https://app.example.com"
 
-auth, err := goauth.New(cfg) // *Auth: validated config + reference store
+gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
 }
-http.ListenAndServe(":8080", auth.Handler())`}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)
+if err != nil {
+    log.Fatal(err)
+}
+defer auth.Close()
+http.ListenAndServe(":8080", auth.Handler)`}
         />
       </Section>
       <Section title="Where detail lives">

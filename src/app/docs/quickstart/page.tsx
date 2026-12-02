@@ -10,7 +10,11 @@ export default function Quickstart() {
         lede="Install the library, configure it, mount the handler, and make your first signup request."
       />
       <Section title="Install">
-        <Code code={`go get github.com/kaiizer777/go-auth`} lang="sh" />
+        <Code
+          code={`go get github.com/kaiizer777/go-auth
+go get github.com/kaiizer777/go-auth/db/gorm`}
+          lang="sh"
+        />
       </Section>
       <Section title="Minimal setup">
         <Code
@@ -21,11 +25,16 @@ cfg.SendVerificationEmail = func(ctx context.Context, p email.VerificationEmailP
     return nil
 }
 
-auth, err := goauth.New(cfg)
+gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
 }
-http.ListenAndServe(":8080", auth.Handler())`}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)
+if err != nil {
+    log.Fatal(err)
+}
+defer auth.Close()
+http.ListenAndServe(":8080", auth.Handler)`}
         />
       </Section>
       <Section title="First requests">

@@ -24,7 +24,11 @@ if err := cfg.Validate(); err != nil {
     log.Fatalf("invalid config: %v", err) // INVALID_CONFIG → fix before serving
 }
 
-auth, err := goauth.New(cfg)
+gormDB, err := gormstore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)
 if err != nil {
     log.Fatal(err)
 }`}
