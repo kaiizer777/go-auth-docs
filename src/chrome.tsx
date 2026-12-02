@@ -849,9 +849,9 @@ export function Sidebar() {
 }
 
 const HEADER_QUICK_LINKS = [
-  { href: "/getting-started", label: "Guides", prefix: "/getting-started" },
-  { href: "/endpoints", label: "Endpoints", prefix: "/endpoints" },
-  { href: "/api-reference", label: "API", prefix: "/api-reference" },
+  { href: "/docs/getting-started", label: "Guides", prefix: "/docs/getting-started" },
+  { href: "/docs/endpoints/core", label: "Endpoints", prefix: "/docs/endpoints" },
+  { href: "/docs/api-reference/core", label: "API", prefix: "/docs/api-reference" },
 ] as const;
 
 export function HeaderActions() {
