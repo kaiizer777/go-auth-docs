@@ -33,6 +33,7 @@ cfg.ConnMaxIdleTime = 30 * time.Minute // idle close threshold`}
       </Section>
       <Section title="Selecting an engine">
         <Code
+          syncKey="db-engine"
           tabs={[
             {
               label: "PostgreSQL",

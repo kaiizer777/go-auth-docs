@@ -54,7 +54,7 @@ export default function Faq() {
           , and{" "}
           <code className="font-mono text-[13px] text-zinc-200">/auth/password/reset → /api/auth/reset-password</code>
           . Everything else maps 1:1 — see{" "}
-          <Link href="/docs/endpoints" className="text-emerald-300 hover:underline">
+          <Link href="/docs/endpoints/core" className="text-emerald-300 hover:underline">
             endpoint reference
           </Link>
           .

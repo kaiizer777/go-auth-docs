@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { usePathname } from "next/navigation";
 import { useDocsUI } from "@/docs-ui-context";
 import { attemptCopy, clampTabIndex, slugifySectionTitle } from "@/lib/docs-ui";
 import {
@@ -92,6 +93,68 @@ export interface CodeTab {
   highlightLines?: string | readonly number[];
 }
 
+function CodeLines({
+  text,
+  lang,
+  highlightLines,
+}: {
+  text: string;
+  lang: string;
+  highlightLines?: string | readonly number[];
+}) {
+  const highlighted = parseHighlightLines(highlightLines);
+  const tokens = tokenizeSnippet(text, lang);
+  const rawLines = splitTokensByLine(tokens);
+  const lines =
+    rawLines.length > 1 && rawLines[rawLines.length - 1].length === 0
+      ? rawLines.slice(0, -1)
+      : rawLines;
+
+  return (
+    <code className="block min-w-max">
+      {lines.map((lineTokens, lineIdx) => {
+        const lineNumber = lineIdx + 1;
+        const isHighlighted = highlighted.has(lineNumber);
+        return (
+          <span
+            key={lineIdx}
+            data-highlighted={isHighlighted ? "true" : undefined}
+            className={
+              isHighlighted
+                ? "docs-code-line docs-code-line-highlighted"
+                : "docs-code-line"
+            }
+          >
+            {lineTokens.map((tok, tokIdx) =>
+              tok.kind === "plain" ? (
+                tok.value
+              ) : (
+                <span key={tokIdx} className={`tok-${tok.kind}`}>
+                  {tok.value}
+                </span>
+              ),
+            )}
+          </span>
+        );
+      })}
+    </code>
+  );
+}
+
+function hashKey(sig: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < sig.length; i++) {
+    hash ^= sig.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+function deriveAutoSyncKey(pathname: string, tabs: readonly CodeTab[]): string {
+  const sig = `${pathname}|${tabs.map((t) => `${t.label}:${t.code}`).join("|")}`;
+  return `auto-${hashKey(sig)}`;
+}
+
 export function Code({
   code,
   lang,
@@ -107,15 +170,22 @@ export function Code({
   highlightLines?: string | readonly number[];
   syncKey?: string;
 }) {
+  const pathname = usePathname();
   const list = activeSnippetTabs(tabs);
   const { getCodeTabLabel, setCodeTabLabel } = useDocsUI();
   const [localActive, setLocalActive] = useState(0);
   const { copyState, triggerCopy } = useCopyFeedback();
   const tablistId = useId();
   const tabId = (i: number) => `${tablistId}-tab-${i}`;
-  const storageKey = snippetSyncStorageKey(syncKey);
+  const panelId = (i: number) => `${tablistId}-panel-${i}`;
+  const explicitKey = snippetSyncStorageKey(syncKey) ? syncKey?.trim() : undefined;
+  const effectiveSyncKey =
+    list !== undefined
+      ? (explicitKey ?? deriveAutoSyncKey(pathname, list))
+      : undefined;
+  const storageKey = snippetSyncStorageKey(effectiveSyncKey);
 
-  const storedLabel = storageKey ? getCodeTabLabel(syncKey) : undefined;
+  const storedLabel = storageKey ? getCodeTabLabel(effectiveSyncKey) : undefined;
   const rawActive =
     storageKey && list !== undefined && storedLabel !== undefined
       ? resolveSyncedTabIndex(list, storedLabel, localActive)
@@ -127,7 +197,7 @@ export function Code({
     if (!storageKey || list === undefined) return;
     const chosen = list[nextIndex];
     if (!chosen) return;
-    setCodeTabLabel(syncKey, chosen.label);
+    setCodeTabLabel(effectiveSyncKey, chosen.label);
   }
 
   function onTabKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -152,13 +222,6 @@ export function Code({
     rawFilename !== undefined && rawFilename.trim() !== ""
       ? rawFilename
       : undefined;
-  const highlighted = parseHighlightLines(shownTab?.highlightLines ?? highlightLines);
-  const tokens = tokenizeSnippet(text, shownLang);
-  const rawLines = splitTokensByLine(tokens);
-  const lines =
-    rawLines.length > 1 && rawLines[rawLines.length - 1].length === 0
-      ? rawLines.slice(0, -1)
-      : rawLines;
 
   function copy() {
     // Clipboard API missing or denied: ask the user to copy manually.
@@ -169,6 +232,7 @@ export function Code({
     <div
       data-snippet
       data-lang={shownLang}
+      data-code-sync={effectiveSyncKey}
       className="docs-snippet overflow-hidden rounded-lg border border-zinc-800 border-t-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
     >
       <div className="flex items-center justify-between gap-2 border-b border-zinc-800/70 px-4 py-1.5">
@@ -185,8 +249,9 @@ export function Code({
                 id={tabId(i)}
                 type="button"
                 role="tab"
+                data-tab-label={tab.label}
                 aria-selected={i === clamped}
-                aria-controls={`${tablistId}-panel`}
+                aria-controls={panelId(i)}
                 tabIndex={i === clamped ? 0 : -1}
                 onClick={() => selectTab(i)}
                 className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px ${
@@ -213,16 +278,43 @@ export function Code({
           </div>
         )}
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          {list !== undefined && shownFilename && (
-            <span className="docs-snippet-filename hidden truncate font-mono text-[11px] text-zinc-400 sm:inline">
-              {shownFilename}
-            </span>
-          )}
-          {(list !== undefined || shownFilename) && (
-            <span className="shrink-0 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-              {shownLang}
-            </span>
-          )}
+          {list !== undefined
+            ? list.map((tab, i) => {
+                const tabLang = resolveSnippetLang(tab.lang, lang);
+                const rawTabFilename = tab.filename ?? filename;
+                const tabFilename =
+                  rawTabFilename !== undefined && rawTabFilename.trim() !== ""
+                    ? rawTabFilename
+                    : undefined;
+                const isActive = i === clamped;
+                return (
+                  <span
+                    key={`${tab.label}-${i}-meta`}
+                    data-tab-meta=""
+                    data-tab-label={tab.label}
+                    hidden={!isActive}
+                    className={
+                      isActive
+                        ? "inline-flex items-center gap-2"
+                        : "hidden items-center gap-2"
+                    }
+                  >
+                    {tabFilename && (
+                      <span className="docs-snippet-filename hidden truncate font-mono text-[11px] text-zinc-400 sm:inline">
+                        {tabFilename}
+                      </span>
+                    )}
+                    <span className="shrink-0 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                      {tabLang}
+                    </span>
+                  </span>
+                );
+              })
+            : shownFilename && (
+                <span className="shrink-0 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                  {shownLang}
+                </span>
+              )}
           <button
             type="button"
             onClick={copy}
@@ -238,41 +330,38 @@ export function Code({
           </button>
         </div>
       </div>
-      <pre
-        role={list !== undefined ? "tabpanel" : undefined}
-        id={list !== undefined ? `${tablistId}-panel` : undefined}
-        aria-labelledby={list !== undefined ? tabId(clamped) : undefined}
-        tabIndex={list !== undefined ? 0 : undefined}
-        className="overflow-x-auto py-3.5 text-[13px] leading-[1.55] text-zinc-200"
-      >
-        <code className="block min-w-max">
-          {lines.map((lineTokens, lineIdx) => {
-            const lineNumber = lineIdx + 1;
-            const isHighlighted = highlighted.has(lineNumber);
-            return (
-              <span
-                key={lineIdx}
-                data-highlighted={isHighlighted ? "true" : undefined}
-                className={
-                  isHighlighted
-                    ? "docs-code-line docs-code-line-highlighted"
-                    : "docs-code-line"
-                }
-              >
-                {lineTokens.map((tok, tokIdx) =>
-                  tok.kind === "plain" ? (
-                    tok.value
-                  ) : (
-                    <span key={tokIdx} className={`tok-${tok.kind}`}>
-                      {tok.value}
-                    </span>
-                  ),
-                )}
-              </span>
-            );
-          })}
-        </code>
-      </pre>
+      {list !== undefined ? (
+        list.map((tab, i) => {
+          const isActive = i === clamped;
+          return (
+            <pre
+              key={`${tab.label}-${i}-panel`}
+              role="tabpanel"
+              id={panelId(i)}
+              aria-labelledby={tabId(i)}
+              data-tab-panel=""
+              data-tab-label={tab.label}
+              hidden={!isActive}
+              tabIndex={isActive ? 0 : -1}
+              className="overflow-x-auto py-3.5 text-[13px] leading-[1.55] text-zinc-200"
+            >
+              <CodeLines
+                text={resolveSnippetText(tab.code, code)}
+                lang={resolveSnippetLang(tab.lang, lang)}
+                highlightLines={tab.highlightLines ?? highlightLines}
+              />
+            </pre>
+          );
+        })
+      ) : (
+        <pre className="overflow-x-auto py-3.5 text-[13px] leading-[1.55] text-zinc-200">
+          <CodeLines
+            text={text}
+            lang={shownLang}
+            highlightLines={highlightLines}
+          />
+        </pre>
+      )}
     </div>
   );
 }
@@ -484,10 +573,13 @@ export function JsonDrawer({
   statusLabel?: string;
   defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const pathname = usePathname();
+  const { jsonDrawers, setJsonDrawer } = useDocsUI();
   const { copyState, triggerCopy } = useCopyFeedback();
   const panelId = useId();
   const formatted = formatJsonPayload(data);
+  const drawerKey = `drawer-${hashKey(`${pathname}|${title}|${status ?? ""}|${formatted}`)}`;
+  const open = jsonDrawers[drawerKey] ?? defaultOpen;
   const tokens = tokenizeSnippet(formatted, "json");
 
   function copy() {
@@ -495,13 +587,16 @@ export function JsonDrawer({
   }
 
   return (
-    <div className="docs-snippet overflow-hidden rounded-lg border border-zinc-800 border-t-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 shadow-[0_2px_8px_rgba(0,0,0,0.35)]">
+    <div
+      data-json-drawer={drawerKey}
+      className="docs-snippet overflow-hidden rounded-lg border border-zinc-800 border-t-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
+    >
       <div className="flex items-center justify-between gap-2 px-4 py-2">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
-          onClick={() => setOpen((prev) => !prev)}
+          onClick={() => setJsonDrawer(drawerKey, !open)}
           className="flex min-w-0 flex-1 items-center gap-2.5 text-left text-xs font-medium text-zinc-200 transition-colors hover:text-zinc-50"
         >
           <svg
@@ -514,6 +609,7 @@ export function JsonDrawer({
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
+            data-drawer-chevron=""
             className={`docs-drawer-chevron shrink-0 text-zinc-500 transition-transform duration-150 ${
               open ? "rotate-90 text-emerald-300" : ""
             }`}
@@ -539,23 +635,26 @@ export function JsonDrawer({
           {snippetCopyLabel(copyState)}
         </button>
       </div>
-      {open && (
-        <div id={panelId} className="border-t border-zinc-800/70">
-          <pre className="overflow-x-auto p-4 text-[13px] leading-[1.55] text-zinc-200">
-            <code>
-              {tokens.map((tok, i) =>
-                tok.kind === "plain" ? (
-                  tok.value
-                ) : (
-                  <span key={i} className={`tok-${tok.kind}`}>
-                    {tok.value}
-                  </span>
-                ),
-              )}
-            </code>
-          </pre>
-        </div>
-      )}
+      <div
+        id={panelId}
+        data-drawer-panel=""
+        hidden={!open}
+        className="border-t border-zinc-800/70"
+      >
+        <pre className="overflow-x-auto p-4 text-[13px] leading-[1.55] text-zinc-200">
+          <code>
+            {tokens.map((tok, i) =>
+              tok.kind === "plain" ? (
+                tok.value
+              ) : (
+                <span key={i} className={`tok-${tok.kind}`}>
+                  {tok.value}
+                </span>
+              ),
+            )}
+          </code>
+        </pre>
+      </div>
     </div>
   );
 }

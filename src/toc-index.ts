@@ -12,9 +12,6 @@ function expand(entries: readonly TocEntry[]): TocHeading[] {
 }
 
 const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
-  "/docs/api-reference": [
-    ["Package groups"],
-  ],
   "/docs/api-reference/core": [
     ["goauth — Root facade"],
     ["config — Configuration & redaction"],
@@ -98,9 +95,6 @@ const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
     ["Anti-Enumeration Parity & Unverified Recovery"],
     ["Backfilling Existing Deployments"],
     ["React Client: Verification & Password Reset Requests"],
-  ],
-  "/docs/endpoints": [
-    ["Endpoint sections"],
   ],
   "/docs/endpoints/core": [
     ["Route summary"],

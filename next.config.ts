@@ -20,6 +20,16 @@ const nextConfig: NextConfig = {
         destination: "/docs/configuration",
         permanent: true,
       },
+      {
+        source: "/docs/endpoints",
+        destination: "/docs/endpoints/core",
+        permanent: true,
+      },
+      {
+        source: "/docs/api-reference",
+        destination: "/docs/api-reference/core",
+        permanent: true,
+      },
     ];
   },
 };
