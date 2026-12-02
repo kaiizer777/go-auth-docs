@@ -6,6 +6,7 @@ import {
   computeHighlightRanges,
   flattenNavRoutes,
   isActivePath,
+  isScrolledToBottom,
   matchSearchLinks,
   normalizeDocPathname,
   normalizeTocHeadings,
@@ -209,6 +210,13 @@ test("selectActiveTocHeading handles empty, top, mid-scroll, and bottom states",
   assert.equal(selectActiveTocHeading(offsets, 0, 100, false), "a");
   assert.equal(selectActiveTocHeading(offsets, 400, 100, false), "b");
   assert.equal(selectActiveTocHeading(offsets, 100, 100, true), "c");
+});
+
+test("isScrolledToBottom ignores short non-scrollable pages", () => {
+  assert.equal(isScrolledToBottom(0, 800, 800), false);
+  assert.equal(isScrolledToBottom(0, 820, 800), false);
+  assert.equal(isScrolledToBottom(0, 2000, 800), false);
+  assert.equal(isScrolledToBottom(1180, 2000, 800), true);
 });
 
 test("nested-route breadcrumbs and pager resolve trailing slashes, sub-routes, and hashes", () => {

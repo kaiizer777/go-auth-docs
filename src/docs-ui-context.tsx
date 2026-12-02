@@ -219,6 +219,7 @@ export function DocsUIProvider({ children }: { children: ReactNode }) {
     let rafId = 0;
     rafId = window.requestAnimationFrame(() => {
       delete document.documentElement.dataset.hydrating;
+      document.getElementById("go-auth-sidebar-boot")?.remove();
     });
     return () => window.cancelAnimationFrame(rafId);
   }, []);

@@ -370,6 +370,17 @@ export function selectActiveTocHeading(
   return active;
 }
 
+// Returns true only when the document is actually scrollable and near the bottom.
+export function isScrolledToBottom(
+  scrollY: number,
+  scrollHeight: number,
+  innerHeight: number,
+  threshold = 24,
+): boolean {
+  if (scrollHeight <= innerHeight + threshold) return false;
+  return scrollY > 0 && innerHeight + scrollY >= scrollHeight - threshold;
+}
+
 // Computes clamped [0, 100] reading progress from viewport metrics.
 export function computeScrollProgress(
   scrollY: number,

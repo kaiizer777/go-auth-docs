@@ -2,13 +2,24 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useDocsUI } from "@/docs-ui-context";
 import { NAV_SECTIONS, type NavIconId } from "@/nav";
 import { PREPARED_SEARCH_INDEX, QUICK_SUGGESTIONS } from "@/search-index";
+import { getTocHeadingsForPath } from "@/toc-index";
 import {
   computeScrollProgress,
+  isScrolledToBottom,
   normalizeTocHeadings,
   resolveBreadcrumbs,
   resolvePager,
@@ -776,7 +787,7 @@ function SidebarNav({
 
   return (
     <div className="flex h-full flex-col bg-[#09090b] text-zinc-100">
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-white/[0.08] px-4">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] px-4">
         <BrandLogo onClick={onNavigate} />
         {headerAction}
       </div>
@@ -787,7 +798,12 @@ function SidebarNav({
           {NAV_SECTIONS.map((section) => {
             const isOpen = isSectionOpen(section.title, section.defaultOpen);
             return (
-              <div key={section.title} className="py-1.5">
+              <div
+                key={section.title}
+                data-sidebar-section={section.title}
+                data-route-active={section.title === routeActiveSection ? "true" : undefined}
+                className="py-1.5"
+              >
                 <button
                   type="button"
                   onClick={() => toggleSection(section.title, isOpen)}
@@ -1088,16 +1104,82 @@ export function Pager() {
   );
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+const SCROLL_LOCK_MS = 800;
+const SCROLL_KEYS = new Set([
+  "ArrowDown",
+  "ArrowUp",
+  "PageDown",
+  "PageUp",
+  "Home",
+  "End",
+  " ",
+]);
+
+function tocSignature(items: readonly TocHeading[]): string {
+  return items.map((h) => `${h.level}:${h.id}:${h.text}`).join("\n");
+}
+
 export function OnThisPage() {
   const pathname = usePathname();
-  const [headings, setHeadings] = useState<TocHeading[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const initialHeadings = useMemo(
+    () => getTocHeadingsForPath(pathname),
+    [pathname],
+  );
+  return <OnThisPageInner key={pathname} initialHeadings={initialHeadings} />;
+}
+
+function readHashId(): string {
+  if (typeof window === "undefined" || !window.location.hash) return "";
+  try {
+    return decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return window.location.hash.slice(1);
+  }
+}
+
+function OnThisPageInner({
+  initialHeadings,
+}: {
+  initialHeadings: TocHeading[];
+}) {
+  const [headings, setHeadings] = useState<TocHeading[]>(initialHeadings);
+  const [activeId, setActiveId] = useState<string | null>(
+    () => initialHeadings[0]?.id ?? null,
+  );
   const [progress, setProgress] = useState(0);
-  const [indicator, setIndicator] = useState({ top: 0, height: 0, visible: false });
+  const [indicator, setIndicator] = useState({
+    top: 0,
+    height: 0,
+    visible: false,
+    animate: false,
+  });
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
   const linkRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
+  const clickLockRef = useRef<{ id: string; timer: number } | null>(null);
 
-  useEffect(() => {
+  const clearClickLock = useCallback(() => {
+    if (!clickLockRef.current) return;
+    window.clearTimeout(clickLockRef.current.timer);
+    clickLockRef.current = null;
+  }, []);
+
+  const engageClickLock = useCallback(
+    (id: string) => {
+      clearClickLock();
+      const timer = window.setTimeout(() => {
+        clickLockRef.current = null;
+      }, SCROLL_LOCK_MS);
+      clickLockRef.current = { id, timer };
+      setActiveId(id);
+    },
+    [clearClickLock],
+  );
+
+  useIsomorphicLayoutEffect(() => {
     const mainEl = document.querySelector("main");
     if (!mainEl) {
       setHeadings([]);
@@ -1106,47 +1188,14 @@ export function OnThisPage() {
       return;
     }
 
-    const nodes = Array.from(
-      mainEl.querySelectorAll<HTMLElement>("section[id] > h2, h2[id], h3[id]"),
-    );
-
-    const targets: { id: string; el: HTMLElement; text: string; level: number }[] = [];
-    for (const el of nodes) {
-      const id = el.id || el.closest("section[id]")?.id || "";
-      const text = el.textContent ?? "";
-      const level = el.tagName === "H3" ? 3 : 2;
-      targets.push({ id, el, text, level });
-    }
-
-    const normalized = normalizeTocHeadings(targets);
-    setHeadings(normalized);
-
-    if (normalized.length === 0) {
-      setActiveId(null);
-      setProgress(0);
-      return;
-    }
-
-    const seenIds = new Set<string>();
-    const observed: { id: string; el: HTMLElement }[] = [];
-    const validIds = new Set(normalized.map((h) => h.id));
-    for (const t of targets) {
-      if (!validIds.has(t.id) || seenIds.has(t.id)) continue;
-      seenIds.add(t.id);
-      observed.push({ id: t.id, el: t.el });
-    }
+    let observed: { id: string; el: HTMLElement }[] = [];
+    let validIds = new Set<string>();
+    let lastSignature = tocSignature(initialHeadings);
+    let observer: IntersectionObserver | null = null;
+    let rafId: number | null = null;
 
     const updateActive = () => {
       const docEl = document.documentElement;
-      const atBottom =
-        window.innerHeight + window.scrollY >= docEl.scrollHeight - 24;
-      const next = selectActiveTocHeading(
-        observed.map((t) => ({ id: t.id, top: t.el.getBoundingClientRect().top })),
-        0,
-        112,
-        atBottom,
-      );
-      setActiveId(next);
       setProgress(
         computeScrollProgress(
           window.scrollY,
@@ -1154,52 +1203,187 @@ export function OnThisPage() {
           window.innerHeight,
         ),
       );
-    };
 
-    updateActive();
-
-    let observer: IntersectionObserver | null = null;
-    if (typeof IntersectionObserver !== "undefined") {
-      observer = new IntersectionObserver(
-        () => {
-          updateActive();
-        },
-        { rootMargin: "-96px 0px -60% 0px", threshold: [0, 1] },
-      );
-      for (const t of observed) {
-        observer.observe(t.el);
+      if (clickLockRef.current) return;
+      if (observed.length === 0) {
+        setActiveId(null);
+        return;
       }
-    }
 
-    window.addEventListener("scroll", updateActive, { passive: true });
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("scroll", updateActive);
+      const atBottom = isScrolledToBottom(
+        window.scrollY,
+        docEl.scrollHeight,
+        window.innerHeight,
+      );
+      const next = selectActiveTocHeading(
+        observed.map((t) => ({ id: t.id, top: t.el.getBoundingClientRect().top })),
+        0,
+        112,
+        atBottom,
+      );
+      setActiveId(next);
     };
-  }, [pathname]);
 
-  useEffect(() => {
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        updateActive();
+      });
+    };
+
+    const scanHeadings = (isInitial: boolean) => {
+      const nodes = Array.from(
+        mainEl.querySelectorAll<HTMLElement>("section[id] > h2, h2[id], h3[id]"),
+      );
+      const targets: { id: string; el: HTMLElement; text: string; level: number }[] = [];
+      for (const el of nodes) {
+        const id = el.id || el.closest("section[id]")?.id || "";
+        const text = el.textContent ?? "";
+        const level = el.tagName === "H3" ? 3 : 2;
+        targets.push({ id, el, text, level });
+      }
+
+      const normalized = normalizeTocHeadings(targets);
+      const signature = tocSignature(normalized);
+      if (!isInitial && signature === lastSignature) return;
+      if (signature !== lastSignature) {
+        lastSignature = signature;
+        setHeadings(normalized);
+      }
+
+      observer?.disconnect();
+      observer = null;
+      observed = [];
+      validIds = new Set(normalized.map((h) => h.id));
+
+      if (normalized.length === 0) {
+        setActiveId(null);
+        setProgress(0);
+        return;
+      }
+
+      const seenIds = new Set<string>();
+      for (const t of targets) {
+        if (!validIds.has(t.id) || seenIds.has(t.id)) continue;
+        seenIds.add(t.id);
+        observed.push({ id: t.id, el: t.el });
+      }
+
+      if (typeof IntersectionObserver !== "undefined") {
+        observer = new IntersectionObserver(scheduleUpdate, {
+          rootMargin: "-96px 0px -60% 0px",
+          threshold: [0, 1],
+        });
+        for (const t of observed) {
+          observer.observe(t.el);
+        }
+      }
+
+      if (isInitial) {
+        const hashId = readHashId();
+        if (hashId && validIds.has(hashId)) {
+          engageClickLock(hashId);
+        }
+      }
+      updateActive();
+    };
+
+    scanHeadings(true);
+
+    const handleHashChange = () => {
+      const hashId = readHashId();
+      if (hashId && validIds.has(hashId)) {
+        engageClickLock(hashId);
+      }
+    };
+
+    const handleKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (SCROLL_KEYS.has(e.key)) clearClickLock();
+    };
+
+    let mutationRafId: number | null = null;
+    const mutationObserver =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => {
+            if (mutationRafId !== null) return;
+            mutationRafId = window.requestAnimationFrame(() => {
+              mutationRafId = null;
+              scanHeadings(false);
+            });
+          })
+        : null;
+    mutationObserver?.observe(mainEl, { childList: true, subtree: true });
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    window.addEventListener("hashchange", handleHashChange);
+    window.addEventListener("scrollend", clearClickLock, { passive: true });
+    window.addEventListener("wheel", clearClickLock, { passive: true });
+    window.addEventListener("touchmove", clearClickLock, { passive: true });
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (mutationRafId !== null) window.cancelAnimationFrame(mutationRafId);
+      clearClickLock();
+      observer?.disconnect();
+      mutationObserver?.disconnect();
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      window.removeEventListener("hashchange", handleHashChange);
+      window.removeEventListener("scrollend", clearClickLock);
+      window.removeEventListener("wheel", clearClickLock);
+      window.removeEventListener("touchmove", clearClickLock);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [clearClickLock, engageClickLock, initialHeadings]);
+
+  useIsomorphicLayoutEffect(() => {
     const syncIndicator = () => {
       if (!activeId) {
-        setIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        setIndicator((prev) =>
+          prev.visible ? { ...prev, visible: false, animate: false } : prev,
+        );
         return;
       }
       const activeEl = linkRefs.current.get(activeId);
       if (!activeEl) {
-        setIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        setIndicator((prev) =>
+          prev.visible ? { ...prev, visible: false, animate: false } : prev,
+        );
         return;
       }
-      setIndicator({
-        top: activeEl.offsetTop,
-        height: activeEl.offsetHeight,
-        visible: true,
+      setIndicator((prev) => {
+        const nextTop = activeEl.offsetTop;
+        const nextHeight = activeEl.offsetHeight;
+        if (prev.visible && prev.top === nextTop && prev.height === nextHeight) {
+          return prev;
+        }
+        return {
+          top: nextTop,
+          height: nextHeight,
+          visible: true,
+          animate: prev.visible,
+        };
       });
     };
 
     syncIndicator();
 
     const activeEl = activeId ? linkRefs.current.get(activeId) : undefined;
-    activeEl?.scrollIntoView({ block: "nearest" });
+    const container = scrollContainerRef.current;
+    if (container && activeEl) {
+      const elTop = activeEl.offsetTop;
+      const elBottom = elTop + activeEl.offsetHeight;
+      const viewTop = container.scrollTop;
+      const viewBottom = viewTop + container.clientHeight;
+      if (elTop < viewTop) {
+        container.scrollTop = elTop;
+      } else if (elBottom > viewBottom) {
+        container.scrollTop = elBottom - container.clientHeight;
+      }
+    }
 
     if (typeof ResizeObserver === "undefined" || !listRef.current) return;
     const ro = new ResizeObserver(syncIndicator);
@@ -1223,7 +1407,7 @@ export function OnThisPage() {
       aria-label="On this page"
       className="docs-toc hidden w-64 shrink-0 xl:block 2xl:w-72"
     >
-      <div className="sticky top-12 flex h-[calc(100dvh-3rem)] flex-col py-10 pr-4">
+      <div className="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col py-10 pr-4">
         <div className="mb-4 shrink-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
             On this page
@@ -1239,11 +1423,18 @@ export function OnThisPage() {
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
+        <div
+          ref={scrollContainerRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1"
+        >
           <div className="relative">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute left-0 top-0 w-[2px] rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)] transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              className={`pointer-events-none absolute left-0 top-0 w-[2px] rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)] ${
+                indicator.animate
+                  ? "transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  : ""
+              }`}
               style={{
                 transform: `translateY(${indicator.top}px)`,
                 height: `${indicator.height}px`,
@@ -1269,7 +1460,7 @@ export function OnThisPage() {
                       }}
                       href={`#${heading.id}`}
                       aria-current={isActive ? "location" : undefined}
-                      onClick={() => setActiveId(heading.id)}
+                      onClick={() => engageClickLock(heading.id)}
                       className={`docs-toc-link block rounded-r-md pr-2.5 leading-snug transition-[color,background-color,transform] duration-200 ease-out ${
                         isSub ? "py-1.5 pl-6 text-[12px]" : "py-1.5 pl-3.5 text-[13px]"
                       } ${
