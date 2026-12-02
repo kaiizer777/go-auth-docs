@@ -193,5 +193,6 @@ table {
   .docs-toc *,
   .docs-drawer-chevron {
     transition: none !important;
+    animation: none !important;
   }
 }

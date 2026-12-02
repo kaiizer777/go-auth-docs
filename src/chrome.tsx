@@ -1093,7 +1093,9 @@ export function OnThisPage() {
   const [headings, setHeadings] = useState<TocHeading[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
-  const activeLinkRef = useRef<HTMLAnchorElement | null>(null);
+  const [indicator, setIndicator] = useState({ top: 0, height: 0, visible: false });
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const linkRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
 
   useEffect(() => {
     const mainEl = document.querySelector("main");
@@ -1177,10 +1179,37 @@ export function OnThisPage() {
   }, [pathname]);
 
   useEffect(() => {
-    activeLinkRef.current?.scrollIntoView({ block: "nearest" });
-  }, [activeId]);
+    const syncIndicator = () => {
+      if (!activeId) {
+        setIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        return;
+      }
+      const activeEl = linkRefs.current.get(activeId);
+      if (!activeEl) {
+        setIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        return;
+      }
+      setIndicator({
+        top: activeEl.offsetTop,
+        height: activeEl.offsetHeight,
+        visible: true,
+      });
+    };
+
+    syncIndicator();
+
+    const activeEl = activeId ? linkRefs.current.get(activeId) : undefined;
+    activeEl?.scrollIntoView({ block: "nearest" });
+
+    if (typeof ResizeObserver === "undefined" || !listRef.current) return;
+    const ro = new ResizeObserver(syncIndicator);
+    ro.observe(listRef.current);
+    return () => ro.disconnect();
+  }, [activeId, headings]);
 
   if (headings.length === 0) return null;
+
+  const showBackToTop = progress > 5;
 
   function scrollToTop() {
     const reduced =
@@ -1192,75 +1221,103 @@ export function OnThisPage() {
   return (
     <aside
       aria-label="On this page"
-      className="docs-toc hidden w-56 shrink-0 xl:block"
+      className="docs-toc hidden w-64 shrink-0 xl:block 2xl:w-72"
     >
-      <div className="sticky top-14 max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain py-10 pr-2">
-        <div className="mb-3">
+      <div className="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col py-10 pr-2">
+        <div className="mb-4 shrink-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
             On this page
           </p>
           <div
             aria-hidden="true"
-            className="mt-2 h-px w-full overflow-hidden rounded-full bg-white/[0.06]"
+            className="mt-2.5 h-[2px] w-full overflow-hidden rounded-full bg-white/[0.06]"
           >
             <div
-              className="h-full bg-emerald-400/75 transition-[width] duration-150 ease-out"
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500/80 via-emerald-400 to-teal-300/90 shadow-[0_0_8px_rgba(16,185,129,0.4)] transition-[width] duration-150 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>
         </div>
 
-        <ul className="space-y-0.5 border-l border-white/[0.08]">
-          {headings.map((heading) => {
-            const isActive = activeId === heading.id;
-            const isSub = heading.level === 3;
-            return (
-              <li key={heading.id}>
-                <a
-                  ref={isActive ? activeLinkRef : undefined}
-                  href={`#${heading.id}`}
-                  aria-current={isActive ? "location" : undefined}
-                  onClick={() => setActiveId(heading.id)}
-                  className={`docs-toc-link -ml-px block rounded-r-md border-l-2 py-1.5 pr-2 leading-snug transition-colors ${
-                    isSub ? "pl-5 text-[11.5px]" : "pl-3 text-[12.5px]"
-                  } ${
-                    isActive
-                      ? "docs-toc-link-active border-emerald-400 bg-emerald-400/[0.06] font-medium text-emerald-300"
-                      : isSub
-                        ? "border-transparent text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
-                        : "border-transparent text-zinc-400 hover:border-zinc-600 hover:text-zinc-100"
-                  }`}
-                >
-                  <span className="line-clamp-2">{heading.text}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-
-        {progress > 10 && (
-          <div className="mt-4 border-t border-white/[0.06] pt-3">
-            <button
-              type="button"
-              onClick={scrollToTop}
-              className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] font-medium text-zinc-500 transition-colors hover:bg-white/[0.04] hover:text-zinc-200 active:translate-y-px"
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
+          <div className="relative">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 top-0 w-[2px] rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)] transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                transform: `translateY(${indicator.top}px)`,
+                height: `${indicator.height}px`,
+                opacity: indicator.visible ? 1 : 0,
+              }}
+            />
+            <ul
+              ref={listRef}
+              className="space-y-1 border-l border-white/[0.08]"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-3 w-3"
-              >
-                <path d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7" />
-              </svg>
-              <span>Back to top</span>
-            </button>
+              {headings.map((heading) => {
+                const isActive = activeId === heading.id;
+                const isSub = heading.level === 3;
+                return (
+                  <li key={heading.id}>
+                    <a
+                      ref={(el) => {
+                        if (el) {
+                          linkRefs.current.set(heading.id, el);
+                        } else {
+                          linkRefs.current.delete(heading.id);
+                        }
+                      }}
+                      href={`#${heading.id}`}
+                      aria-current={isActive ? "location" : undefined}
+                      onClick={() => setActiveId(heading.id)}
+                      className={`docs-toc-link block rounded-r-md pr-2.5 leading-snug transition-[color,background-color,transform] duration-200 ease-out ${
+                        isSub ? "py-1.5 pl-6 text-[12px]" : "py-1.5 pl-3.5 text-[13px]"
+                      } ${
+                        isActive
+                          ? "docs-toc-link-active translate-x-0.5 bg-emerald-500/[0.06] font-medium text-emerald-300"
+                          : isSub
+                            ? "text-zinc-500 hover:bg-white/[0.025] hover:text-zinc-300"
+                            : "font-medium text-zinc-400 hover:bg-white/[0.03] hover:text-zinc-100"
+                      }`}
+                    >
+                      <span className="line-clamp-2">{heading.text}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-        )}
+        </div>
+
+        <div
+          aria-hidden={!showBackToTop}
+          className={`mt-auto shrink-0 border-t border-white/[0.06] pt-3 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            showBackToTop
+              ? "pointer-events-auto translate-y-0 opacity-100"
+              : "pointer-events-none translate-y-2 opacity-0"
+          }`}
+        >
+          <button
+            type="button"
+            tabIndex={showBackToTop ? 0 : -1}
+            onClick={scrollToTop}
+            className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11.5px] font-medium text-zinc-400 transition-colors duration-150 hover:bg-white/[0.04] hover:text-zinc-100 active:translate-y-px"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover:-translate-y-0.5"
+            >
+              <path d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7" />
+            </svg>
+            <span>Back to top</span>
+          </button>
+        </div>
       </div>
     </aside>
   );
