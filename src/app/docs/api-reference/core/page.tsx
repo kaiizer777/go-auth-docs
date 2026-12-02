@@ -46,28 +46,18 @@ export default function CoreApiReferencePage() {
     SessionHandler *handler.SessionHandler
 }
 
-func New(cfg config.Config) (*Auth, error)
-func NewWithDB(database *gorm.DB, cfg config.Config) (*Auth, error)
 func NewWithStore(store db.Store, cfg config.Config) (*Auth, error)`}
         />
 
         <KeyTable
           rows={[
             [
-              "New(cfg)",
-              "Validates cfg, connects to PostgreSQL, MySQL, or MongoDB, runs migrations, and initializes *Auth.",
-            ],
-            [
-              "NewWithDB(database, cfg)",
-              "Wraps an existing *gorm.DB with gormstore.New and delegates to NewWithStore.",
-            ],
-            [
               "NewWithStore(store, cfg)",
-              "Wires auth, session, oauth, totp, rate limiters, email dispatcher, and Handler on a custom db.Store.",
+              "Wires auth, session, oauth, totp, rate limiters, email dispatcher, and Handler on a db.Store (rejects nil store with CodeDatabaseError).",
             ],
             [
               "Close() error",
-              "Idempotent shutdown: stops limiter cleanup goroutines, drains emailDispatcher, and closes the store or sql.DB.",
+              "Idempotent shutdown: stops limiter cleanup goroutines, drains emailDispatcher, and closes the store.",
             ],
             [
               "Store() db.Store",
@@ -205,7 +195,7 @@ func NewWithStore(store db.Store, cfg config.Config) (*Auth, error)`}
 
         <Code
           filename="handler.go"
-          code={`func New(db *gorm.DB, cfg config.Config, authSvc auth.Service, opts ...Option) http.Handler
+          code={`func New(cfg config.Config, authSvc auth.Service, opts ...Option) http.Handler
 
 // Middleware
 func RequireAuth(sessionSvc session.Service, cfg *config.Config) func(http.Handler) http.Handler

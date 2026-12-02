@@ -254,7 +254,12 @@ func IsCommonPassword(password string) bool`}
           <code className="font-mono text-[13px] text-zinc-200">
             mongostore
           </code>
-          ).
+          ). Both{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db/gorm</code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db/mongo</code>{" "}
+          are standalone Go submodules installed separately via{" "}
+          <code className="font-mono text-[13px] text-zinc-200">go get</code>.
         </p>
 
         <Code
@@ -273,11 +278,12 @@ func IsCommonPassword(password string) bool`}
     Close() error
 }
 
-// Adapters & operator utilities
+// Adapters & operator utilities (standalone submodules)
 // gormstore: func New(database *gorm.DB) db.Store
+// gormstore: func BackfillClaimedEmails(ctx context.Context, database *gorm.DB) (ClaimBackfillResult, error)
 // mongostore: func New(client *mongo.Client, database *mongo.Database, allowNonTransactional bool) *MongoStore
 // mongostore: func Connect(cfg config.Config) (*MongoStore, error)
-func BackfillClaimedEmails(ctx context.Context, database *gorm.DB) (ClaimBackfillResult, error)`}
+// mongostore: func BackfillClaimedEmails(ctx context.Context, database *mongo.Database) error`}
         />
 
         <KeyTable
@@ -324,9 +330,13 @@ func BackfillClaimedEmails(ctx context.Context, database *gorm.DB) (ClaimBackfil
         <Callout variant="warning" title="BackfillClaimedEmails operator contract">
           <p>
             <code className="font-mono text-[12px]">
-              BackfillClaimedEmails(ctx, database)
+              gormstore.BackfillClaimedEmails(ctx, database)
             </code>{" "}
-            is an explicit operator/embedder migration utility, never called at
+            (and{" "}
+            <code className="font-mono text-[12px]">
+              mongostore.BackfillClaimedEmails(ctx, database)
+            </code>{" "}
+            for MongoDB) is an explicit operator/embedder migration utility, never called at
             startup. It pages{" "}
             <code className="font-mono text-[12px]">users</code> and{" "}
             <code className="font-mono text-[12px]">oauth_accounts</code> in

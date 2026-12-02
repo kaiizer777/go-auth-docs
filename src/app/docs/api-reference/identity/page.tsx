@@ -36,19 +36,14 @@ export default function IdentityApiReferencePage() {
     ResetPassword(ctx context.Context, req db.PasswordResetConfirmRequest) (*db.User, error)
 }
 
-func New(cfg config.Config, database *gorm.DB, hooks email.Hooks) (Service, error)
 func NewWithStore(cfg config.Config, store db.Store, hooks email.Hooks) (Service, error)`}
         />
 
         <KeyTable
           rows={[
             [
-              "New(cfg, database, hooks)",
-              "Validates cfg and constructs an auth.Service backed by gormstore.New(database).",
-            ],
-            [
               "NewWithStore(cfg, store, hooks)",
-              "Constructs an auth.Service on a custom db.Store with an Argon2id dummy hash for anti-enumeration parity.",
+              "Constructs an auth.Service on a db.Store with an Argon2id dummy hash for anti-enumeration parity.",
             ],
             [
               "Signup(ctx, req)",
@@ -100,16 +95,11 @@ func NewWithStore(cfg config.Config, store db.Store, hooks email.Hooks) (Service
     PurgeExpired(ctx context.Context) (int64, error)
 }
 
-func NewService(gormDB *gorm.DB, cfg *config.Config) Service
 func NewServiceWithStore(store db.Store, cfg *config.Config) Service`}
         />
 
         <KeyTable
           rows={[
-            [
-              "NewService(gormDB, cfg)",
-              "Constructs a session.Service backed by GORM (panics if gormDB is nil).",
-            ],
             [
               "NewServiceWithStore(store, cfg)",
               "Constructs a session.Service backed by db.Store (panics if store is nil).",
@@ -318,7 +308,7 @@ func NewServiceWithStore(store db.Store, cfg config.TOTPConfig, limiter Limiter,
           rows={[
             [
               "Hooks",
-              "Simple hook callbacks (SendVerificationEmail, SendPasswordResetEmail) consumed by auth.New / auth.NewWithStore.",
+              "Simple hook callbacks (SendVerificationEmail, SendPasswordResetEmail) consumed by auth.NewWithStore.",
             ],
             [
               "Dispatcher",

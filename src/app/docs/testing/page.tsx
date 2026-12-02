@@ -9,6 +9,34 @@ export default function Testing() {
         lede="How GO-Auth proves itself: unit suites per package, real-PostgreSQL integration, cross-engine matrix, security regression, and e2e journeys."
       />
       <Section title="Unit suites">
+        <p>
+          Root{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            go test ./...
+          </code>{" "}
+          runs zero-DB unit tests backed by{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            internal/memstore
+          </code>
+          . The{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            integration
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">e2e</code>,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">matrix</code>,
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">security</code>{" "}
+          suites live in the standalone{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            github.com/kaiizer777/go-auth/tests
+          </code>{" "}
+          submodule (
+          <code className="font-mono text-[13px] text-zinc-200">
+            cd tests &amp;&amp; go test ./...
+          </code>
+          ).
+        </p>
         <KeyTable
           rows={[
             ["config", "Defaults, env overrides, BaseURL rules, pool limits, RedactURL across postgres/MySQL/Mongo."],
@@ -48,7 +76,7 @@ export default function Testing() {
 req.Header.Set("Content-Type", "application/json")
 rec := httptest.NewRecorder()
 
-auth.Handler().ServeHTTP(rec, req)
+auth.Handler.ServeHTTP(rec, req)
 
 if rec.Code != http.StatusUnauthorized {
     t.Fatalf("want 401, got %d: %s", rec.Code, rec.Body.String())

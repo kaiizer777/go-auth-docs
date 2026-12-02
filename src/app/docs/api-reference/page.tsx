@@ -6,7 +6,7 @@ const API_GROUPS = [
     href: "/docs/api-reference/core",
     label: "API: Core & Config",
     blurb:
-      "Root goauth facade (New, NewWithDB, NewWithStore), config.DefaultConfig, handler mounting, and typed errors.",
+      "Root goauth facade (NewWithStore), config.DefaultConfig, handler mounting, and typed errors.",
   },
   {
     href: "/docs/api-reference/identity",
