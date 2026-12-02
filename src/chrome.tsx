@@ -235,14 +235,14 @@ export function SiteSearch() {
           setIsOpen(false);
         }
       }}
-      className="relative ml-auto w-64 max-w-[60vw] sm:w-[35rem]"
+      className="relative ml-auto w-full max-w-[13rem] sm:max-w-xs md:max-w-sm lg:ml-0 lg:max-w-md"
     >
-      <div className="relative flex items-center">
+      <div className="group relative flex items-center">
         <svg
           aria-hidden="true"
           viewBox="0 0 16 16"
           fill="none"
-          className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-zinc-500"
+          className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-zinc-500 transition-colors group-focus-within:text-emerald-400"
         >
           <circle
             cx="7"
@@ -281,7 +281,7 @@ export function SiteSearch() {
           aria-activedescendant={activeDescendant}
           aria-label="Search documentation"
           placeholder="Search docs, endpoints, errors…"
-          className="w-full rounded-md border border-zinc-800 bg-zinc-900/70 py-1.5 pl-8 pr-14 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-400/50 focus:outline-none focus-visible:outline-none focus:ring-0 focus:shadow-none"
+          className="w-full rounded-md border border-white/[0.09] bg-zinc-900/75 py-1.5 pl-8 pr-14 text-[13px] text-zinc-200 shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)] transition-colors placeholder:text-zinc-500 hover:border-white/[0.16] focus:border-emerald-400/50 focus:bg-zinc-900 focus:outline-none focus-visible:outline-none focus:ring-0"
         />
         {hasQuery ? (
           <button
@@ -293,7 +293,7 @@ export function SiteSearch() {
               inputRef.current?.focus();
             }}
             aria-label="Clear search"
-            className="absolute right-2 rounded px-1.5 py-0.5 text-xs text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-200"
+            className="absolute right-2 rounded px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-zinc-100 active:translate-y-px"
           >
             Clear
           </button>
@@ -302,7 +302,7 @@ export function SiteSearch() {
             aria-hidden="true"
             className="pointer-events-none absolute right-2 hidden items-center gap-1 sm:flex"
           >
-            <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] leading-none text-zinc-500">
+            <kbd className="rounded border border-white/[0.12] border-b-white/[0.06] bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] leading-none text-zinc-400 shadow-[0_1px_0_rgba(0,0,0,0.4)]">
               ⌘K
             </kbd>
           </span>
@@ -847,6 +847,68 @@ export function Sidebar() {
   );
 }
 
+const HEADER_QUICK_LINKS = [
+  { href: "/getting-started", label: "Guides", prefix: "/getting-started" },
+  { href: "/endpoints", label: "Endpoints", prefix: "/endpoints" },
+  { href: "/api-reference", label: "API", prefix: "/api-reference" },
+] as const;
+
+export function HeaderActions() {
+  const pathname = usePathname() ?? "";
+
+  return (
+    <div className="hidden items-center gap-1 md:flex">
+      <nav aria-label="Quick navigation" className="flex items-center gap-0.5">
+        {HEADER_QUICK_LINKS.map((item) => {
+          const active =
+            pathname === item.prefix || pathname.startsWith(`${item.prefix}/`);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={`rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors ${
+                active
+                  ? "bg-white/[0.08] text-zinc-100"
+                  : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
+              }`}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <span
+        aria-hidden="true"
+        className="mx-2 h-4 w-px bg-white/[0.08]"
+      />
+
+      <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] text-zinc-400">
+        v0.1.0
+      </span>
+
+      <a
+        href="https://github.com/kaiizer777/go-auth"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GO-Auth GitHub repository"
+        title="GitHub repository"
+        className="ml-0.5 inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100 active:translate-y-px"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="currentColor"
+          className="h-4 w-4"
+        >
+          <path d="M8 1.25a6.75 6.75 0 0 0-2.13 13.15c.34.06.46-.15.46-.33v-1.17c-1.88.41-2.28-.9-2.28-.9-.3-.78-.75-.99-.75-.99-.61-.42.05-.41.05-.41.68.05 1.04.7 1.04.7.6 1.03 1.58.73 1.97.56.06-.44.23-.73.43-.9-1.5-.17-3.08-.75-3.08-3.34 0-.74.26-1.34.7-1.82-.07-.17-.3-.86.07-1.79 0 0 .57-.18 1.86.7a6.45 6.45 0 0 1 3.39 0c1.29-.88 1.86-.7 1.86-.7.37.93.14 1.62.07 1.79.44.48.7 1.08.7 1.82 0 2.6-1.58 3.17-3.09 3.34.24.21.46.62.46 1.25v1.85c0 .18.12.4.47.33A6.75 6.75 0 0 0 8 1.25Z" />
+        </svg>
+      </a>
+    </div>
+  );
+}
+
 export function MobileNav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -865,14 +927,14 @@ export function MobileNav() {
   }, [open]);
 
   return (
-    <div className="border-b border-white/[0.08] bg-[#09090b] lg:hidden">
-      <div className="flex items-center justify-between px-4 py-2.5">
+    <div className="sticky top-14 z-10 border-b border-white/[0.08] bg-[#09090b]/85 backdrop-blur-md lg:hidden">
+      <div className="flex items-center justify-between px-4 py-2">
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-expanded={open}
           aria-controls="mobile-docs-drawer"
-          className="inline-flex items-center gap-2 rounded-md border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:bg-white/[0.06]"
+          className="inline-flex items-center gap-2 rounded-md border border-white/[0.09] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.15] hover:bg-white/[0.07] active:translate-y-px"
         >
           <svg
             aria-hidden="true"
