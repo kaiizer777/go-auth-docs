@@ -204,7 +204,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
           </Link>
           ,{" "}
           <Link href="/docs/database/postgres" className="text-emerald-300 hover:underline">
-            PostgreSQL
+            PostgreSQL 16+
           </Link>
           , and{" "}
           <Link href="/docs/database/mongodb" className="text-emerald-300 hover:underline">

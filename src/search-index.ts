@@ -267,7 +267,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     ],
     sections: [
       { title: "Storage abstraction", blurb: "Unified db.Store interface across SQL and MongoDB." },
-      { title: "Engines", blurb: "Supported PostgreSQL, MySQL 8, and MongoDB 6 engines." },
+      { title: "Engines", blurb: "Supported PostgreSQL 16, MySQL 8, and MongoDB 6 engines." },
       { title: "Transactions at the boundary", blurb: "Atomic multi-step mutations across adapters." },
       { title: "Errors", blurb: "Database connection and constraint error mapping." },
     ],

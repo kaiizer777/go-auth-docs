@@ -14,7 +14,7 @@ export default function PostgresDatabase() {
     <div>
       <PageHeader
         kicker="Databases"
-        title="PostgreSQL"
+        title="PostgreSQL 16+"
         lede="Canonical reference engine backed by GORM over pgx/v5/stdlib, embedded golang-migrate SQL migrations 000001–000014, and FOR UPDATE row locking."
       />
 

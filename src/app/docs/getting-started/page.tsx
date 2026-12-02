@@ -24,7 +24,7 @@ export default function GettingStarted() {
             ["Sessions", "Transports, timeouts, rotation, revocation."],
             ["Security baseline", "CSRF, rate limits, security headers."],
             ["OAuth / TOTP", "Provider login and two-factor challenges."],
-            ["Database", "Postgres reference, MySQL 8, MongoDB 6 adapters."],
+            ["Database", "Postgres 16 reference, MySQL 8, MongoDB 6 adapters."],
             ["Errors / Testing", "Typed error codes and test suites."],
           ]}
         />

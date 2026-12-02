@@ -318,7 +318,7 @@ func IsCommonPassword(password string) bool`}
             ],
             [
               "gormstore.New(database)",
-              "PostgreSQL / MySQL 8.0+ db.Store adapter over *gorm.DB.",
+              "PostgreSQL 16+ / MySQL 8.0+ db.Store adapter over *gorm.DB.",
             ],
             [
               "mongostore.New / Connect",
