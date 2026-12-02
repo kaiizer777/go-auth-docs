@@ -236,7 +236,7 @@ export function SiteSearch() {
           setIsOpen(false);
         }
       }}
-      className="relative ml-auto w-full max-w-[17rem] sm:max-w-[26rem] md:max-w-[31rem] lg:ml-0 lg:max-w-xl"
+      className="relative ml-auto min-w-0 w-full max-w-[17rem] sm:max-w-[26rem] md:max-w-[31rem] lg:ml-0 lg:max-w-xl"
     >
       <div className="group relative flex items-center">
         <svg
@@ -688,10 +688,41 @@ function findActiveSectionTitle(pathname: string | null, currentHash: string): s
   return null;
 }
 
+function BrandLogo({ onClick }: { onClick?: () => void }) {
+  return (
+    <Link
+      href="/"
+      onClick={onClick}
+      className="group flex shrink-0 items-center gap-2.5 rounded-md py-1 pr-1 transition-colors"
+    >
+      <span className="flex h-7 w-7 items-center justify-center rounded-md border border-emerald-400/25 border-t-emerald-300/40 bg-emerald-500/10 text-emerald-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors group-hover:border-emerald-400/40 group-hover:bg-emerald-500/15">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-3.5 w-3.5"
+        >
+          <path d="M8 2.25 13 4.2v3.6c0 3.05-2.1 5.3-5 6.05-2.9-.75-5-3-5-6.05V4.2L8 2.25Z" />
+          <path d="M6.25 8.1 7.5 9.35l2.5-2.6" />
+        </svg>
+      </span>
+      <span className="text-sm font-semibold tracking-tight text-zinc-100">
+        GO-Auth <span className="font-normal text-zinc-500">Docs</span>
+      </span>
+    </Link>
+  );
+}
+
 function SidebarNav({
   onNavigate,
+  headerAction,
 }: {
   onNavigate?: () => void;
+  headerAction?: ReactNode;
 }) {
   const pathname = usePathname();
   const [currentHash, setCurrentHash] = useState("");
@@ -735,6 +766,11 @@ function SidebarNav({
 
   return (
     <div className="flex h-full flex-col bg-[#09090b] text-zinc-100">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] px-4">
+        <BrandLogo onClick={onNavigate} />
+        {headerAction}
+      </div>
+
       {/* Scrollable Accordion Navigation */}
       <nav aria-label="Documentation sections" className="flex-1 overflow-y-auto overscroll-contain">
         <div className="divide-y divide-white/[0.08]">
@@ -817,7 +853,7 @@ function SidebarNav({
       </nav>
 
       {/* Pinned Footer Bar */}
-      <div className="sticky bottom-0 flex shrink-0 items-center justify-between border-t border-white/[0.08] bg-[#09090b] px-3.5 py-2.5">
+      <div className="flex shrink-0 items-center justify-between border-t border-white/[0.08] bg-[#09090b] px-3.5 py-2.5">
         <a
           href="https://github.com/kaiizer777/go-auth"
           target="_blank"
@@ -842,7 +878,7 @@ function SidebarNav({
 
 export function Sidebar() {
   return (
-    <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-68 shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#09090b] lg:block">
+    <aside className="sticky top-0 hidden h-[100dvh] w-68 shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#09090b] lg:block">
       <SidebarNav />
     </aside>
   );
@@ -928,29 +964,27 @@ export function MobileNav() {
   }, [open]);
 
   return (
-    <div className="sticky top-14 z-10 border-b border-white/[0.08] bg-[#09090b]/85 backdrop-blur-md lg:hidden">
-      <div className="flex items-center justify-between px-4 py-2">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={open}
-          aria-controls="mobile-docs-drawer"
-          className="inline-flex items-center gap-2 rounded-md border border-white/[0.09] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.15] hover:bg-white/[0.07] active:translate-y-px"
+    <div className="flex shrink-0 items-center lg:hidden">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-expanded={open}
+        aria-controls="mobile-docs-drawer"
+        aria-label="Open navigation menu"
+        className="inline-flex items-center gap-2 rounded-md border border-white/[0.09] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.15] hover:bg-white/[0.07] active:translate-y-px"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          className="h-3.5 w-3.5 text-zinc-400"
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            className="h-3.5 w-3.5 text-zinc-400"
-          >
-            <path d="M2.5 4h11M2.5 8h11M2.5 12h11" strokeLinecap="round" />
-          </svg>
-          <span>Menu</span>
-        </button>
-        <span className="font-mono text-[11px] text-zinc-500">v0.1.0</span>
-      </div>
+          <path d="M2.5 4h11M2.5 8h11M2.5 12h11" strokeLinecap="round" />
+        </svg>
+        <span>Menu</span>
+      </button>
 
       {open && (
         <div
@@ -958,7 +992,7 @@ export function MobileNav() {
           role="dialog"
           aria-modal="true"
           aria-label="Documentation navigation"
-          className="fixed inset-0 z-40 flex lg:hidden"
+          className="fixed inset-0 z-40 flex h-[100dvh] lg:hidden"
         >
           <div
             aria-hidden="true"
@@ -966,28 +1000,28 @@ export function MobileNav() {
             className="fixed inset-0 bg-black/75 backdrop-blur-xs"
           />
           <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-white/[0.08] bg-[#09090b] shadow-2xl shadow-black">
-            <div className="flex shrink-0 items-center justify-end border-b border-white/[0.08] px-3 py-2.5">
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close navigation menu"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.04] text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-zinc-100"
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  className="h-3.5 w-3.5"
+            <SidebarNav
+              onNavigate={() => setOpen(false)}
+              headerAction={
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.04] text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-zinc-100"
                 >
-                  <path d="m4 4 8 8M12 4l-8 8" strokeLinecap="round" />
-                </svg>
-              </button>
-            </div>
-            <div className="min-h-0 flex-1">
-              <SidebarNav onNavigate={() => setOpen(false)} />
-            </div>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    className="h-3.5 w-3.5"
+                  >
+                    <path d="m4 4 8 8M12 4l-8 8" strokeLinecap="round" />
+                  </svg>
+                </button>
+              }
+            />
           </div>
         </div>
       )}
@@ -1171,7 +1205,7 @@ export function OnThisPage() {
       aria-label="On this page"
       className="docs-toc hidden w-56 shrink-0 xl:block"
     >
-      <div className="sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto overscroll-contain py-10 pr-2">
+      <div className="sticky top-14 max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain py-10 pr-2">
         <div className="mb-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
             On this page
