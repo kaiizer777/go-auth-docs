@@ -10,8 +10,11 @@ export default function Docs() {
         title="Docs"
         lede="Every GO-Auth guide and reference in one place, grouped the same way as the sidebar."
       />
-      {NAV_SECTIONS.map((section) => (
+      {NAV_SECTIONS.map((section, i) => (
         <Section key={section.title} title={section.title}>
+          <p className="-mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-600">
+            {String(i + 1).padStart(2, "0")} · {section.links.length} pages
+          </p>
           <div className="grid gap-4 sm:grid-cols-2">
             {section.links
               .filter((link) => link.href !== "/docs")
@@ -19,11 +22,22 @@ export default function Docs() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5 transition-colors hover:border-emerald-400/40 hover:bg-zinc-900/80"
+                  className="group rounded-xl border border-white/8 bg-gradient-to-b from-white/[0.04] to-transparent p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors duration-150 hover:border-emerald-400/40"
                 >
-                  <span className="text-[15px] font-semibold text-zinc-100">
+                  <span className="flex items-center justify-between gap-2 text-[15px] font-semibold tracking-tight text-zinc-100">
                     {link.label}
+                    <span
+                      aria-hidden="true"
+                      className="text-sm font-normal text-zinc-600 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-emerald-300"
+                    >
+                      →
+                    </span>
                   </span>
+                  {link.blurb && (
+                    <span className="mt-1.5 block text-sm leading-relaxed text-zinc-400">
+                      {link.blurb}
+                    </span>
+                  )}
                 </Link>
               ))}
           </div>

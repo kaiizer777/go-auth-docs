@@ -1,0 +1,147 @@
+import {
+  Callout,
+  Code,
+  EndpointTable,
+  JsonDrawer,
+  KeyTable,
+  PageHeader,
+  Section,
+} from "@/components";
+
+export default function MicrosoftOAuthPage() {
+  return (
+    <div>
+      <PageHeader
+        kicker="OAuth 2.0 · Provider"
+        title="Microsoft Entra ID"
+        lede="OIDC + JWKS verification across single-tenant, organizations, consumers, and common modes with strict nOauth email-verification defense."
+      />
+
+      <Section title="Console setup & endpoints">
+        <p>
+          Register an application in Microsoft Entra ID, add a Web redirect URI,
+          and configure the tenant mode matching your audience.
+        </p>
+        <KeyTable
+          rows={[
+            [
+              "Tenant modes",
+              "common, organizations, consumers (9188040d-6c67-4c5b-b112-36a304b66dad), or a specific tenant GUID/domain.",
+            ],
+            ["Default scopes", "openid profile email offline_access"],
+            ["JWKS cache TTL", "24h default with singleflight refresh on unknown kid."],
+            ["Identity key", "(provider_id, provider_tenant_id, sub) with oid fallback only if sub is absent."],
+          ]}
+        />
+        <EndpointTable
+          rows={[
+            [
+              "GET",
+              "/auth/oauth/microsoft/callback",
+              "Canonical callback URL (also mounted at /api/auth/oauth/microsoft/callback).",
+            ],
+          ]}
+        />
+      </Section>
+
+      <Section title="Configuration (config.MicrosoftConfig)">
+        <KeyTable
+          rows={[
+            ["ClientID", "Entra ID Application (client) ID."],
+            ["ClientSecret", "Entra ID client secret value (redacted via slog.LogValuer)."],
+            ["Tenant", 'Tenant mode: "common", "organizations", "consumers", or specific tenant GUID.'],
+            ["TrustedTenants", "Allowlist of tenant GUIDs permitted for multi-tenant account linking."],
+            ["RedirectURI", "Exact registered callback URL (/auth/oauth/microsoft/callback)."],
+            ["Scopes", "Optional override; defaults to openid, profile, email, offline_access."],
+            ["JWKSCacheTTL", "JWKS cache duration (defaults to 24h)."],
+            ["Enabled", "Optional *bool; absent means enabled."],
+          ]}
+        />
+      </Section>
+
+      <Section title="Security: nOauth defense">
+        <Callout variant="security" title="xms_edov & preferred_username rules">
+          <p>
+            To prevent <strong>nOauth</strong> cross-tenant email spoofing,{" "}
+            <code>go-auth</code> only treats an Entra ID email as verified when:
+            (1) the token comes from your configured single tenant, (2) the
+            token comes from the consumer tenant (
+            <code>9188040d-6c67-4c5b-b112-36a304b66dad</code>), or (3) the
+            tenant is in <code>TrustedTenants</code> or carries{" "}
+            <code>xms_edov</code> (<code>true</code> / <code>&quot;1&quot;</code>{" "}
+            / <code>1</code>). Untrusted tenants fail with{" "}
+            <code>400 OAUTH_TENANT_INVALID</code>, and{" "}
+            <code>preferred_username</code> fallback never sets{" "}
+            <code>EmailVerified: true</code>.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section title="ID token claims">
+        <JsonDrawer
+          title="Microsoft Entra ID token claims"
+          status={200}
+          statusLabel="JWT"
+          data={{
+            iss: "https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/v2.0",
+            sub: "AAAAAAAAAAAAAAAAAAAAAIkzqFVrSaSaFHy782bbtaQ",
+            oid: "00000000-0000-0000-66f3-3332eca7ea81",
+            tid: "72f988bf-86f1-41af-91ab-2d7cd011db47",
+            email: "dev@contoso.com",
+            xms_edov: true,
+          }}
+        />
+      </Section>
+
+      <Section title="Integration">
+        <Code
+          syncKey="oauth-stack"
+          tabs={[
+            {
+              label: "Go",
+              lang: "go",
+              code: `package main
+
+import (
+	"os"
+	"time"
+
+	"github.com/kaiizer777/go-auth/config"
+	"github.com/kaiizer777/go-auth/oauth"
+)
+
+func registerMicrosoft(registry oauth.Registry) error {
+	provider := oauth.NewMicrosoftProvider(config.MicrosoftConfig{
+		ClientID:       os.Getenv("MICROSOFT_CLIENT_ID"),
+		ClientSecret:   os.Getenv("MICROSOFT_CLIENT_SECRET"),
+		Tenant:         string(config.TenantOrganizations),
+		TrustedTenants: []string{"72f988bf-86f1-41af-91ab-2d7cd011db47"},
+		RedirectURI:    "https://app.example.com/auth/oauth/microsoft/callback",
+		JWKSCacheTTL:   24 * time.Hour,
+	})
+	return registry.Register(provider)
+}`,
+            },
+            {
+              label: "React (.tsx)",
+              lang: "tsx",
+              filename: "MicrosoftSignInButton.tsx",
+              code: `export function MicrosoftSignInButton() {
+  function handleClick() {
+    const params = new URLSearchParams({ redirect_url: "/dashboard" });
+    window.location.assign(\`/auth/oauth/microsoft?\${params.toString()}\`);
+  }
+
+  return (
+    <button type="button" onClick={handleClick}>
+      Continue with Microsoft
+    </button>
+  );
+}`,
+            },
+          ]}
+        />
+      </Section>
+    </div>
+  );
+}

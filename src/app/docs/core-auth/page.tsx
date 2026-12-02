@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function CoreAuth() {
@@ -26,6 +27,23 @@ export default function CoreAuth() {
           password change wipes all outstanding reset tokens for the user.
         </p>
       </Section>
+      <Section title="Verifying and resetting">
+        <Code
+          code={`// POST /auth/verify — single-use: the token is consumed
+// with a DELETE on its SHA-256 digest, so replay hits INVALID_TOKEN.
+if err := svc.VerifyEmail(ctx, token); err != nil {
+    errors.WriteHTTP(w, err) // INVALID_TOKEN / TOKEN_EXPIRED → 400
+    return
+}
+
+// POST /auth/password/reset — consumes the token, sets the new
+// password, and purges every other outstanding reset token.
+if err := svc.ResetPassword(ctx, token, newPassword); err != nil {
+    errors.WriteHTTP(w, err) // INVALID_TOKEN / PASSWORD_TOO_* → 400
+    return
+}`}
+        />
+      </Section>
       <Section title="Anti-enumeration">
         <p>
           Signup, login, and reset-request endpoints return identical success
@@ -33,6 +51,17 @@ export default function CoreAuth() {
           equalizing timing. USER_ALREADY_EXISTS stays an internal
           discriminant and is never leaked.
         </p>
+      </Section>
+      <Section title="Requesting a reset">
+        <Code
+          code={`// POST /auth/password/reset-request — always 200, even for unknown
+// addresses. Dispatch happens only when the account exists.
+if err := svc.RequestPasswordReset(ctx, email); err != nil {
+    errors.WriteHTTP(w, err) // transport failure only; unknown email still 200
+    return
+}
+// Response shape is identical either way: no oracle for attackers.`}
+        />
       </Section>
       <Section title="Signing up and logging in">
         <Code
@@ -51,6 +80,13 @@ if err != nil {
         />
       </Section>
       <Section title="Endpoints">
+        <p>
+          Every route below also exists under the /api/auth aliases — see{" "}
+          <Link href="/docs/endpoints" className="text-emerald-300 hover:underline">
+            endpoint reference
+          </Link>
+          .
+        </p>
         <KeyTable
           rows={[
             ["POST /auth/signup", "Create account; async verification email."],

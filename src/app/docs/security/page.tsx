@@ -62,6 +62,22 @@ handler := SecurityHeaders(cfg)(CORS(cfg)(mux))`}
           ]}
         />
       </Section>
+      <Section title="Wiring rate limits">
+        <Code
+          code={`// Independent budgets per dimension: one attacker's IP burn
+// never locks out the legitimate account holder, and vice versa.
+loginLimiter := ratelimit.NewLimiter(15*time.Minute, 20)
+
+if !loginLimiter.Allow(ratelimit.IPKey(r)) {
+    ratelimit.WriteRateLimitError(w, time.Minute) // 429 + Retry-After
+    return
+}
+if !loginLimiter.Allow(ratelimit.AccountKey(email)) {
+    ratelimit.WriteRateLimitError(w, time.Minute) // same envelope, other dimension
+    return
+}`}
+        />
+      </Section>
       <Section title="Audit logging (zero-leak)">
         <p>
           Structured slog events fire at the handler layer: signup_attempt,

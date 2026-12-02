@@ -5,7 +5,7 @@ export default function Errors() {
     <div>
       <PageHeader
         kicker="Concepts"
-        title="Error handling (P-1.MD)"
+        title="Error handling"
         lede="Typed error codes owned by a central errors package, with deterministic HTTP mapping and one wire envelope."
       />
       <Section title="Standard">
@@ -29,6 +29,23 @@ errors.WriteHTTP(w, err)
 // Sentinels unwrap cleanly for branching without leaking internals:
 if errors.Is(err, errors.ErrEmailAlreadyExists) {
     // still respond 200 — anti-enumeration, never the raw sentinel
+}`}
+        />
+      </Section>
+      <Section title="Wrapping without leaking">
+        <Code
+          code={`// Wrap preserves the cause for logs while the wire keeps code+message.
+func openPool(dsn string) error {
+    if _, err := db.Open(dsn); err != nil {
+        return errors.Wrap(err, errors.CodeDatabaseUnavailable, "open pool")
+    }
+    return nil
+}
+
+// Callers branch on the code and render one envelope —
+// the wrapped cause stays server-side, never on the wire.
+if err := openPool(dsn); err != nil {
+    errors.WriteHTTP(w, err) // 503 DATABASE_UNAVAILABLE
 }`}
         />
       </Section>

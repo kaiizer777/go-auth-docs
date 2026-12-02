@@ -19,6 +19,19 @@ export default function ErrorReference() {
           cause tracing that never reaches the client.
         </p>
       </Section>
+      <Section title="Raising typed errors">
+        <Code
+          code={`// New for fresh failures, Wrap to attach a cause without leaking it.
+if cfg.BaseURL == "" {
+    return errors.New(errors.CodeInvalidConfig, "BaseURL is required")
+}
+if err := store.CreateUser(ctx, u); err != nil {
+    return errors.Wrap(err, errors.CodeDatabaseAdapterFailed, "create user")
+}
+// WrapOverride when the mapped status must change (e.g. storage 500 → 503).
+// Clients see only {"code","message"}; causes stay server-side via Unwrap.`}
+        />
+      </Section>
       <Section title="Config & infra">
         <EndpointTable
           rows={[

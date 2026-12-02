@@ -1,0 +1,25 @@
+/* Installation-scoped premium surface (black-and-white).
+   Scoped under .surface so no other route is affected. Unlayered on
+   purpose: beats Tailwind layered utilities without touching shared code. */
+
+.surface {
+  color-scheme: dark;
+}
+
+/* Section body copy: zinc-400 -> zinc-200 for premium contrast.
+   Direct children only, so Callout and snippet internals keep own tokens. */
+.surface section > div > p {
+  color: #e4e4e7;
+}
+
+/* Installation-owned links: premium white, no emerald. */
+.surface a {
+  color: #fafafa;
+  text-decoration-color: rgb(255 255 255 / 0.3);
+  text-underline-offset: 4px;
+}
+
+.surface a:hover {
+  color: #fff;
+  text-decoration-color: rgb(255 255 255 / 0.6);
+}

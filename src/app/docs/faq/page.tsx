@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader, Section } from "@/components";
 
 export default function Faq() {
@@ -42,6 +43,32 @@ export default function Faq() {
           Never in committed config. Keep DSNs and keys in environment or
           secret management; config.RedactURL and RedactMySQLDSN keep them out
           of logs.
+        </p>
+      </Section>
+      <Section title="Why did my /api/auth verify call 404?">
+        <p>
+          Three routes are renamed under the alias prefix:{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth/verify → /api/auth/verify-email</code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth/password/reset-request → /api/auth/request-password-reset</code>
+          , and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth/password/reset → /api/auth/reset-password</code>
+          . Everything else maps 1:1 — see{" "}
+          <Link href="/docs/endpoints" className="text-emerald-300 hover:underline">
+            endpoint reference
+          </Link>
+          .
+        </p>
+      </Section>
+      <Section title="Why does standalone MongoDB return 501?">
+        <p>
+          Multi-document transactions need a replica set. Either run MongoDB
+          with one, or opt into non-transactional dev mode with
+          AllowNonTransactionalMongo — never in production. See{" "}
+          <Link href="/docs/database" className="text-emerald-300 hover:underline">
+            database adapters
+          </Link>
+          .
         </p>
       </Section>
       <Section title="Which database should I pick?">

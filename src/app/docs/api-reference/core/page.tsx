@@ -1,0 +1,428 @@
+import {
+  Callout,
+  Code,
+  EndpointTable,
+  JsonDrawer,
+  KeyTable,
+  PageHeader,
+  Section,
+} from "@/components";
+
+export default function CoreApiReferencePage() {
+  return (
+    <div>
+      <PageHeader
+        kicker="API Reference"
+        title="Core & config"
+        lede="Root facade, runtime configuration, HTTP handler wiring, middleware, context helpers, and typed error serialization across goauth, config, handler, and errors."
+      />
+
+      <Section title="goauth — Root facade">
+        <p>
+          Import{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth
+          </code>
+          . The root package validates configuration, resolves{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            GOAUTH_TOKEN_KEK
+          </code>{" "}
+          when unset in config, wires all services and rate limiters, and
+          exposes an{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            *Auth
+          </code>{" "}
+          handle.
+        </p>
+
+        <Code
+          filename="goauth.go"
+          code={`type Auth struct {
+    Handler        http.Handler
+    Auth           auth.Service
+    Session        session.Service
+    OAuth          oauth.Service
+    TOTP           totp.Service
+    SessionHandler *handler.SessionHandler
+}
+
+func NewWithStore(store db.Store, cfg config.Config) (*Auth, error)`}
+        />
+
+        <KeyTable
+          rows={[
+            [
+              "NewWithStore(store, cfg)",
+              "Wires auth, session, oauth, totp, rate limiters, email dispatcher, and Handler on a db.Store (rejects nil store with CodeDatabaseError).",
+            ],
+            [
+              "Close() error",
+              "Idempotent shutdown: stops limiter cleanup goroutines, drains emailDispatcher, and closes the store.",
+            ],
+            [
+              "Store() db.Store",
+              "Returns the underlying storage abstraction (nil-safe on receiver).",
+            ],
+            [
+              "RequireAuth(next http.Handler) http.Handler",
+              "Middleware validating cookie or Bearer session credentials and injecting session context.",
+            ],
+            [
+              "CSRF(next http.Handler) http.Handler",
+              "Double Submit Cookie CSRF middleware bound to cfg (Bearer requests exempt).",
+            ],
+            [
+              "SessionService() session.Service",
+              "Returns the configured session.Service.",
+            ],
+            [
+              "OAuthService() oauth.Service",
+              "Returns the configured oauth.Service.",
+            ],
+            [
+              "Totp() totp.Service / TotpService() totp.Service",
+              "Returns the configured totp.Service (nil-safe on receiver).",
+            ],
+            [
+              "PurgeExpiredSessions(ctx) (int64, error)",
+              "Deletes sessions past absolute or idle expiry across all users.",
+            ],
+            [
+              "EmailDispatcher() email.Dispatcher",
+              "Returns the async email dispatcher if configured, or nil.",
+            ],
+          ]}
+        />
+      </Section>
+
+      <Section title="config — Configuration & redaction">
+        <p>
+          Import{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth/config
+          </code>
+          . Start from{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            DefaultConfig()
+          </code>{" "}
+          and call{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            Validate()
+          </code>{" "}
+          before passing config to any constructor.
+        </p>
+
+        <KeyTable
+          rows={[
+            [
+              "Config",
+              "Top-level runtime configuration: DatabaseType, DatabaseURL, BaseURL, Argon2, OAuth, TOTP, SecurityHeaders, session, cookie, CORS, rate-limit, and email settings.",
+            ],
+            [
+              "Argon2Config",
+              "Memory (min 19456 KiB, default 65536), Time (min 2, default 3), Parallelism (min 1, default 4), SaltLength (min 16), KeyLength (min 32).",
+            ],
+            [
+              "ProviderConfig",
+              "Per-provider OAuth credentials (ClientID, ClientSecret, RedirectURL, Scopes, Enabled), Apple keys (TeamID, KeyID, PrivateKey), Entra Tenant/TrustedTenants/JWKSCacheTTL, and Facebook GraphVersion/AssertEmailVerified.",
+            ],
+            [
+              "OAuthConfig",
+              "Providers map, typed provider sections (Microsoft, Facebook, Discord, X), StateCookieName, StateCookiePath, StateTTL, StateSecret (min 32 bytes), TokenKEK, CallbackBaseURL, StateCookieSameSite.",
+            ],
+            [
+              "TOTPConfig",
+              "EncryptionKey (64-hex AES-256), Keyring (kid:base64key[,...]), Issuer (default \"go-auth\"), ChallengeTokenTTL (1m–30m, default 10m), AttemptWindow (min 1m), MaxAttemptsPerWindow (min 1).",
+            ],
+            [
+              "SecurityHeadersConfig",
+              "FrameOptions (\"DENY\"/\"SAMEORIGIN\"), ReferrerPolicy, ContentSecurityPolicy, HSTSMaxAge, EnableHSTS, HSTSIncludeSubdomains, HSTSPreload.",
+            ],
+            [
+              "DefaultConfig() Config",
+              "Returns a validated Config with production-safe defaults.",
+            ],
+            [
+              "(c *Config) Validate() error",
+              "Validates all sub-configs, merges typed OAuth provider structs into OAuth.Providers, and returns *errors.Error on invalid settings.",
+            ],
+            [
+              "RedactURL(rawURL string) string",
+              "Masks credentials in PostgreSQL URLs, MongoDB URIs, and MySQL DSNs for safe logging.",
+            ],
+            [
+              "RedactMySQLDSN(rawDSN string) (string, bool)",
+              "Parses a MySQL DSN and masks Passwd and secret query parameters; returns (redacted, true) on match.",
+            ],
+          ]}
+        />
+
+        <Callout variant="security" title="slog.LogValuer & Stringer redaction">
+          <p>
+            <code className="font-mono text-[12px]">ProviderConfig</code>,{" "}
+            <code className="font-mono text-[12px]">OAuthConfig</code>, and{" "}
+            <code className="font-mono text-[12px]">TOTPConfig</code> implement{" "}
+            <code className="font-mono text-[12px]">slog.LogValuer</code> (
+            <code className="font-mono text-[12px]">LogValue()</code>),{" "}
+            <code className="font-mono text-[12px]">fmt.Stringer</code>, and{" "}
+            <code className="font-mono text-[12px]">fmt.GoStringer</code>.
+            Secrets (<code className="font-mono text-[12px]">ClientSecret</code>,{" "}
+            <code className="font-mono text-[12px]">PrivateKey</code>,{" "}
+            <code className="font-mono text-[12px]">StateSecret</code>,{" "}
+            <code className="font-mono text-[12px]">TokenKEK</code>,{" "}
+            <code className="font-mono text-[12px]">EncryptionKey</code>,{" "}
+            <code className="font-mono text-[12px]">Keyring</code>) render as{" "}
+            <code className="font-mono text-[12px]">[REDACTED]</code> when
+            non-empty.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section title="handler — Router, options & middleware">
+        <p>
+          Import{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth/handler
+          </code>
+          . Use{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            handler.New
+          </code>{" "}
+          when composing the HTTP router directly with custom{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Option</code>{" "}
+          functions.
+        </p>
+
+        <Code
+          filename="handler.go"
+          code={`func New(cfg config.Config, authSvc auth.Service, opts ...Option) http.Handler
+
+// Middleware
+func RequireAuth(sessionSvc session.Service, cfg *config.Config) func(http.Handler) http.Handler
+func CORS(cfg config.Config) func(http.Handler) http.Handler
+func SecurityHeaders(cfg *config.Config) func(http.Handler) http.Handler
+func Recovery(logger *slog.Logger) func(http.Handler) http.Handler
+func Recover() func(http.Handler) http.Handler`}
+        />
+
+        <KeyTable
+          rows={[
+            ["WithStore(store)", "Attaches a db.Store to Handler."],
+            [
+              "WithSessionService(svc)",
+              "Attaches a custom session.Service.",
+            ],
+            [
+              "WithSessionHandler(sh)",
+              "Attaches a pre-configured *SessionHandler.",
+            ],
+            [
+              "WithOAuthService(svc, providers)",
+              "Attaches oauth.Service and widens the handler slug gate with a static provider map.",
+            ],
+            [
+              "WithOAuthRegistry(svc, registry)",
+              "Attaches oauth.Service and a dynamic oauth.Registry.",
+            ],
+            [
+              "WithRateLimiters(login, reset, signup)",
+              "Attaches account-tier *ratelimit.Limiter instances.",
+            ],
+            [
+              "WithIPRateLimiters(loginIP, resetIP, signupIP)",
+              "Attaches IP-tier *ratelimit.Limiter instances.",
+            ],
+            [
+              "WithOAuthIPLimiters(oauthIP)",
+              "Attaches an IP-tier *ratelimit.Limiter for OAuth initiate/callback routes.",
+            ],
+            [
+              "WithTotpService(svc)",
+              "Attaches a totp.Service to Handler.",
+            ],
+            [
+              "WithTotpLimiter(limiter)",
+              "Attaches a *ratelimit.Limiter for TOTP verification routes.",
+            ],
+          ]}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Context helpers
+        </h3>
+        <KeyTable
+          rows={[
+            [
+              "UserIDFromContext(ctx) (uuid.UUID, bool)",
+              "Extracts authenticated user UUID; returns false if missing or uuid.Nil.",
+            ],
+            [
+              "SessionFromContext(ctx) *session.Session",
+              "Returns the authenticated *session.Session, or nil.",
+            ],
+            [
+              "SessionIDFromContext(ctx) (uuid.UUID, bool)",
+              "Extracts authenticated session UUID; returns false if missing or uuid.Nil.",
+            ],
+            [
+              "RawSessionIDFromContext(ctx) (string, bool)",
+              "Extracts the raw session token stored under an unexported redactedToken wrapper.",
+            ],
+            [
+              "RawIDFromContext(ctx) (string, bool)",
+              "Alias for RawSessionIDFromContext.",
+            ],
+          ]}
+        />
+
+        <Callout variant="note" title="Middleware & context guarantees">
+          <p>
+            <code className="font-mono text-[12px]">RequireAuth</code> enforces
+            transport binding (cookie sessions only via cookie; bearer sessions
+            only via{" "}
+            <code className="font-mono text-[12px]">Authorization: Bearer</code>)
+            and stores the raw token in context as{" "}
+            <code className="font-mono text-[12px]">redactedToken</code> so
+            dumping context values does not leak raw tokens.{" "}
+            <code className="font-mono text-[12px]">SecurityHeaders</code> locks
+            baseline headers at write time;{" "}
+            <code className="font-mono text-[12px]">Recovery</code> catches
+            panics and writes{" "}
+            <code className="font-mono text-[12px]">INTERNAL_ERROR</code> unless
+            the response is already committed.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section title="errors — Typed errors & HTTP mapping">
+        <p>
+          Import{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth/errors
+          </code>
+          . Domain errors wrap an optional internal cause while serializing only{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            {"{\"code\", \"message\"}"}
+          </code>{" "}
+          to HTTP clients.
+        </p>
+
+        <Code
+          filename="errors.go"
+          code={`type Code string
+
+type Response struct {
+    Code    Code   \`json:"code"\`
+    Message string \`json:"message"\`
+}
+
+type Error struct { /* unexported fields: code, message, cause */ }
+func (e *Error) Code() Code
+func (e *Error) Message() string
+func (e *Error) Error() string
+func (e *Error) Unwrap() error
+func (e *Error) Is(target error) bool
+func (e *Error) HTTPStatus() int
+func (c Code) HTTPStatus() int
+
+func New(code Code, message string, cause error) *Error
+func Wrap(cause error, defaultCode Code, message string) error
+func WrapOverride(cause error, code Code, message string) error
+func WriteJSON(w http.ResponseWriter, err error)
+func WriteHTTP(w http.ResponseWriter, err error)`}
+        />
+
+        <EndpointTable
+          rows={[
+            [
+              "400",
+              "Bad Request",
+              "PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, PASSWORD_TOO_COMMON, INVALID_EMAIL, VALIDATION_ERROR, INVALID_TOKEN, TOKEN_EXPIRED, OAUTH_CALLBACK_FAILED, OAUTH_CODE_INVALID, OAUTH_EMAIL_UNVERIFIED, OAUTH_EMAIL_REQUIRED, OAUTH_TENANT_INVALID, TOTP_NOT_ENROLLED, TOTP_CODE_INVALID, TOTP_CODE_REPLAYED, TOTP_BACKUP_CODE_INVALID, DATABASE_UNSUPPORTED",
+            ],
+            [
+              "401",
+              "Unauthorized",
+              "INVALID_CREDENTIALS, UNAUTHENTICATED, SESSION_NOT_FOUND, SESSION_EXPIRED, SESSION_INVALID, MFA_REQUIRED, MFA_INVALID_CODE, TWO_FACTOR_TOKEN_INVALID, TWO_FACTOR_TOKEN_EXPIRED, OAUTH_ID_TOKEN_INVALID, OAUTH_REAUTH_REQUIRED",
+            ],
+            [
+              "403",
+              "Forbidden",
+              "EMAIL_NOT_VERIFIED, CSRF_TOKEN_MISSING, CSRF_TOKEN_INVALID, OAUTH_STATE_INVALID",
+            ],
+            [
+              "404",
+              "Not Found",
+              "NOT_FOUND, USER_NOT_FOUND, TOKEN_NOT_FOUND, OAUTH_ACCOUNT_NOT_LINKED, OAUTH_PROVIDER_NOT_FOUND",
+            ],
+            [
+              "405",
+              "Method Not Allowed",
+              "METHOD_NOT_ALLOWED",
+            ],
+            [
+              "409",
+              "Conflict",
+              "USER_ALREADY_EXISTS, EMAIL_ALREADY_EXISTS, OAUTH_ACCOUNT_ALREADY_LINKED, OAUTH_ACCOUNT_LINK_CONFLICT, TOTP_ALREADY_ENABLED",
+            ],
+            [
+              "429",
+              "Too Many Requests",
+              "RATE_LIMIT_EXCEEDED, TWO_FACTOR_MAX_ATTEMPTS_EXCEEDED, TOTP_RATE_LIMIT_EXCEEDED, OAUTH_RATE_LIMIT_EXCEEDED",
+            ],
+            [
+              "500",
+              "Internal Server Error",
+              "DATABASE_ADAPTER_FAILED, OAUTH_TOKEN_DECRYPTION_FAILED, and default fallback (all 500s sanitized on the wire)",
+            ],
+            [
+              "501",
+              "Not Implemented",
+              "TRANSACTION_UNSUPPORTED, OAUTH_REFRESH_UNSUPPORTED",
+            ],
+            [
+              "502",
+              "Bad Gateway",
+              "OAUTH_PROVIDER_ERROR, OAUTH_TOKEN_EXCHANGE_FAILED",
+            ],
+            [
+              "503",
+              "Service Unavailable",
+              "DATABASE_UNAVAILABLE",
+            ],
+          ]}
+        />
+
+        <Callout variant="warning" title="Wire sanitization rules in WriteJSON">
+          <p>
+            <code className="font-mono text-[12px]">WriteJSON</code> (and its
+            alias <code className="font-mono text-[12px]">WriteHTTP</code>)
+            normalizes{" "}
+            <code className="font-mono text-[12px]">SESSION_NOT_FOUND</code> and{" "}
+            <code className="font-mono text-[12px]">SESSION_EXPIRED</code> to{" "}
+            <code className="font-mono text-[12px]">SESSION_INVALID</code> (401)
+            on the wire. Any error mapping to HTTP{" "}
+            <code className="font-mono text-[12px]">500</code> — including{" "}
+            <code className="font-mono text-[12px]">DATABASE_ADAPTER_FAILED</code>
+            ,{" "}
+            <code className="font-mono text-[12px]">
+              OAUTH_TOKEN_DECRYPTION_FAILED
+            </code>
+            , or non-<code className="font-mono text-[12px]">*Error</code>{" "}
+            values — is rewritten to{" "}
+            <code className="font-mono text-[12px]">
+              {"{\"code\":\"INTERNAL_ERROR\",\"message\":\"internal server error\"}"}
+            </code>
+            .
+          </p>
+        </Callout>
+
+        <JsonDrawer
+          title="Sanitized 500 wire payload"
+          status={500}
+          statusLabel="INTERNAL_ERROR"
+          data={{ code: "INTERNAL_ERROR", message: "internal server error" }}
+        />
+      </Section>
+    </div>
+  );
+}

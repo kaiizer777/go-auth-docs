@@ -1,113 +1,1050 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useMemo, useState } from "react";
-import { NAV_SECTIONS } from "@/nav";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { KeyboardEvent, ReactNode } from "react";
+import { useDocsUI } from "@/docs-ui-context";
+import { NAV_SECTIONS, type NavIconId } from "@/nav";
+import { PREPARED_SEARCH_INDEX, QUICK_SUGGESTIONS } from "@/search-index";
+import { getTocHeadingsForPath } from "@/toc-index";
+import {
+  computeScrollProgress,
+  isScrolledToBottom,
+  normalizeTocHeadings,
+  resolveBreadcrumbs,
+  resolvePager,
+  searchDocs,
+  selectActiveTocHeading,
+  stepActiveIndex,
+  type SearchLink,
+  type SearchResult,
+  type TextRange,
+  type TocHeading,
+} from "@/lib/docs-ui";
 
-const FLAT_LINKS = NAV_SECTIONS.flatMap((s) =>
-  s.links.map((l) => ({ ...l, section: s.title })),
-);
+function HighlightedText({
+  text,
+  ranges,
+  highlightClassName,
+}: {
+  text: string;
+  ranges: readonly TextRange[];
+  highlightClassName: string;
+}) {
+  if (ranges.length === 0) return <>{text}</>;
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  for (let i = 0; i < ranges.length; i++) {
+    const { start, end } = ranges[i];
+    if (start > cursor) {
+      parts.push(<Fragment key={`t-${i}`}>{text.slice(cursor, start)}</Fragment>);
+    }
+    parts.push(
+      <mark key={`m-${i}`} className={`bg-transparent ${highlightClassName}`}>
+        {text.slice(start, end)}
+      </mark>,
+    );
+    cursor = end;
+  }
+  if (cursor < text.length) {
+    parts.push(<Fragment key="t-end">{text.slice(cursor)}</Fragment>);
+  }
+  return <>{parts}</>;
+}
 
 export function SiteSearch() {
+  const router = useRouter();
+  const pathname = usePathname();
   const [query, setQuery] = useState("");
-  const q = query.trim().toLowerCase();
-  const results = useMemo(() => {
-    if (!q) return [];
-    return FLAT_LINKS.filter(
-      (l) =>
-        l.label.toLowerCase().includes(q) ||
-        l.section.toLowerCase().includes(q),
-    ).slice(0, 8);
-  }, [q]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const optionRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+
+  const listboxId = useId();
+  const optionId = (index: number) => `${listboxId}-opt-${index}`;
+
+  const trimmed = query.trim();
+  const hasQuery = trimmed.length > 0;
+
+  const searchResults = useMemo<SearchResult<SearchLink>[]>(
+    () => (hasQuery ? searchDocs(PREPARED_SEARCH_INDEX, trimmed, 8) : []),
+    [hasQuery, trimmed],
+  );
+
+  const displayItems = useMemo<SearchResult<SearchLink>[]>(() => {
+    if (hasQuery) return searchResults;
+    return QUICK_SUGGESTIONS.map((item) => ({
+      item,
+      score: 0,
+      labelMatches: [],
+      blurbMatches: [],
+    }));
+  }, [hasQuery, searchResults]);
+
+  const navigableItems = useMemo<SearchResult<SearchLink>[]>(() => {
+    if (hasQuery && searchResults.length === 0) {
+      return QUICK_SUGGESTIONS.slice(0, 4).map((item) => ({
+        item,
+        score: 0,
+        labelMatches: [],
+        blurbMatches: [],
+      }));
+    }
+    return displayItems;
+  }, [hasQuery, searchResults.length, displayItems]);
+
+  // Close dropdown on route navigation.
+  useEffect(() => {
+    setIsOpen(false);
+    setActiveIndex(-1);
+  }, [pathname]);
+
+  // Global Cmd/Ctrl+K and `/` shortcuts.
+  useEffect(() => {
+    function onGlobalKeyDown(e: globalThis.KeyboardEvent) {
+      const isModK = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k";
+      if (isModK) {
+        e.preventDefault();
+        if (isOpen && document.activeElement === inputRef.current) {
+          setIsOpen(false);
+          inputRef.current?.blur();
+        } else {
+          inputRef.current?.focus();
+          setIsOpen(true);
+        }
+        return;
+      }
+
+      if (
+        e.key === "/" &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.shiftKey
+      ) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        e.preventDefault();
+        inputRef.current?.focus();
+        setIsOpen(true);
+      }
+    }
+
+    window.addEventListener("keydown", onGlobalKeyDown);
+    return () => window.removeEventListener("keydown", onGlobalKeyDown);
+  }, [isOpen]);
+
+  // Outside pointer dismissal.
+  useEffect(() => {
+    if (!isOpen) return;
+    function onPointerDown(e: PointerEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [isOpen]);
+
+  // Keep active keyboard option scrolled into view.
+  useEffect(() => {
+    if (!isOpen || activeIndex < 0) return;
+    optionRefs.current[activeIndex]?.scrollIntoView({ block: "nearest" });
+  }, [isOpen, activeIndex]);
+
+  const resolvedActiveIndex =
+    navigableItems.length === 0
+      ? -1
+      : activeIndex >= navigableItems.length
+        ? 0
+        : activeIndex;
+
+  function navigateTo(href: string) {
+    setIsOpen(false);
+    setActiveIndex(-1);
+    setQuery("");
+    inputRef.current?.blur();
+    router.push(href);
+  }
+
+  function onInputKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!isOpen) setIsOpen(true);
+      setActiveIndex((prev) =>
+        stepActiveIndex(prev, 1, navigableItems.length),
+      );
+      return;
+    }
+
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!isOpen) setIsOpen(true);
+      setActiveIndex((prev) =>
+        stepActiveIndex(prev, -1, navigableItems.length),
+      );
+      return;
+    }
+
+    if (e.key === "Enter") {
+      if (!isOpen) return;
+      const targetIndex =
+        resolvedActiveIndex >= 0
+          ? resolvedActiveIndex
+          : hasQuery && navigableItems.length > 0
+            ? 0
+            : -1;
+      if (targetIndex >= 0 && navigableItems[targetIndex]) {
+        e.preventDefault();
+        navigateTo(navigableItems[targetIndex].item.href);
+      }
+      return;
+    }
+
+    if (e.key === "Escape") {
+      if (isOpen) {
+        e.preventDefault();
+        setIsOpen(false);
+        setActiveIndex(-1);
+        inputRef.current?.blur();
+      }
+    }
+  }
+
+  const activeDescendant =
+    isOpen && resolvedActiveIndex >= 0
+      ? optionId(resolvedActiveIndex)
+      : undefined;
+
   return (
-    <div className="relative ml-auto w-28 sm:w-56">
-      <input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        type="search"
-        placeholder="Search sections…"
-        aria-label="Search sections"
-        className="w-full rounded-md border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-400/50 focus:outline-none"
-      />
-      {q && (
-        <ul className="absolute right-0 top-full z-20 mt-2 w-64 rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 shadow-xl shadow-black/50">
-          {results.length === 0 && (
-            <li className="px-3 py-2 text-sm text-zinc-500">
-              No matches for “{query.trim()}”.
-            </li>
-          )}
-          {results.map((r) => (
-            <li key={r.href}>
-              <Link
-                href={r.href}
-                onClick={() => setQuery("")}
-                className="block rounded-md px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-emerald-300"
+    <div
+      ref={containerRef}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setIsOpen(false);
+        }
+      }}
+      className="relative ml-auto min-w-0 w-full max-w-[17rem] sm:max-w-[26rem] md:max-w-[31rem] lg:ml-0 lg:max-w-xl"
+    >
+      <div className="group relative flex items-center">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-zinc-500 transition-colors group-focus-within:text-emerald-400"
+        >
+          <circle
+            cx="7"
+            cy="7"
+            r="4.75"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <path
+            d="m10.5 10.5 3 3"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </svg>
+        <input
+          ref={inputRef}
+          value={query}
+          onFocus={() => setIsOpen(true)}
+          onChange={(e) => {
+            const next = e.target.value;
+            setQuery(next);
+            setIsOpen(true);
+            setActiveIndex(next.trim() ? 0 : -1);
+          }}
+          onKeyDown={onInputKeyDown}
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          spellCheck={false}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={isOpen}
+          aria-controls={listboxId}
+          aria-activedescendant={activeDescendant}
+          aria-label="Search documentation"
+          placeholder="Search docs, endpoints, errors…"
+          className="w-full rounded-md border border-white/[0.09] bg-zinc-900/75 py-1.5 pl-8 pr-14 text-[13px] text-zinc-200 shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)] transition-colors placeholder:text-zinc-500 hover:border-white/[0.16] focus:border-emerald-400/50 focus:bg-zinc-900 focus:outline-none focus-visible:outline-none focus:ring-0"
+        />
+        {hasQuery ? (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setActiveIndex(-1);
+              setIsOpen(true);
+              inputRef.current?.focus();
+            }}
+            aria-label="Clear search"
+            className="absolute right-2 rounded px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-zinc-100 active:translate-y-px"
+          >
+            Clear
+          </button>
+        ) : (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2 hidden items-center gap-1 sm:flex"
+          >
+            <kbd className="rounded border border-white/[0.12] border-b-white/[0.06] bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] leading-none text-zinc-400 shadow-[0_1px_0_rgba(0,0,0,0.4)]">
+              ⌘K
+            </kbd>
+          </span>
+        )}
+      </div>
+
+      <div className="sr-only" aria-live="polite">
+        {isOpen && hasQuery
+          ? searchResults.length === 0
+            ? `No results for ${trimmed}`
+            : `${searchResults.length} ${searchResults.length === 1 ? "result" : "results"}`
+          : ""}
+      </div>
+
+      {isOpen && (
+        <div className="z-30 overflow-hidden rounded-lg border border-white/10 bg-[#0a0a0c] opacity-100 shadow-2xl shadow-black/80 max-sm:fixed max-sm:inset-x-4 max-sm:top-16 sm:absolute sm:left-0 sm:right-0 sm:top-full sm:mt-2 sm:w-full">
+          <ul
+            id={listboxId}
+            role="listbox"
+            aria-label="Search results"
+            className="max-h-[min(70vh,26rem)] overflow-y-auto overscroll-contain p-1.5"
+          >
+            {!hasQuery && (
+              <li
+                role="presentation"
+                className="px-2.5 pb-1 pt-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500"
               >
-                <span className="block text-[11px] uppercase tracking-wide text-zinc-600">
-                  {r.section}
-                </span>
-                {r.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+                Quick jump
+              </li>
+            )}
+
+            {hasQuery && searchResults.length === 0 && (
+              <>
+                <li
+                  role="presentation"
+                  className="px-3 py-3 text-sm text-zinc-400"
+                >
+                  No matches for{" "}
+                  <span className="font-medium text-zinc-200">
+                    “{trimmed}”
+                  </span>
+                  .
+                  <span className="mt-1 block text-xs text-zinc-500">
+                    Try another keyword or jump to a core guide:
+                  </span>
+                </li>
+                {navigableItems.map(({ item }, i) => {
+                  const selected = i === resolvedActiveIndex;
+                  return (
+                    <li key={item.href} role="presentation">
+                      <Link
+                        ref={(el) => {
+                          optionRefs.current[i] = el;
+                        }}
+                        id={optionId(i)}
+                        role="option"
+                        aria-selected={selected}
+                        href={item.href}
+                        onMouseEnter={() => setActiveIndex(i)}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigateTo(item.href);
+                        }}
+                        className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
+                          selected
+                            ? "bg-white/[0.07] text-zinc-100 ring-1 ring-inset ring-emerald-400/25"
+                            : "text-zinc-300 hover:bg-white/[0.04]"
+                        }`}
+                      >
+                        <span className="truncate font-medium">
+                          {item.label}
+                        </span>
+                        <span className="shrink-0 rounded border border-white/8 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                          {item.section}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </>
+            )}
+
+            {(!hasQuery || searchResults.length > 0) &&
+              navigableItems.map(({ item, labelMatches, blurbMatches }, i) => {
+                const selected = i === resolvedActiveIndex;
+                const badgeText = item.parentLabel
+                  ? `${item.parentLabel} · ${item.section}`
+                  : item.section;
+                return (
+                  <li key={item.href} role="presentation">
+                    <Link
+                      ref={(el) => {
+                        optionRefs.current[i] = el;
+                      }}
+                      id={optionId(i)}
+                      role="option"
+                      aria-selected={selected}
+                      href={item.href}
+                      onMouseEnter={() => setActiveIndex(i)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigateTo(item.href);
+                      }}
+                      className={`block rounded-md px-3 py-2 text-sm transition-colors ${
+                        selected
+                          ? "bg-white/[0.07] text-zinc-100 ring-1 ring-inset ring-emerald-400/25"
+                          : "text-zinc-300 hover:bg-white/[0.04]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate font-medium text-zinc-100">
+                          <HighlightedText
+                            text={item.label}
+                            ranges={labelMatches}
+                            highlightClassName="font-semibold text-emerald-300"
+                          />
+                        </span>
+                        <span
+                          className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
+                            selected
+                              ? "border-emerald-400/25 bg-emerald-400/[0.08] text-emerald-300"
+                              : "border-white/8 bg-white/[0.04] text-zinc-400"
+                          }`}
+                        >
+                          {badgeText}
+                        </span>
+                      </div>
+                      {item.blurb !== undefined && (
+                        <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-zinc-400">
+                          <HighlightedText
+                            text={item.blurb}
+                            ranges={blurbMatches}
+                            highlightClassName="font-medium text-zinc-200 underline decoration-emerald-400/50 underline-offset-2"
+                          />
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+          </ul>
+
+          <div className="flex items-center justify-between border-t border-white/8 bg-[#060607]/90 px-3 py-1.5 text-[11px] text-zinc-500">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1">
+                <kbd className="rounded border border-white/10 bg-white/[0.04] px-1 py-0.5 font-mono text-[10px] leading-none text-zinc-400">
+                  ↑↓
+                </kbd>
+                <span>navigate</span>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <kbd className="rounded border border-white/10 bg-white/[0.04] px-1 py-0.5 font-mono text-[10px] leading-none text-zinc-400">
+                  ↵
+                </kbd>
+                <span>open</span>
+              </span>
+              <span className="hidden items-center gap-1 sm:inline-flex">
+                <kbd className="rounded border border-white/10 bg-white/[0.04] px-1 py-0.5 font-mono text-[10px] leading-none text-zinc-400">
+                  esc
+                </kbd>
+                <span>close</span>
+              </span>
+            </div>
+            <span className="font-mono text-[10px] text-zinc-500">
+              {hasQuery
+                ? `${searchResults.length} ${searchResults.length === 1 ? "hit" : "hits"}`
+                : "Quick jump"}
+            </span>
+          </div>
+        </div>
       )}
+    </div>
+  );
+}
+
+function NavIcon({ id, className = "h-4 w-4 shrink-0" }: { id?: NavIconId; className?: string }) {
+  const props = {
+    "aria-hidden": true as const,
+    viewBox: "0 0 16 16",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.4,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    className,
+  };
+
+  switch (id) {
+    case "rocket":
+      return (
+        <svg {...props}>
+          <path d="M9.5 2.5c2.2 0 4 1.8 4 4-1.2 2.4-3.1 4.3-5.5 5.5l-2.5-2.5C6.7 7.1 8.6 5.2 9.5 2.5Z" />
+          <path d="M5.5 9.5 3 13l3.5-2.5" />
+          <circle cx="9.75" cy="6.25" r="0.75" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "lock":
+      return (
+        <svg {...props}>
+          <rect x="3" y="7" width="10" height="6.5" rx="1.5" />
+          <path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2" />
+        </svg>
+      );
+    case "globe":
+      return (
+        <svg {...props}>
+          <circle cx="8" cy="8" r="5.5" />
+          <path d="M2.75 8h10.5M8 2.5c1.6 1.5 2.25 3.4 2.25 5.5S9.6 12 8 13.5C6.4 12 5.75 10.1 5.75 8S6.4 4 8 2.5Z" />
+        </svg>
+      );
+    case "shield":
+      return (
+        <svg {...props}>
+          <path d="M8 2.25 13 4.2v3.6c0 3.05-2.1 5.3-5 6.05-2.9-.75-5-3-5-6.05V4.2L8 2.25Z" />
+        </svg>
+      );
+    case "database":
+      return (
+        <svg {...props}>
+          <ellipse cx="8" cy="4.25" rx="4.75" ry="1.75" />
+          <path d="M3.25 4.25v7.5c0 .97 2.13 1.75 4.75 1.75s4.75-.78 4.75-1.75v-7.5" />
+          <path d="M3.25 8c0 .97 2.13 1.75 4.75 1.75s4.75-.78 4.75-1.75" />
+        </svg>
+      );
+    case "book":
+      return (
+        <svg {...props}>
+          <path d="M3 3.25h4a1.5 1.5 0 0 1 1.5 1.5v8.5a1.25 1.25 0 0 0-1.25-1.25H3V3.25ZM13 3.25H9a1.5 1.5 0 0 0-1.5 1.5v8.5a1.25 1.25 0 0 1 1.25-1.25H13V3.25Z" />
+        </svg>
+      );
+    case "flask":
+      return (
+        <svg {...props}>
+          <path d="M6.25 2.5h3.5M6.75 2.5v3.25L3.6 11.8a1.2 1.2 0 0 0 1.06 1.7h6.68a1.2 1.2 0 0 0 1.06-1.7L9.25 5.75V2.5" />
+        </svg>
+      );
+    case "terminal":
+      return (
+        <svg {...props}>
+          <rect x="2.25" y="3" width="11.5" height="10" rx="1.5" />
+          <path d="m4.75 6.5 2 1.5-2 1.5M8 9.5h3" />
+        </svg>
+      );
+    case "play":
+      return (
+        <svg {...props}>
+          <path d="M5 3.5 12.25 8 5 12.5V3.5Z" />
+        </svg>
+      );
+    case "zap":
+      return (
+        <svg {...props}>
+          <path d="M8.75 2 3.75 8.75h4.25L7.25 14l5-6.75H8L8.75 2Z" />
+        </svg>
+      );
+    case "sliders":
+      return (
+        <svg {...props}>
+          <path d="M3 4.5h10M3 8h10M3 11.5h10" />
+          <circle cx="6" cy="4.5" r="1.25" fill="#09090b" />
+          <circle cx="10.5" cy="8" r="1.25" fill="#09090b" />
+          <circle cx="5.5" cy="11.5" r="1.25" fill="#09090b" />
+        </svg>
+      );
+    case "git-branch":
+      return (
+        <svg {...props}>
+          <circle cx="5" cy="4" r="1.5" />
+          <circle cx="11" cy="5.5" r="1.5" />
+          <circle cx="5" cy="12" r="1.5" />
+          <path d="M5 5.5v5M11 7c0 2-1.5 3-6 3" />
+        </svg>
+      );
+    case "clock":
+      return (
+        <svg {...props}>
+          <circle cx="8" cy="8" r="5.5" />
+          <path d="M8 5v3.25l2.25 1.25" />
+        </svg>
+      );
+    case "mail":
+      return (
+        <svg {...props}>
+          <rect x="2.25" y="3.5" width="11.5" height="9" rx="1.5" />
+          <path d="m3 4.5 5 4 5-4" />
+        </svg>
+      );
+    case "key":
+      return (
+        <svg {...props}>
+          <circle cx="5.5" cy="8.5" r="2.75" />
+          <path d="M7.75 6.75 13 2.5M11 4.25l1.5 1.5" />
+        </svg>
+      );
+    case "layers":
+      return (
+        <svg {...props}>
+          <path d="m8 2.5 5.25 2.75L8 8 2.75 5.25 8 2.5ZM2.75 8 8 10.75 13.25 8M2.75 10.75 8 13.5l5.25-2.75" />
+        </svg>
+      );
+    case "alert":
+      return (
+        <svg {...props}>
+          <circle cx="8" cy="8" r="5.5" />
+          <path d="M8 5.25v3.25M8 11h.01" />
+        </svg>
+      );
+    case "code":
+      return (
+        <svg {...props}>
+          <path d="m5.5 5-3 3 3 3M10.5 5l3 3-3 3M9 3.5 7 12.5" />
+        </svg>
+      );
+    case "help":
+      return (
+        <svg {...props}>
+          <circle cx="8" cy="8" r="5.5" />
+          <path d="M6.25 6.25a1.75 1.75 0 0 1 3.35.7c0 1.05-1.6 1.3-1.6 2.3M8 11.5h.01" />
+        </svg>
+      );
+    case "check":
+      return (
+        <svg {...props}>
+          <circle cx="8" cy="8" r="5.5" />
+          <path d="m5.75 8.25 1.5 1.5 3.25-3.5" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...props}>
+          <circle cx="8" cy="8" r="2" />
+        </svg>
+      );
+  }
+}
+
+function splitHref(href: string): { path: string; hash: string } {
+  const idx = href.indexOf("#");
+  if (idx === -1) return { path: href, hash: "" };
+  return { path: href.slice(0, idx), hash: href.slice(idx) };
+}
+
+function resolveActiveItemKey(
+  pathname: string | null,
+  currentHash: string,
+  clickedKey: string | null,
+): string | null {
+  if (!pathname) return null;
+
+  const candidates: { key: string; hasHash: boolean }[] = [];
+  for (const section of NAV_SECTIONS) {
+    for (const link of section.links) {
+      const { path, hash } = splitHref(link.href);
+      if (path !== pathname) continue;
+      if (hash && currentHash === hash) {
+        candidates.push({ key: `${section.title}::${link.label}`, hasHash: true });
+      } else if (!hash) {
+        candidates.push({ key: `${section.title}::${link.label}`, hasHash: false });
+      }
+    }
+  }
+
+  if (candidates.length === 0) return null;
+  const hashCandidates = candidates.filter((c) => c.hasHash);
+  const pool = hashCandidates.length > 0 ? hashCandidates : candidates;
+
+  if (clickedKey && pool.some((c) => c.key === clickedKey)) {
+    return clickedKey;
+  }
+  return pool[0].key;
+}
+
+function findActiveSectionTitle(pathname: string | null, currentHash: string): string | null {
+  if (!pathname) return null;
+  for (const section of NAV_SECTIONS) {
+    for (const link of section.links) {
+      const { path, hash } = splitHref(link.href);
+      if (path !== pathname) continue;
+      if (!hash || currentHash === hash) return section.title;
+    }
+  }
+  return null;
+}
+
+function BrandLogo({ onClick }: { onClick?: () => void }) {
+  return (
+    <Link
+      href="/"
+      onClick={onClick}
+      className="group flex shrink-0 items-center gap-2.5 rounded-md py-1 pr-1 transition-colors"
+    >
+      <span className="flex h-7 w-7 items-center justify-center rounded-md border border-emerald-400/25 border-t-emerald-300/40 bg-emerald-500/10 text-emerald-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors group-hover:border-emerald-400/40 group-hover:bg-emerald-500/15">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-3.5 w-3.5"
+        >
+          <path d="M8 2.25 13 4.2v3.6c0 3.05-2.1 5.3-5 6.05-2.9-.75-5-3-5-6.05V4.2L8 2.25Z" />
+          <path d="M6.25 8.1 7.5 9.35l2.5-2.6" />
+        </svg>
+      </span>
+      <span className="text-sm font-semibold tracking-tight text-zinc-100">
+        GO-Auth <span className="font-normal text-zinc-500">Docs</span>
+      </span>
+    </Link>
+  );
+}
+
+function SidebarNav({
+  onNavigate,
+  headerAction,
+}: {
+  onNavigate?: () => void;
+  headerAction?: ReactNode;
+}) {
+  const pathname = usePathname();
+  const { sidebarToggles, setSidebarToggle } = useDocsUI();
+  const [currentHash, setCurrentHash] = useState("");
+  const [clickedKey, setClickedKey] = useState<string | null>(null);
+  const [sessionRouteOverrides, setSessionRouteOverrides] = useState<Record<string, boolean>>({});
+
+  // Sync URL hash on mount, hashchange, popstate, and route transitions.
+  useEffect(() => {
+    setSessionRouteOverrides({});
+    const syncHash = () => setCurrentHash(window.location.hash || "");
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    window.addEventListener("popstate", syncHash);
+    return () => {
+      window.removeEventListener("hashchange", syncHash);
+      window.removeEventListener("popstate", syncHash);
+    };
+  }, [pathname]);
+
+  const routeActiveSection = useMemo(
+    () => findActiveSectionTitle(pathname, currentHash),
+    [pathname, currentHash],
+  );
+
+  const activeItemKey = useMemo(
+    () => resolveActiveItemKey(pathname, currentHash, clickedKey),
+    [pathname, currentHash, clickedKey],
+  );
+
+  function isSectionOpen(title: string, defaultOpen?: boolean): boolean {
+    if (title === routeActiveSection) {
+      const override = sessionRouteOverrides[title];
+      return override !== undefined ? override : true;
+    }
+    const persisted = sidebarToggles[title];
+    if (persisted !== undefined) {
+      return persisted;
+    }
+    return routeActiveSection === null ? Boolean(defaultOpen) : false;
+  }
+
+  function toggleSection(title: string, currentOpen: boolean) {
+    const nextOpen = !currentOpen;
+    if (title === routeActiveSection) {
+      setSessionRouteOverrides((prev) => ({ ...prev, [title]: nextOpen }));
+    }
+    setSidebarToggle(title, nextOpen);
+  }
+
+  return (
+    <div className="flex h-full flex-col bg-[#09090b] text-zinc-100">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] px-4">
+        <BrandLogo onClick={onNavigate} />
+        {headerAction}
+      </div>
+
+      {/* Scrollable Accordion Navigation */}
+      <nav aria-label="Documentation sections" className="flex-1 overflow-y-auto overscroll-contain">
+        <div className="divide-y divide-white/[0.08]">
+          {NAV_SECTIONS.map((section) => {
+            const isOpen = isSectionOpen(section.title, section.defaultOpen);
+            return (
+              <div
+                key={section.title}
+                data-sidebar-section={section.title}
+                data-route-active={section.title === routeActiveSection ? "true" : undefined}
+                className="py-1.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleSection(section.title, isOpen)}
+                  aria-expanded={isOpen}
+                  className="group flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-[13px] font-medium text-zinc-200 transition-colors hover:bg-white/[0.04] hover:text-white"
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <NavIcon
+                      id={section.icon}
+                      className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-200"
+                    />
+                    <span className="truncate">{section.title}</span>
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    className={`sidebar-chevron h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform duration-150 group-hover:text-zinc-300 ${
+                      isOpen ? "rotate-90" : ""
+                    }`}
+                  >
+                    <path d="m6 4 4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+
+                <div className="sidebar-accordion-panel" data-open={isOpen ? "true" : "false"}>
+                  <div className="sidebar-accordion-inner">
+                    <ul className="ml-5 mr-2.5 mt-0.5 space-y-0.5 border-l border-white/[0.08] pb-1.5 pl-2.5">
+                      {section.links.map((link) => {
+                        const itemKey = `${section.title}::${link.label}`;
+                        const active = activeItemKey === itemKey;
+                        const { hash } = splitHref(link.href);
+                        return (
+                          <li key={itemKey}>
+                            <Link
+                              href={link.href}
+                              aria-current={active ? "page" : undefined}
+                              onClick={() => {
+                                setClickedKey(itemKey);
+                                if (hash) {
+                                  setCurrentHash(hash);
+                                } else {
+                                  setCurrentHash("");
+                                }
+                                onNavigate?.();
+                              }}
+                              className={`flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors ${
+                                active
+                                  ? "bg-white/[0.08] font-medium text-white"
+                                  : "text-[#a1a1aa] hover:bg-white/[0.04] hover:text-zinc-100"
+                              }`}
+                            >
+                              <NavIcon
+                                id={link.icon}
+                                className={`h-3.5 w-3.5 shrink-0 ${
+                                  active ? "text-white" : "text-zinc-500"
+                                }`}
+                              />
+                              <span className="truncate">{link.label}</span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+export function Sidebar() {
+  return (
+    <aside className="sticky top-0 hidden h-[100dvh] w-[15.25rem] shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#09090b] lg:block">
+      <SidebarNav />
+    </aside>
+  );
+}
+
+const HEADER_QUICK_LINKS = [
+  { href: "/docs/getting-started", label: "Guides", prefix: "/docs/getting-started" },
+  { href: "/docs/endpoints/core", label: "Endpoints", prefix: "/docs/endpoints" },
+  { href: "/docs/api-reference/core", label: "API", prefix: "/docs/api-reference" },
+] as const;
+
+export function HeaderActions() {
+  const pathname = usePathname() ?? "";
+
+  return (
+    <div className="hidden items-center gap-1 md:flex">
+      <nav aria-label="Quick navigation" className="flex items-center gap-0.5">
+        {HEADER_QUICK_LINKS.map((item) => {
+          const active =
+            pathname === item.prefix || pathname.startsWith(`${item.prefix}/`);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={`rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors ${
+                active
+                  ? "bg-white/[0.08] text-zinc-100"
+                  : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
+              }`}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <span
+        aria-hidden="true"
+        className="mx-2 h-4 w-px bg-white/[0.08]"
+      />
+
+      <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] text-zinc-400">
+        v0.1.0
+      </span>
+
+      <a
+        href="https://github.com/kaiizer777/go-auth"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GO-Auth GitHub repository"
+        title="GitHub repository"
+        className="ml-0.5 inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100 active:translate-y-px"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="currentColor"
+          className="h-4 w-4"
+        >
+          <path d="M8 1.25a6.75 6.75 0 0 0-2.13 13.15c.34.06.46-.15.46-.33v-1.17c-1.88.41-2.28-.9-2.28-.9-.3-.78-.75-.99-.75-.99-.61-.42.05-.41.05-.41.68.05 1.04.7 1.04.7.6 1.03 1.58.73 1.97.56.06-.44.23-.73.43-.9-1.5-.17-3.08-.75-3.08-3.34 0-.74.26-1.34.7-1.82-.07-.17-.3-.86.07-1.79 0 0 .57-.18 1.86.7a6.45 6.45 0 0 1 3.39 0c1.29-.88 1.86-.7 1.86-.7.37.93.14 1.62.07 1.79.44.48.7 1.08.7 1.82 0 2.6-1.58 3.17-3.09 3.34.24.21.46.62.46 1.25v1.85c0 .18.12.4.47.33A6.75 6.75 0 0 0 8 1.25Z" />
+        </svg>
+      </a>
     </div>
   );
 }
 
 export function MobileNav() {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(e: globalThis.KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   return (
-    <details className="border-b border-zinc-800/80 bg-zinc-950/60 lg:hidden">
-      <summary className="cursor-pointer list-none px-5 py-3 text-sm font-medium text-zinc-300 marker:hidden hover:text-emerald-300">
-        Browse sections
-      </summary>
-      <nav aria-label="Mobile" className="max-h-80 overflow-y-auto px-5 pb-5">
-        {NAV_SECTIONS.map((section) => (
-          <div key={section.title} className="mb-4">
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-              {section.title}
-            </p>
-            <ul className="space-y-0.5">
-              {section.links.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    aria-current={pathname === link.href ? "page" : undefined}
-                    className={`block rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-zinc-900 hover:text-emerald-300 ${
-                      pathname === link.href
-                        ? "text-emerald-300"
-                        : "text-zinc-400"
-                    }`}
+    <div className="flex shrink-0 items-center lg:hidden">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-expanded={open}
+        aria-controls="mobile-docs-drawer"
+        aria-label="Open navigation menu"
+        className="inline-flex items-center gap-2 rounded-md border border-white/[0.09] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.15] hover:bg-white/[0.07] active:translate-y-px"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          className="h-3.5 w-3.5 text-zinc-400"
+        >
+          <path d="M2.5 4h11M2.5 8h11M2.5 12h11" strokeLinecap="round" />
+        </svg>
+        <span>Menu</span>
+      </button>
+
+      {open && (
+        <div
+          id="mobile-docs-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Documentation navigation"
+          className="fixed inset-0 z-40 flex h-[100dvh] lg:hidden"
+        >
+          <div
+            aria-hidden="true"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+          />
+          <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-white/[0.08] bg-[#09090b] shadow-2xl shadow-black">
+            <SidebarNav
+              onNavigate={() => setOpen(false)}
+              headerAction={
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.04] text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-zinc-100"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    className="h-3.5 w-3.5"
                   >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                    <path d="m4 4 8 8M12 4l-8 8" strokeLinecap="round" />
+                  </svg>
+                </button>
+              }
+            />
           </div>
-        ))}
-      </nav>
-    </details>
+        </div>
+      )}
+    </div>
   );
 }
 
 export function Breadcrumbs() {
   const pathname = usePathname();
-  const trail = useMemo(() => {
-    for (const section of NAV_SECTIONS) {
-      const link = section.links.find((l) => l.href === pathname);
-      if (link) return [section.title, link.label];
-    }
-    return null;
-  }, [pathname]);
+  const trail = useMemo(
+    () => resolveBreadcrumbs(NAV_SECTIONS, pathname),
+    [pathname],
+  );
   if (!trail) return null;
   return (
     <nav aria-label="Breadcrumb" className="mb-6 text-xs text-zinc-500">
       <Link href="/" className="hover:text-emerald-300">
-        Docs
+        Documentation
       </Link>
       <span aria-hidden="true" className="mx-1.5 text-zinc-700">
         /
@@ -125,10 +1062,9 @@ export function Breadcrumbs() {
 
 export function Pager() {
   const pathname = usePathname();
-  const idx = FLAT_LINKS.findIndex((l) => l.href === pathname);
-  if (idx === -1) return null;
-  const prev = idx > 0 ? FLAT_LINKS[idx - 1] : null;
-  const next = idx < FLAT_LINKS.length - 1 ? FLAT_LINKS[idx + 1] : null;
+  const pager = useMemo(() => resolvePager(NAV_SECTIONS, pathname), [pathname]);
+  if (!pager) return null;
+  const { prev, next } = pager;
   return (
     <nav
       aria-label="Page navigation"
@@ -167,3 +1103,415 @@ export function Pager() {
     </nav>
   );
 }
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+const SCROLL_LOCK_MS = 800;
+const SCROLL_KEYS = new Set([
+  "ArrowDown",
+  "ArrowUp",
+  "PageDown",
+  "PageUp",
+  "Home",
+  "End",
+  " ",
+]);
+
+function tocSignature(items: readonly TocHeading[]): string {
+  return items.map((h) => `${h.level}:${h.id}:${h.text}`).join("\n");
+}
+
+export function OnThisPage() {
+  const pathname = usePathname();
+  const initialHeadings = useMemo(
+    () => getTocHeadingsForPath(pathname),
+    [pathname],
+  );
+  return <OnThisPageInner key={pathname} initialHeadings={initialHeadings} />;
+}
+
+function readHashId(): string {
+  if (typeof window === "undefined" || !window.location.hash) return "";
+  try {
+    return decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return window.location.hash.slice(1);
+  }
+}
+
+function OnThisPageInner({
+  initialHeadings,
+}: {
+  initialHeadings: TocHeading[];
+}) {
+  const [headings, setHeadings] = useState<TocHeading[]>(initialHeadings);
+  const [activeId, setActiveId] = useState<string | null>(
+    () => initialHeadings[0]?.id ?? null,
+  );
+  const [progress, setProgress] = useState(0);
+  const [indicator, setIndicator] = useState({
+    top: 0,
+    height: 0,
+    visible: false,
+    animate: false,
+  });
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const linkRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
+  const clickLockRef = useRef<{ id: string; timer: number } | null>(null);
+
+  const clearClickLock = useCallback(() => {
+    if (!clickLockRef.current) return;
+    window.clearTimeout(clickLockRef.current.timer);
+    clickLockRef.current = null;
+  }, []);
+
+  const engageClickLock = useCallback(
+    (id: string) => {
+      clearClickLock();
+      const timer = window.setTimeout(() => {
+        clickLockRef.current = null;
+      }, SCROLL_LOCK_MS);
+      clickLockRef.current = { id, timer };
+      setActiveId(id);
+    },
+    [clearClickLock],
+  );
+
+  useIsomorphicLayoutEffect(() => {
+    const mainEl = document.querySelector("main");
+    if (!mainEl) {
+      setHeadings([]);
+      setActiveId(null);
+      setProgress(0);
+      return;
+    }
+
+    let observed: { id: string; el: HTMLElement }[] = [];
+    let validIds = new Set<string>();
+    let lastSignature = tocSignature(initialHeadings);
+    let observer: IntersectionObserver | null = null;
+    let rafId: number | null = null;
+
+    const updateActive = () => {
+      const docEl = document.documentElement;
+      setProgress(
+        computeScrollProgress(
+          window.scrollY,
+          docEl.scrollHeight,
+          window.innerHeight,
+        ),
+      );
+
+      if (clickLockRef.current) return;
+      if (observed.length === 0) {
+        setActiveId(null);
+        return;
+      }
+
+      const atBottom = isScrolledToBottom(
+        window.scrollY,
+        docEl.scrollHeight,
+        window.innerHeight,
+      );
+      const next = selectActiveTocHeading(
+        observed.map((t) => ({ id: t.id, top: t.el.getBoundingClientRect().top })),
+        0,
+        112,
+        atBottom,
+      );
+      setActiveId(next);
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        updateActive();
+      });
+    };
+
+    const scanHeadings = (isInitial: boolean) => {
+      const nodes = Array.from(
+        mainEl.querySelectorAll<HTMLElement>("section[id] > h2, h2[id], h3[id]"),
+      );
+      const targets: { id: string; el: HTMLElement; text: string; level: number }[] = [];
+      for (const el of nodes) {
+        const id = el.id || el.closest("section[id]")?.id || "";
+        const text = el.textContent ?? "";
+        const level = el.tagName === "H3" ? 3 : 2;
+        targets.push({ id, el, text, level });
+      }
+
+      const normalized = normalizeTocHeadings(targets);
+      const signature = tocSignature(normalized);
+      if (!isInitial && signature === lastSignature) return;
+      if (signature !== lastSignature) {
+        lastSignature = signature;
+        setHeadings(normalized);
+      }
+
+      observer?.disconnect();
+      observer = null;
+      observed = [];
+      validIds = new Set(normalized.map((h) => h.id));
+
+      if (normalized.length === 0) {
+        setActiveId(null);
+        setProgress(0);
+        return;
+      }
+
+      const seenIds = new Set<string>();
+      for (const t of targets) {
+        if (!validIds.has(t.id) || seenIds.has(t.id)) continue;
+        seenIds.add(t.id);
+        observed.push({ id: t.id, el: t.el });
+      }
+
+      if (typeof IntersectionObserver !== "undefined") {
+        observer = new IntersectionObserver(scheduleUpdate, {
+          rootMargin: "-96px 0px -60% 0px",
+          threshold: [0, 1],
+        });
+        for (const t of observed) {
+          observer.observe(t.el);
+        }
+      }
+
+      if (isInitial) {
+        const hashId = readHashId();
+        if (hashId && validIds.has(hashId)) {
+          engageClickLock(hashId);
+        }
+      }
+      updateActive();
+    };
+
+    scanHeadings(true);
+
+    const handleHashChange = () => {
+      const hashId = readHashId();
+      if (hashId && validIds.has(hashId)) {
+        engageClickLock(hashId);
+      }
+    };
+
+    const handleKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (SCROLL_KEYS.has(e.key)) clearClickLock();
+    };
+
+    let mutationRafId: number | null = null;
+    const mutationObserver =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => {
+            if (mutationRafId !== null) return;
+            mutationRafId = window.requestAnimationFrame(() => {
+              mutationRafId = null;
+              scanHeadings(false);
+            });
+          })
+        : null;
+    mutationObserver?.observe(mainEl, { childList: true, subtree: true });
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    window.addEventListener("hashchange", handleHashChange);
+    window.addEventListener("scrollend", clearClickLock, { passive: true });
+    window.addEventListener("wheel", clearClickLock, { passive: true });
+    window.addEventListener("touchmove", clearClickLock, { passive: true });
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (mutationRafId !== null) window.cancelAnimationFrame(mutationRafId);
+      clearClickLock();
+      observer?.disconnect();
+      mutationObserver?.disconnect();
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      window.removeEventListener("hashchange", handleHashChange);
+      window.removeEventListener("scrollend", clearClickLock);
+      window.removeEventListener("wheel", clearClickLock);
+      window.removeEventListener("touchmove", clearClickLock);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [clearClickLock, engageClickLock, initialHeadings]);
+
+  useIsomorphicLayoutEffect(() => {
+    const syncIndicator = () => {
+      if (!activeId) {
+        setIndicator((prev) =>
+          prev.visible ? { ...prev, visible: false, animate: false } : prev,
+        );
+        return;
+      }
+      const activeEl = linkRefs.current.get(activeId);
+      if (!activeEl) {
+        setIndicator((prev) =>
+          prev.visible ? { ...prev, visible: false, animate: false } : prev,
+        );
+        return;
+      }
+      setIndicator((prev) => {
+        const nextTop = activeEl.offsetTop;
+        const nextHeight = activeEl.offsetHeight;
+        if (prev.visible && prev.top === nextTop && prev.height === nextHeight) {
+          return prev;
+        }
+        return {
+          top: nextTop,
+          height: nextHeight,
+          visible: true,
+          animate: prev.visible,
+        };
+      });
+    };
+
+    syncIndicator();
+
+    const activeEl = activeId ? linkRefs.current.get(activeId) : undefined;
+    const container = scrollContainerRef.current;
+    if (container && activeEl) {
+      const elTop = activeEl.offsetTop;
+      const elBottom = elTop + activeEl.offsetHeight;
+      const viewTop = container.scrollTop;
+      const viewBottom = viewTop + container.clientHeight;
+      if (elTop < viewTop) {
+        container.scrollTop = elTop;
+      } else if (elBottom > viewBottom) {
+        container.scrollTop = elBottom - container.clientHeight;
+      }
+    }
+
+    if (typeof ResizeObserver === "undefined" || !listRef.current) return;
+    const ro = new ResizeObserver(syncIndicator);
+    ro.observe(listRef.current);
+    return () => ro.disconnect();
+  }, [activeId, headings]);
+
+  if (headings.length === 0) return null;
+
+  const showBackToTop = progress > 5;
+
+  function scrollToTop() {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  }
+
+  return (
+    <aside
+      aria-label="On this page"
+      className="docs-toc hidden w-64 shrink-0 xl:block 2xl:w-72"
+    >
+      <div className="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col py-10 pr-4">
+        <div className="mb-4 shrink-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+            On this page
+          </p>
+          <div
+            aria-hidden="true"
+            className="mt-2.5 h-[2px] w-full overflow-hidden rounded-full bg-white/[0.06]"
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500/80 via-emerald-400 to-teal-300/90 shadow-[0_0_8px_rgba(16,185,129,0.4)] transition-[width] duration-150 ease-out"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
+
+        <div
+          ref={scrollContainerRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1"
+        >
+          <div className="relative">
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute left-0 top-0 w-[2px] rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)] ${
+                indicator.animate
+                  ? "transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  : ""
+              }`}
+              style={{
+                transform: `translateY(${indicator.top}px)`,
+                height: `${indicator.height}px`,
+                opacity: indicator.visible ? 1 : 0,
+              }}
+            />
+            <ul
+              ref={listRef}
+              className="space-y-1 border-l border-white/[0.08]"
+            >
+              {headings.map((heading) => {
+                const isActive = activeId === heading.id;
+                const isSub = heading.level === 3;
+                return (
+                  <li key={heading.id}>
+                    <a
+                      ref={(el) => {
+                        if (el) {
+                          linkRefs.current.set(heading.id, el);
+                        } else {
+                          linkRefs.current.delete(heading.id);
+                        }
+                      }}
+                      href={`#${heading.id}`}
+                      aria-current={isActive ? "location" : undefined}
+                      onClick={() => engageClickLock(heading.id)}
+                      className={`docs-toc-link block rounded-r-md pr-2.5 leading-snug transition-[color,background-color,transform] duration-200 ease-out ${
+                        isSub ? "py-1.5 pl-6 text-[12px]" : "py-1.5 pl-3.5 text-[13px]"
+                      } ${
+                        isActive
+                          ? "docs-toc-link-active translate-x-0.5 bg-emerald-500/[0.06] font-medium text-emerald-300"
+                          : isSub
+                            ? "text-zinc-500 hover:bg-white/[0.025] hover:text-zinc-300"
+                            : "font-medium text-zinc-400 hover:bg-white/[0.03] hover:text-zinc-100"
+                      }`}
+                    >
+                      <span className="line-clamp-2">{heading.text}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+
+        <div
+          aria-hidden={!showBackToTop}
+          className={`mt-auto shrink-0 border-t border-white/[0.06] pt-3 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            showBackToTop
+              ? "pointer-events-auto translate-y-0 opacity-100"
+              : "pointer-events-none translate-y-2 opacity-0"
+          }`}
+        >
+          <button
+            type="button"
+            tabIndex={showBackToTop ? 0 : -1}
+            onClick={scrollToTop}
+            className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11.5px] font-medium text-zinc-400 transition-colors duration-150 hover:bg-white/[0.04] hover:text-zinc-100 active:translate-y-px"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover:-translate-y-0.5"
+            >
+              <path d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7" />
+            </svg>
+            <span>Back to top</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+export const TableOfContents = OnThisPage;
