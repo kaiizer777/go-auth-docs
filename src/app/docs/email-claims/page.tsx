@@ -222,7 +222,7 @@ if err := dispatcher.Shutdown(shutdownCtx); err != nil {
               lang: "go",
               filename: "backfill_sql.go",
               code: `// Scans users in 500-row keyset pages and populates claimed_emails.
-if err := db.BackfillClaimedEmails(ctx, gormDB); err != nil {
+if _, err := gormstore.BackfillClaimedEmails(ctx, gormDB); err != nil {
     return fmt.Errorf("backfill claimed emails: %w", err)
 }`,
             },

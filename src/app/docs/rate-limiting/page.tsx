@@ -139,6 +139,7 @@ defer func() {
               lang: "go",
               filename: "handler_limits.go",
               code: `h := handler.New(
+    cfg,
     svc,
     handler.WithRateLimiters(loginLim, resetLim, signupLim),
     handler.WithIPRateLimiters(loginIPLim, resetIPLim, signupIPLim),

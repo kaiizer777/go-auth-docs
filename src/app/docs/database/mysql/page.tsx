@@ -53,7 +53,11 @@ cfg.BaseURL = "https://app.example.com"
 cfg.DatabaseType = "postgres"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL")
 
-auth, err := goauth.New(cfg)`,
+gormDB, err := gormstore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             },
             {
               label: "MySQL",
@@ -64,7 +68,11 @@ cfg.DatabaseType = "mysql"
 // parseTime=true is mandatory; Validate() returns ErrDatabaseURLInvalid if missing.
 cfg.DatabaseURL = "authuser:secret@tcp(127.0.0.1:3306)/goauth?parseTime=true&charset=utf8mb4&loc=UTC"
 
-auth, err := goauth.New(cfg)
+gormDB, err := gormstore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)
 if err != nil {
     log.Fatal(err)
 }`,
@@ -78,13 +86,17 @@ cfg.DatabaseType = "mongodb"
 cfg.DatabaseURL = os.Getenv("MONGODB_URI")
 cfg.MongoDB.DatabaseName = "goauth"
 
-auth, err := goauth.New(cfg)`,
+store, err := mongostore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)`,
             },
           ]}
         />
         <Callout variant="security" title="Runtime multiStatements stays disabled">
           <p>
-            <code>db.PrepareMySQLMigrationDSN(databaseURL)</code> clones the DSN
+            <code>gormstore.PrepareMySQLMigrationDSN(databaseURL)</code> clones the DSN
             with <code>MultiStatements = true</code> strictly for the migration
             runner. The runtime GORM pool keeps{" "}
             <code>multiStatements=false</code> to eliminate stacked-query risk,
@@ -153,11 +165,11 @@ auth, err := goauth.New(cfg)`,
             ],
           ]}
         />
-        <Callout variant="warning" title="Run db.BackfillClaimedEmails explicitly">
+        <Callout variant="warning" title="Run gormstore.BackfillClaimedEmails explicitly">
           <p>
-            <code>db.Connect</code> never populates <code>claimed_emails</code>{" "}
+            <code>gormstore.Connect</code> never populates <code>claimed_emails</code>{" "}
             on boot. Execute{" "}
-            <code>db.BackfillClaimedEmails(ctx, database)</code> as an operator
+            <code>gormstore.BackfillClaimedEmails(ctx, database)</code> as an operator
             step; it pages 500 rows per transaction and aborts on duplicate
             normalized email conflicts.
           </p>
@@ -167,7 +179,7 @@ auth, err := goauth.New(cfg)`,
       <Section title="Error normalization">
         <p>
           <code className="font-mono text-[13px] text-zinc-200">
-            db.NormalizeMySQLError
+            gormstore.NormalizeMySQLError
           </code>{" "}
           maps{" "}
           <code className="font-mono text-[13px] text-zinc-200">

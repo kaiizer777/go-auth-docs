@@ -51,30 +51,45 @@ export default function Database() {
             {
               label: "PostgreSQL",
               lang: "go",
-              code: `cfg := config.DefaultConfig()
+              code: `// github.com/kaiizer777/go-auth/db/gorm (standalone submodule)
+cfg := config.DefaultConfig()
 cfg.DatabaseType = "postgres"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // postgres://...
 
-auth, err := goauth.New(cfg) // connects via pgx/v5/stdlib + runs 000001-000014`,
+gormDB, err := gormstore.Connect(cfg) // connects via pgx/v5/stdlib + runs 000001-000014
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             },
             {
               label: "MySQL",
               lang: "go",
-              code: `cfg := config.DefaultConfig()
+              code: `// github.com/kaiizer777/go-auth/db/gorm (standalone submodule)
+cfg := config.DefaultConfig()
 cfg.DatabaseType = "mysql"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // requires parseTime=true
 
-auth, err := goauth.New(cfg) // InnoDB adapter + runs mysql/000001-000014`,
+gormDB, err := gormstore.Connect(cfg) // InnoDB adapter + runs mysql/000001-000014
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             },
             {
               label: "MongoDB",
               lang: "go",
-              code: `cfg := config.DefaultConfig()
+              code: `// github.com/kaiizer777/go-auth/db/mongo (standalone submodule)
+cfg := config.DefaultConfig()
 cfg.DatabaseType = "mongodb"
 cfg.DatabaseURL = os.Getenv("MONGODB_URI")
 cfg.MongoDB.DatabaseName = "goauth"
 
-auth, err := goauth.New(cfg) // mongo-driver/v2 + EnsureIndexes across 9 collections`,
+store, err := mongostore.Connect(cfg) // mongo-driver/v2 + EnsureIndexes across 9 collections
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)`,
             },
           ]}
         />
@@ -177,7 +192,7 @@ if err != nil {
             ],
             [
               "Duplicate & FK mapping",
-              "PostgreSQL 23505/23503 and MySQL 1062/1452 (via db.NormalizeMySQLError) plus MongoDB 11000 (via NormalizeMongoError) map to ErrEmailClaimed, ErrEmailAlreadyExists, ErrTOTPCodeReplayed, ErrTOTPAlreadyEnabled, ErrOAuthAccountAlreadyLinked, and ErrUserNotFound.",
+              "PostgreSQL 23505/23503 and MySQL 1062/1452 (via gormstore.NormalizeMySQLError) plus MongoDB 11000 (via mongostore.NormalizeMongoError) map to ErrEmailClaimed, ErrEmailAlreadyExists, ErrTOTPCodeReplayed, ErrTOTPAlreadyEnabled, ErrOAuthAccountAlreadyLinked, and ErrUserNotFound.",
             ],
             [
               "500 sanitization",

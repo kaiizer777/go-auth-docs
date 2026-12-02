@@ -24,22 +24,26 @@ export default function PostgresDatabase() {
           <code className="font-mono text-[13px] text-zinc-200">db.Store</code>{" "}
           implementation. Calling{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            goauth.New(cfg)
+            gormstore.Connect(cfg)
+          </code>{" "}
+          from{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            github.com/kaiizer777/go-auth/db/gorm
           </code>{" "}
           with{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             DatabaseType = &quot;postgres&quot;
           </code>{" "}
-          invokes{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            db.Connect(cfg)
-          </code>{" "}
-          using the{" "}
+          uses the{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             pgx/v5/stdlib
           </code>{" "}
           SQL driver, configures the connection pool, and applies embedded SQL
-          migrations before returning a ready store.
+          migrations before you wrap it with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            goauth.NewWithStore(gormstore.New(gormDB), cfg)
+          </code>
+          .
         </p>
         <Code
           syncKey="db-engine"
@@ -58,7 +62,11 @@ cfg.MaxIdleConns = 10
 cfg.ConnMaxLifetime = time.Hour
 cfg.ConnMaxIdleTime = 30 * time.Minute
 
-auth, err := goauth.New(cfg)
+gormDB, err := gormstore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)
 if err != nil {
     log.Fatal(err)
 }`,
@@ -71,7 +79,11 @@ cfg.BaseURL = "https://app.example.com"
 cfg.DatabaseType = "mysql"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // user:pass@tcp(host:3306)/goauth?parseTime=true
 
-auth, err := goauth.New(cfg)`,
+gormDB, err := gormstore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             },
             {
               label: "MongoDB",
@@ -82,7 +94,11 @@ cfg.DatabaseType = "mongodb"
 cfg.DatabaseURL = os.Getenv("MONGODB_URI")
 cfg.MongoDB.DatabaseName = "goauth"
 
-auth, err := goauth.New(cfg)`,
+store, err := mongostore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)`,
             },
           ]}
         />
@@ -133,7 +149,7 @@ auth, err := goauth.New(cfg)`,
       <Section title="Migrations 000001–000014">
         <p>
           <code className="font-mono text-[13px] text-zinc-200">
-            db.Connect
+            gormstore.Connect
           </code>{" "}
           embeds{" "}
           <code className="font-mono text-[13px] text-zinc-200">
@@ -189,14 +205,14 @@ auth, err := goauth.New(cfg)`,
           <p>
             Migration <code>000014</code> creates <code>claimed_emails</code>{" "}
             without populating existing accounts on boot. Run{" "}
-            <code>db.BackfillClaimedEmails(ctx, database)</code> explicitly during
+            <code>gormstore.BackfillClaimedEmails(ctx, database)</code> explicitly during
             maintenance: it pages 500 rows per transaction and aborts with
             conflict details if two accounts hold the same normalized address.
           </p>
         </Callout>
         <Code
           lang="go"
-          code={`res, err := db.BackfillClaimedEmails(ctx, gormDB)
+          code={`res, err := gormstore.BackfillClaimedEmails(ctx, gormDB)
 if err != nil {
     // Aborts on multi-owner normalized email conflicts
     log.Fatalf("claimed_emails backfill failed: %v", err)
@@ -213,7 +229,7 @@ log.Printf("claimed_emails backfilled: %+v", res)`}
           </code>{" "}
           codes are normalized by the shared SQL error normalizer{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            db.NormalizeMySQLError
+            gormstore.NormalizeMySQLError
           </code>{" "}
           (shared across both MySQL and PostgreSQL):
         </p>

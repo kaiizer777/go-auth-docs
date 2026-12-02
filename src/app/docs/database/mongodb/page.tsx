@@ -65,7 +65,11 @@ cfg.BaseURL = "https://app.example.com"
 cfg.DatabaseType = "postgres"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL")
 
-auth, err := goauth.New(cfg)`,
+gormDB, err := gormstore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             },
             {
               label: "MySQL",
@@ -75,12 +79,17 @@ cfg.BaseURL = "https://app.example.com"
 cfg.DatabaseType = "mysql"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // parseTime=true required
 
-auth, err := goauth.New(cfg)`,
+gormDB, err := gormstore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             },
             {
               label: "MongoDB",
               lang: "go",
-              code: `cfg := config.DefaultConfig()
+              code: `// github.com/kaiizer777/go-auth/db/mongo (separate Go submodule)
+cfg := config.DefaultConfig()
 cfg.BaseURL = "https://app.example.com"
 cfg.DatabaseType = "mongodb"
 cfg.DatabaseURL = os.Getenv("MONGODB_URI") // mongodb+srv://... or replicaSet URI
@@ -92,7 +101,11 @@ cfg.MongoDB = config.MongoDBConfig{
     AllowNonTransactionalMongo: false, // fail closed on standalone nodes
 }
 
-auth, err := goauth.New(cfg)
+store, err := mongostore.Connect(cfg)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)
 if err != nil {
     log.Fatal(err)
 }`,
