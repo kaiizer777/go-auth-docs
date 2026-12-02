@@ -151,7 +151,7 @@ function hashKey(sig: string): string {
 }
 
 function deriveAutoSyncKey(pathname: string, tabs: readonly CodeTab[]): string {
-  const sig = `${pathname}|${tabs.map((t) => `${t.label}:${t.code.slice(0, 64)}`).join("|")}`;
+  const sig = `${pathname}|${tabs.map((t) => `${t.label}:${t.code}`).join("|")}`;
   return `auto-${hashKey(sig)}`;
 }
 
@@ -578,7 +578,7 @@ export function JsonDrawer({
   const { copyState, triggerCopy } = useCopyFeedback();
   const panelId = useId();
   const formatted = formatJsonPayload(data);
-  const drawerKey = `drawer-${hashKey(`${pathname}|${title}|${status ?? ""}|${formatted.slice(0, 64)}`)}`;
+  const drawerKey = `drawer-${hashKey(`${pathname}|${title}|${status ?? ""}|${formatted}`)}`;
   const open = jsonDrawers[drawerKey] ?? defaultOpen;
   const tokens = tokenizeSnippet(formatted, "json");
 

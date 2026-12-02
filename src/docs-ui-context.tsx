@@ -237,12 +237,19 @@ export function DocsUIProvider({ children }: { children: ReactNode }) {
     getServerSnapshot,
   );
   const bootReleasedRef = useRef(false);
+  const bootRafRef = useRef<number | null>(null);
 
-  // Release the hydration transition lock only after the client snapshot has committed.
+  // Release the hydration transition lock once after the client snapshot commits.
   useEffect(() => {
-    if (bootReleasedRef.current || snapshot === SERVER_SNAPSHOT) return;
-    let rafId = 0;
-    rafId = window.requestAnimationFrame(() => {
+    if (
+      bootReleasedRef.current ||
+      bootRafRef.current !== null ||
+      snapshot === SERVER_SNAPSHOT
+    ) {
+      return;
+    }
+    bootRafRef.current = window.requestAnimationFrame(() => {
+      bootRafRef.current = null;
       bootReleasedRef.current = true;
       delete document.documentElement.dataset.hydrating;
       document.getElementById("go-auth-sidebar-boot")?.remove();
@@ -250,8 +257,16 @@ export function DocsUIProvider({ children }: { children: ReactNode }) {
       document.getElementById("go-auth-code-boot")?.remove();
       document.getElementById("go-auth-drawer-boot")?.remove();
     });
-    return () => window.cancelAnimationFrame(rafId);
   }, [snapshot]);
+
+  useEffect(() => {
+    return () => {
+      if (bootRafRef.current !== null) {
+        window.cancelAnimationFrame(bootRafRef.current);
+        bootRafRef.current = null;
+      }
+    };
+  }, []);
 
   const value = useMemo<DocsUIContextValue>(
     () => ({
