@@ -73,7 +73,7 @@ export default function Faq() {
       </Section>
       <Section title="Which database should I pick?">
         <p>
-          PostgreSQL is the canonical reference. MySQL 8.0+ and MongoDB 6.0+
+          PostgreSQL 16+ is the canonical reference. MySQL 8.0+ and MongoDB 6.0+
           implement the same db.Store; the database page compares adapters.
         </p>
       </Section>

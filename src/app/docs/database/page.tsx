@@ -15,7 +15,7 @@ export default function Database() {
       <PageHeader
         kicker="Reference"
         title="Database adapters"
-        lede="One db.Store abstraction behind three engines: PostgreSQL as the canonical reference, MySQL 8.0+, and MongoDB 6.0+ — with identical domain semantics on every store."
+        lede="One db.Store abstraction behind three engines: PostgreSQL 16+ as the canonical reference, MySQL 8.0+, and MongoDB 6.0+ — with identical domain semantics on every store."
       />
 
       <Section title="Storage abstraction">
@@ -116,7 +116,7 @@ if err != nil {
         <KeyTable
           rows={[
             [
-              "PostgreSQL (reference)",
+              "PostgreSQL 16+ (reference)",
               "GORM over pgx/v5/stdlib; embedded golang-migrate SQL files 000001–000014 with FOR UPDATE locking and shared SQL error normalization.",
             ],
             [
@@ -136,7 +136,7 @@ if err != nil {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-sm font-semibold text-zinc-100 group-hover:text-emerald-300">
-                PostgreSQL
+                PostgreSQL 16+
               </span>
               <StatusBadge status="000001–14" label="SQL" />
             </div>

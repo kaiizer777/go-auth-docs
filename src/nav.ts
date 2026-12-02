@@ -69,6 +69,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Authentication",
     icon: "lock",
+    defaultOpen: true,
     links: [
       {
         href: "/docs/auth-flows",
@@ -93,6 +94,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "OAuth 2.0",
     icon: "globe",
+    defaultOpen: true,
     links: [
       {
         href: "/docs/oauth",
@@ -174,12 +176,12 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         href: "/docs/database",
         label: "Storage Overview (db.Store)",
-        blurb: "PostgreSQL, MySQL 8, MongoDB 6.",
+        blurb: "PostgreSQL 16, MySQL 8, MongoDB 6.",
         icon: "database",
       },
       {
         href: "/docs/database/postgres",
-        label: "PostgreSQL",
+        label: "PostgreSQL 16+",
         icon: "database",
       },
       {

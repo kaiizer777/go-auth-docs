@@ -240,7 +240,7 @@ log.Printf("mongo claimed_emails backfilled: %+v", res)`}
           </Link>
           ,{" "}
           <Link href="/docs/database/postgres" className="text-emerald-300 hover:underline">
-            PostgreSQL
+            PostgreSQL 16+
           </Link>
           , and{" "}
           <Link href="/docs/database/mysql" className="text-emerald-300 hover:underline">

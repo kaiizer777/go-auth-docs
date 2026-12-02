@@ -60,7 +60,7 @@ export default function Testing() {
       <Section title="Cross-engine matrix">
         <KeyTable
           rows={[
-            ["Engines", "PostgreSQL, MySQL 8, MongoDB 6 behind one fixture harness."],
+            ["Engines", "PostgreSQL 16, MySQL 8, MongoDB 6 behind one fixture harness."],
             ["Coverage", "User lifecycle, concurrent sessions, TOTP security, OAuth linking, transaction atomicity."],
             ["Negative paths", "SQL/BSON injection as literal data, midway-fault rollback, hard-delete verification."],
           ]}
