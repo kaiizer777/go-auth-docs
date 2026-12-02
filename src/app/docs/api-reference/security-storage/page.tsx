@@ -1,0 +1,345 @@
+import {
+  Callout,
+  Code,
+  KeyTable,
+  PageHeader,
+  Section,
+} from "@/components";
+
+export default function SecurityStorageApiReferencePage() {
+  return (
+    <div>
+      <PageHeader
+        kicker="API Reference"
+        title="Security & storage"
+        lede="Double Submit Cookie CSRF middleware, sliding-window rate limiting, AEAD keyrings and Argon2id password policy, and multi-database storage adapters across csrf, ratelimit, crypto, and db."
+      />
+
+      <Section title="csrf — Double Submit Cookie protection">
+        <p>
+          Import{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth/csrf
+          </code>
+          . Enforces stateless Double Submit Cookie validation using 64-hex
+          (32-byte) CSPRNG tokens.
+        </p>
+
+        <Code
+          filename="csrf/csrf.go"
+          code={`func Middleware(cfg *config.Config) func(http.Handler) http.Handler
+func PreAuthMiddleware(cfg *config.Config) func(http.Handler) http.Handler
+func GenerateToken() (string, error)
+func ValidToken(s string) bool
+func IssueCookie(w http.ResponseWriter, cfg *config.Config) (string, error)
+func SetCookie(w http.ResponseWriter, token string, cfg *config.Config)
+func ClearCookie(w http.ResponseWriter, cfg *config.Config)`}
+        />
+
+        <KeyTable
+          rows={[
+            [
+              "Middleware(cfg)",
+              "Post-auth CSRF middleware with Authorization: Bearer exemption (except ambiguous Bearer + session cookie with X-Auth-Type: bearer).",
+            ],
+            [
+              "PreAuthMiddleware(cfg)",
+              "Pre-auth CSRF middleware without Authorization: Bearer exemption; prevents unauthenticated routes from being bypassed with arbitrary Bearer headers.",
+            ],
+            [
+              "GenerateToken() (string, error)",
+              "Mints a 64-character hex CSRF token from crypto/rand.",
+            ],
+            [
+              "ValidToken(s string) bool",
+              "Reports whether s is a valid 64-character hex token.",
+            ],
+            [
+              "IssueCookie(w, cfg) (string, error)",
+              "Generates a fresh CSRF token, writes the cookie, and returns the token.",
+            ],
+            [
+              "SetCookie(w, token, cfg)",
+              "Writes an existing CSRF token to the configured cookie.",
+            ],
+            [
+              "ClearCookie(w, cfg)",
+              "Deletes the CSRF cookie immediately via MaxAge: -1.",
+            ],
+          ]}
+        />
+
+        <Callout variant="security" title="PreAuthMiddleware vs Middleware">
+          <p>
+            Pre-auth handlers (login, signup, password reset) never consume{" "}
+            <code className="font-mono text-[12px]">Authorization</code>.
+            Mounting{" "}
+            <code className="font-mono text-[12px]">Middleware</code> on
+            pre-auth routes would let any non-empty{" "}
+            <code className="font-mono text-[12px]">Bearer</code> header skip
+            CSRF checks, so pre-auth routes must use{" "}
+            <code className="font-mono text-[12px]">PreAuthMiddleware</code>.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section title="ratelimit — Sliding-window limiter">
+        <p>
+          Import{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth/ratelimit
+          </code>
+          . Provides an in-memory, RWMutex-optimized sliding-window limiter with
+          bounded entry capacity and background eviction.
+        </p>
+
+        <Code
+          filename="ratelimit/ratelimit.go"
+          code={`type Limiter struct { /* unexported fields */ }
+
+func NewLimiter(duration time.Duration, max int) *Limiter
+func (l *Limiter) Allow(key string) bool
+func (l *Limiter) Reset(key string)
+func (l *Limiter) RetryAfter(key string) time.Duration
+func (l *Limiter) SetMaxEntries(max int)
+func (l *Limiter) StartCleanup(tick time.Duration, done <-chan struct{})
+func (l *Limiter) Close()`}
+        />
+
+        <KeyTable
+          rows={[
+            [
+              "NewLimiter(duration, max)",
+              "Creates a sliding-window limiter (defaults: duration 1m if <= 0, max 1 if <= 0, maxEntries 100,000).",
+            ],
+            [
+              "Allow(key) bool",
+              "Evaluates whether key is within budget; blocked calls do not increment the window.",
+            ],
+            [
+              "Reset(key)",
+              "Clears recorded attempts for key.",
+            ],
+            [
+              "RetryAfter(key) time.Duration",
+              "Returns remaining wait duration until the oldest window entry expires.",
+            ],
+            [
+              "SetMaxEntries(max)",
+              "Overrides the in-memory key cap (falls back to 100,000 if <= 0).",
+            ],
+            [
+              "StartCleanup(tick, done)",
+              "Starts periodic background eviction until done or Close() is signaled.",
+            ],
+            [
+              "Close()",
+              "Idempotently stops the background cleanup goroutine.",
+            ],
+            [
+              "Key(ip, account) / IPKey(ip) / AccountKey(account)",
+              "Builds composite or scoped bucket keys for IP and account tiers.",
+            ],
+            [
+              "TOTPIPKey(ip) / TOTPUserKey(userID)",
+              "Builds scoped bucket keys for TOTP verification.",
+            ],
+            [
+              "ClientIP(r) string",
+              "Extracts the remote IP from r.RemoteAddr, stripping port and IPv6 brackets.",
+            ],
+            [
+              "WriteRateLimitError(w, retryAfter)",
+              "Sets Retry-After and writes a 429 RATE_LIMIT_EXCEEDED JSON envelope.",
+            ],
+          ]}
+        />
+      </Section>
+
+      <Section title="crypto — Keyrings, AEAD sealers & Argon2id">
+        <p>
+          Import{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth/crypto
+          </code>
+          . Provides versioned AES-256-GCM keyrings, Argon2id password hashing,
+          and common-password blocklist validation.
+        </p>
+
+        <Code
+          filename="crypto/keyring.go"
+          code={`var (
+    ErrKeyringMissing   = errors.New(errors.CodeInvalidConfig, "token keyring is not configured", nil)
+    ErrKeyringMalformed = errors.New(errors.CodeInvalidConfig, "token keyring is malformed", nil)
+)
+
+func ParseKeyring(spec string) (*Keyring, error)
+func NewTokenSealer(ring *Keyring) *TokenSealer
+func NewSecretSealer(ring *Keyring) *SecretSealer
+func DefaultHashParams() HashParams
+func HashPassword(password string, params HashParams) (string, error)
+func HashPasswordBytes(pwdBytes []byte, params HashParams) (string, error)
+func ValidatePassword(password string, minLen, maxLen uint, extraBlocked ...string) error
+func AddBlockedPasswords(passwords ...string)
+func IsCommonPassword(password string) bool`}
+        />
+
+        <KeyTable
+          rows={[
+            [
+              "Keyring / ParseKeyring(spec)",
+              "Parses `kid:base64key[,kid:base64key...]` into an immutable AES-256 key set; first key encrypts, all keys decrypt.",
+            ],
+            [
+              "TokenSealer / NewTokenSealer(ring)",
+              "AEAD sealer for OAuth access and refresh tokens keyed by Keyring.",
+            ],
+            [
+              "SecretSealer / NewSecretSealer(ring)",
+              "AEAD sealer for TOTP secrets keyed by Keyring.",
+            ],
+            [
+              "HashParams / DefaultHashParams()",
+              "Argon2id parameters; RFC 9106 §4 defaults: Memory 65536 KiB, Time 3, Parallelism 4, SaltLength 16, KeyLength 32.",
+            ],
+            [
+              "HashPassword / HashPasswordBytes",
+              "Hashes passwords with Argon2id into standard PHC-formatted strings and wipes temporary byte slices.",
+            ],
+            [
+              "ValidatePassword(password, minLen, maxLen, extraBlocked...)",
+              "Enforces length bounds and checks against the built-in common-password blocklist plus extraBlocked entries.",
+            ],
+            [
+              "AddBlockedPasswords / IsCommonPassword",
+              "Extends the runtime blocklist or checks membership against common passwords.",
+            ],
+          ]}
+        />
+
+        <Callout variant="security" title="Keyring fmt.Formatter redaction">
+          <p>
+            <code className="font-mono text-[12px]">Keyring</code> and its
+            internal <code className="font-mono text-[12px]">keyMaterial</code>{" "}
+            implement <code className="font-mono text-[12px]">String()</code>,{" "}
+            <code className="font-mono text-[12px]">GoString()</code>, and{" "}
+            <code className="font-mono text-[12px]">Format()</code> so every{" "}
+            <code className="font-mono text-[12px]">fmt</code> verb (including{" "}
+            <code className="font-mono text-[12px]">%v</code>,{" "}
+            <code className="font-mono text-[12px]">%#v</code>, and{" "}
+            <code className="font-mono text-[12px]">%d</code>) outputs{" "}
+            <code className="font-mono text-[12px]">[redacted]</code> instead of
+            key bytes.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section title="db — Store abstraction, adapters & backfill">
+        <p>
+          Import{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth/db
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth/db/gorm
+          </code>{" "}
+          (package{" "}
+          <code className="font-mono text-[13px] text-zinc-200">gormstore</code>
+          ), or{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth/db/mongo
+          </code>{" "}
+          (package{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            mongostore
+          </code>
+          ).
+        </p>
+
+        <Code
+          filename="db/store.go"
+          code={`type Store interface {
+    Users() UserStore
+    Sessions() SessionStore
+    VerificationTokens() VerificationTokenStore
+    PasswordResetTokens() PasswordResetTokenStore
+    OAuthAccounts() OAuthAccountStore
+    Totp() TotpStore
+    ClaimedEmails() ClaimedEmailStore
+
+    Transaction(ctx context.Context, fn func(txStore Store) error) error
+    Ping(ctx context.Context) error
+    Close() error
+}
+
+// Adapters & operator utilities
+// gormstore: func New(database *gorm.DB) db.Store
+// mongostore: func New(client *mongo.Client, database *mongo.Database, allowNonTransactional bool) *MongoStore
+// mongostore: func Connect(cfg config.Config) (*MongoStore, error)
+func BackfillClaimedEmails(ctx context.Context, database *gorm.DB) (ClaimBackfillResult, error)`}
+        />
+
+        <KeyTable
+          rows={[
+            [
+              "UserStore",
+              "User lifecycle: Create, GetByID, GetByIDForUpdate, GetByEmail, Update, UpdatePassword, IncrementCredentialVersion, SetEmailVerified, Delete.",
+            ],
+            [
+              "SessionStore",
+              "Session persistence: Create, GetByID, GetByIDHash, ListByUserID, UpdateLastActive, Delete, DeleteByIDHash, DeleteIfStale, DeleteIfStaleByIDHash, DeleteByUserID, DeleteExpired, DeleteExpiredByUserID.",
+            ],
+            [
+              "VerificationTokenStore",
+              "Email verification tokens: Create, GetByTokenHash, Delete, DeleteByUserID.",
+            ],
+            [
+              "PasswordResetTokenStore",
+              "Password reset tokens with atomic ConsumeToken(ctx, tokenHash, now).",
+            ],
+            [
+              "OAuthAccountStore",
+              "Provider links and CAS-guarded token persistence (SaveOAuthTokens, SaveOAuthTokensCAS, SaveOAuthTokensIfUnset, SaveOAuthAccess, ClearOAuthRefresh, SaveOAuthRefreshIfUnset, SaveOAuthAccessCAS).",
+            ],
+            [
+              "TotpStore",
+              "TOTP secrets, backup-code CAS updates, ListSecretsForRewrap, UpdateSecretForRewrap, replay-code tracking, and two-factor challenge tokens.",
+            ],
+            [
+              "ClaimedEmailStore",
+              "Cross-table email ownership serialization: Claim, Get, Release, ReleaseByUserID.",
+            ],
+            [
+              "gormstore.New(database)",
+              "PostgreSQL / MySQL 8.0+ db.Store adapter over *gorm.DB.",
+            ],
+            [
+              "mongostore.New / Connect",
+              "MongoDB 6.0+ db.Store adapter; set allowNonTransactional only for standalone dev instances.",
+            ],
+          ]}
+        />
+
+        <Callout variant="warning" title="BackfillClaimedEmails operator contract">
+          <p>
+            <code className="font-mono text-[12px]">
+              BackfillClaimedEmails(ctx, database)
+            </code>{" "}
+            is an explicit operator/embedder migration utility, never called at
+            startup. It pages{" "}
+            <code className="font-mono text-[12px]">users</code> and{" "}
+            <code className="font-mono text-[12px]">oauth_accounts</code> in
+            500-row transactions, returns{" "}
+            <code className="font-mono text-[12px]">ClaimBackfillResult</code>{" "}
+            (<code className="font-mono text-[12px]">Claims</code>,{" "}
+            <code className="font-mono text-[12px]">Promoted</code>,{" "}
+            <code className="font-mono text-[12px]">Skipped</code>), and aborts
+            any conflicting page before writing while naming the conflicting
+            addresses and account IDs.
+          </p>
+        </Callout>
+      </Section>
+    </div>
+  );
+}
