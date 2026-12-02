@@ -166,6 +166,19 @@ table {
   scrollbar-color: #27272a transparent;
 }
 
+.docs-toc ::-webkit-scrollbar {
+  width: 6px;
+}
+
+.docs-toc ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.docs-toc ::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .docs-snippet *,
   .docs-snippet *::before,

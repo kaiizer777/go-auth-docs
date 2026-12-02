@@ -370,6 +370,18 @@ export function selectActiveTocHeading(
   return active;
 }
 
+// Computes clamped [0, 100] reading progress from viewport metrics.
+export function computeScrollProgress(
+  scrollY: number,
+  scrollHeight: number,
+  innerHeight: number,
+): number {
+  const maxScroll = scrollHeight - innerHeight;
+  if (maxScroll <= 0) return 0;
+  const raw = Math.round((scrollY / maxScroll) * 100);
+  return Math.max(0, Math.min(100, raw));
+}
+
 export interface NavRouteLink {
   href: string;
   label: string;

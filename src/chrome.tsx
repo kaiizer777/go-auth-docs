@@ -7,6 +7,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { NAV_SECTIONS, type NavIconId } from "@/nav";
 import { PREPARED_SEARCH_INDEX, QUICK_SUGGESTIONS } from "@/search-index";
 import {
+  computeScrollProgress,
   normalizeTocHeadings,
   resolveBreadcrumbs,
   resolvePager,
@@ -1068,12 +1069,15 @@ export function OnThisPage() {
   const pathname = usePathname();
   const [headings, setHeadings] = useState<TocHeading[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const activeLinkRef = useRef<HTMLAnchorElement | null>(null);
 
   useEffect(() => {
     const mainEl = document.querySelector("main");
     if (!mainEl) {
       setHeadings([]);
       setActiveId(null);
+      setProgress(0);
       return;
     }
 
@@ -1094,6 +1098,7 @@ export function OnThisPage() {
 
     if (normalized.length === 0) {
       setActiveId(null);
+      setProgress(0);
       return;
     }
 
@@ -1107,9 +1112,9 @@ export function OnThisPage() {
     }
 
     const updateActive = () => {
+      const docEl = document.documentElement;
       const atBottom =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 24;
+        window.innerHeight + window.scrollY >= docEl.scrollHeight - 24;
       const next = selectActiveTocHeading(
         observed.map((t) => ({ id: t.id, top: t.el.getBoundingClientRect().top })),
         0,
@@ -1117,6 +1122,13 @@ export function OnThisPage() {
         atBottom,
       );
       setActiveId(next);
+      setProgress(
+        computeScrollProgress(
+          window.scrollY,
+          docEl.scrollHeight,
+          window.innerHeight,
+        ),
+      );
     };
 
     updateActive();
@@ -1141,32 +1153,66 @@ export function OnThisPage() {
     };
   }, [pathname]);
 
+  useEffect(() => {
+    activeLinkRef.current?.scrollIntoView({ block: "nearest" });
+  }, [activeId]);
+
   if (headings.length === 0) return null;
+
+  function scrollToTop() {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  }
 
   return (
     <aside
       aria-label="On this page"
       className="docs-toc hidden w-56 shrink-0 xl:block"
     >
-      <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto py-10 pr-2">
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-          On this page
-        </p>
-        <ul className="space-y-1 border-l border-zinc-800/80 text-xs">
+      <div className="sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto overscroll-contain py-10 pr-2">
+        <div className="mb-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+              On this page
+            </p>
+            {progress > 0 && (
+              <span className="font-mono text-[10px] tabular-nums text-zinc-500">
+                {progress}%
+              </span>
+            )}
+          </div>
+          <div
+            aria-hidden="true"
+            className="mt-2 h-px w-full overflow-hidden rounded-full bg-white/[0.06]"
+          >
+            <div
+              className="h-full bg-emerald-400/75 transition-[width] duration-150 ease-out"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
+
+        <ul className="space-y-0.5 border-l border-white/[0.08]">
           {headings.map((heading) => {
             const isActive = activeId === heading.id;
+            const isSub = heading.level === 3;
             return (
               <li key={heading.id}>
                 <a
+                  ref={isActive ? activeLinkRef : undefined}
                   href={`#${heading.id}`}
                   aria-current={isActive ? "location" : undefined}
                   onClick={() => setActiveId(heading.id)}
-                  className={`docs-toc-link block border-l-2 py-1 transition-colors ${
-                    heading.level === 3 ? "pl-5" : "pl-3"
+                  className={`docs-toc-link -ml-px block rounded-r-md border-l-2 py-1.5 pr-2 leading-snug transition-colors ${
+                    isSub ? "pl-5 text-[11.5px]" : "pl-3 text-[12.5px]"
                   } ${
                     isActive
-                      ? "docs-toc-link-active border-emerald-400 font-medium text-emerald-300"
-                      : "border-transparent text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+                      ? "docs-toc-link-active border-emerald-400 bg-emerald-400/[0.06] font-medium text-emerald-300"
+                      : isSub
+                        ? "border-transparent text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+                        : "border-transparent text-zinc-400 hover:border-zinc-600 hover:text-zinc-100"
                   }`}
                 >
                   <span className="line-clamp-2">{heading.text}</span>
@@ -1175,6 +1221,30 @@ export function OnThisPage() {
             );
           })}
         </ul>
+
+        {progress > 10 && (
+          <div className="mt-4 border-t border-white/[0.06] pt-3">
+            <button
+              type="button"
+              onClick={scrollToTop}
+              className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] font-medium text-zinc-500 transition-colors hover:bg-white/[0.04] hover:text-zinc-200 active:translate-y-px"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-3 w-3"
+              >
+                <path d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7" />
+              </svg>
+              <span>Back to top</span>
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   );
