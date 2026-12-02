@@ -82,7 +82,7 @@ if err != nil {
       <Section title="Endpoints">
         <p>
           Every route below also exists under the /api/auth aliases — see{" "}
-          <Link href="/docs/endpoints" className="text-emerald-300 hover:underline">
+          <Link href="/docs/endpoints/core" className="text-emerald-300 hover:underline">
             endpoint reference
           </Link>
           .

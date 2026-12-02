@@ -40,6 +40,7 @@ go get github.com/kaiizer777/go-auth/db/mongo  # MongoDB`}
           .
         </p>
         <Code
+          syncKey="db-engine"
           tabs={[
             {
               label: "PostgreSQL",

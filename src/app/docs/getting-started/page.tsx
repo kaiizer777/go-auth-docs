@@ -30,11 +30,14 @@ export default function GettingStarted() {
         />
       </Section>
       <Section title="Reading order">
-        <Code
-          code={`# Suggested path through these docs
-installation → quickstart → configuration → core-auth → sessions → security → middleware → auth-flows`}
-          lang="sh"
-        />
+        <div className="overflow-hidden rounded-lg border border-zinc-800 border-t-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 shadow-[0_2px_8px_rgba(0,0,0,0.35)]">
+          <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-[1.55] text-zinc-200">
+            <code className="block min-w-max">
+              <span className="text-zinc-500"># Suggested path through these docs</span>
+              {"\ninstallation → quickstart → configuration → core-auth → sessions → security → middleware → auth-flows"}
+            </code>
+          </pre>
+        </div>
       </Section>
       <Section title="First handler in thirty seconds">
         <p>

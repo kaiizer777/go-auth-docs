@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
@@ -16,6 +17,7 @@ export interface DocsUISnapshot {
   readonly theme: DocsTheme;
   readonly codeTabs: Readonly<Record<string, string>>;
   readonly sidebarToggles: Readonly<Record<string, boolean>>;
+  readonly jsonDrawers: Readonly<Record<string, boolean>>;
 }
 
 export interface DocsUIContextValue extends DocsUISnapshot {
@@ -23,10 +25,12 @@ export interface DocsUIContextValue extends DocsUISnapshot {
   getCodeTabLabel: (syncKey: string | undefined) => string | undefined;
   setCodeTabLabel: (syncKey: string | undefined, label: string) => void;
   setSidebarToggle: (title: string, open: boolean) => void;
+  setJsonDrawer: (key: string, open: boolean) => void;
 }
 
 const THEME_STORAGE_KEY = "go-auth-docs:theme";
 const SIDEBAR_STORAGE_KEY = "go-auth-docs:sidebar-toggles";
+const JSON_DRAWER_STORAGE_KEY = "go-auth-docs:json-drawers";
 const CODE_TAB_PREFIX = "go-auth-docs:code-tab:";
 const DB_ENGINE_STORAGE_KEY = "go-auth-docs:code-tab:db-engine";
 const CODE_LANG_STORAGE_KEY = "go-auth-docs:code-lang";
@@ -35,6 +39,7 @@ const SERVER_SNAPSHOT: DocsUISnapshot = {
   theme: "dark",
   codeTabs: {},
   sidebarToggles: {},
+  jsonDrawers: {},
 };
 
 const listeners = new Set<() => void>();
@@ -54,9 +59,9 @@ function readThemeFromStorage(): DocsTheme {
   }
 }
 
-function readSidebarTogglesFromStorage(): Record<string, boolean> {
+function readBooleanMapFromStorage(storageKey: string): Record<string, boolean> {
   try {
-    const raw = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -91,7 +96,8 @@ function readSnapshotFromStorage(): DocsUISnapshot {
   return {
     theme: readThemeFromStorage(),
     codeTabs: readCodeTabsFromStorage(),
-    sidebarToggles: readSidebarTogglesFromStorage(),
+    sidebarToggles: readBooleanMapFromStorage(SIDEBAR_STORAGE_KEY),
+    jsonDrawers: readBooleanMapFromStorage(JSON_DRAWER_STORAGE_KEY),
   };
 }
 
@@ -136,6 +142,7 @@ function subscribe(listener: () => void): () => void {
       e.key === null ||
       e.key === THEME_STORAGE_KEY ||
       e.key === SIDEBAR_STORAGE_KEY ||
+      e.key === JSON_DRAWER_STORAGE_KEY ||
       e.key.startsWith(CODE_TAB_PREFIX)
     ) {
       currentSnapshot = readSnapshotFromStorage();
@@ -205,6 +212,22 @@ function updateSidebarToggle(title: string, open: boolean) {
   emitChange();
 }
 
+function updateJsonDrawer(key: string, open: boolean) {
+  const prev = getClientSnapshot();
+  if (prev.jsonDrawers[key] === open) return;
+  const nextDrawers = { ...prev.jsonDrawers, [key]: open };
+  try {
+    window.localStorage.setItem(
+      JSON_DRAWER_STORAGE_KEY,
+      JSON.stringify(nextDrawers),
+    );
+  } catch {
+    // Ignore storage quota/access errors.
+  }
+  currentSnapshot = { ...prev, jsonDrawers: nextDrawers };
+  emitChange();
+}
+
 const DocsUIContext = createContext<DocsUIContextValue | null>(null);
 
 export function DocsUIProvider({ children }: { children: ReactNode }) {
@@ -213,22 +236,29 @@ export function DocsUIProvider({ children }: { children: ReactNode }) {
     getClientSnapshot,
     getServerSnapshot,
   );
+  const bootReleasedRef = useRef(false);
 
-  // Release the hydration transition lock after the first painted frame.
+  // Release the hydration transition lock only after the client snapshot has committed.
   useEffect(() => {
+    if (bootReleasedRef.current || snapshot === SERVER_SNAPSHOT) return;
     let rafId = 0;
     rafId = window.requestAnimationFrame(() => {
+      bootReleasedRef.current = true;
       delete document.documentElement.dataset.hydrating;
       document.getElementById("go-auth-sidebar-boot")?.remove();
+      document.getElementById("go-auth-toc-boot")?.remove();
+      document.getElementById("go-auth-code-boot")?.remove();
+      document.getElementById("go-auth-drawer-boot")?.remove();
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, []);
+  }, [snapshot]);
 
   const value = useMemo<DocsUIContextValue>(
     () => ({
       theme: snapshot.theme,
       codeTabs: snapshot.codeTabs,
       sidebarToggles: snapshot.sidebarToggles,
+      jsonDrawers: snapshot.jsonDrawers,
       setTheme: updateTheme,
       getCodeTabLabel: (syncKey) => {
         const storageKey = snippetSyncStorageKey(syncKey);
@@ -236,6 +266,7 @@ export function DocsUIProvider({ children }: { children: ReactNode }) {
       },
       setCodeTabLabel: updateCodeTab,
       setSidebarToggle: updateSidebarToggle,
+      setJsonDrawer: updateJsonDrawer,
     }),
     [snapshot],
   );

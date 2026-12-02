@@ -787,13 +787,13 @@ function SidebarNav({
 
   return (
     <div className="flex h-full flex-col bg-[#09090b] text-zinc-100">
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] px-4">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] px-4 lg:pl-7">
         <BrandLogo onClick={onNavigate} />
         {headerAction}
       </div>
 
       {/* Scrollable Accordion Navigation */}
-      <nav aria-label="Documentation sections" className="flex-1 overflow-y-auto overscroll-contain">
+      <nav aria-label="Documentation sections" className="flex-1 overflow-y-auto overscroll-contain lg:pl-3">
         <div className="divide-y divide-white/[0.08]">
           {NAV_SECTIONS.map((section) => {
             const isOpen = isSectionOpen(section.title, section.defaultOpen);
@@ -883,7 +883,7 @@ function SidebarNav({
 
 export function Sidebar() {
   return (
-    <aside className="sticky top-0 hidden h-[100dvh] w-[15.25rem] shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#09090b] lg:block">
+    <aside className="sticky top-0 hidden h-[100dvh] w-[14.25rem] shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#09090b] lg:ml-[min(0px,calc(48rem_-_50vw))] lg:block lg:w-[calc(14.25rem_+_max(0px,50vw_-_48rem))]">
       <SidebarNav />
     </aside>
   );
@@ -1108,6 +1108,8 @@ const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const SCROLL_LOCK_MS = 800;
+const BACK_TO_TOP_SCROLL_Y = 240;
+const TRANSITION_SETTLE_MS = 350;
 const SCROLL_KEYS = new Set([
   "ArrowDown",
   "ArrowUp",
@@ -1128,7 +1130,13 @@ export function OnThisPage() {
     () => getTocHeadingsForPath(pathname),
     [pathname],
   );
-  return <OnThisPageInner key={pathname} initialHeadings={initialHeadings} />;
+  return (
+    <OnThisPageInner
+      key={pathname}
+      pathname={pathname}
+      initialHeadings={initialHeadings}
+    />
+  );
 }
 
 function readHashId(): string {
@@ -1141,15 +1149,17 @@ function readHashId(): string {
 }
 
 function OnThisPageInner({
+  pathname,
   initialHeadings,
 }: {
+  pathname: string;
   initialHeadings: TocHeading[];
 }) {
   const [headings, setHeadings] = useState<TocHeading[]>(initialHeadings);
-  const [activeId, setActiveId] = useState<string | null>(
-    () => initialHeadings[0]?.id ?? null,
-  );
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [transitionsEnabled, setTransitionsEnabled] = useState(false);
   const [indicator, setIndicator] = useState({
     top: 0,
     height: 0,
@@ -1170,6 +1180,7 @@ function OnThisPageInner({
   const engageClickLock = useCallback(
     (id: string) => {
       clearClickLock();
+      setTransitionsEnabled(true);
       const timer = window.setTimeout(() => {
         clickLockRef.current = null;
       }, SCROLL_LOCK_MS);
@@ -1185,6 +1196,7 @@ function OnThisPageInner({
       setHeadings([]);
       setActiveId(null);
       setProgress(0);
+      setShowBackToTop(false);
       return;
     }
 
@@ -1196,12 +1208,12 @@ function OnThisPageInner({
 
     const updateActive = () => {
       const docEl = document.documentElement;
-      setProgress(
-        computeScrollProgress(
-          window.scrollY,
-          docEl.scrollHeight,
-          window.innerHeight,
-        ),
+      const scrollY = window.scrollY;
+      const scrollHeight = docEl.scrollHeight;
+      const innerHeight = window.innerHeight;
+      setProgress(computeScrollProgress(scrollY, scrollHeight, innerHeight));
+      setShowBackToTop(
+        scrollHeight > innerHeight + 24 && scrollY >= BACK_TO_TOP_SCROLL_Y,
       );
 
       if (clickLockRef.current) return;
@@ -1210,11 +1222,7 @@ function OnThisPageInner({
         return;
       }
 
-      const atBottom = isScrolledToBottom(
-        window.scrollY,
-        docEl.scrollHeight,
-        window.innerHeight,
-      );
+      const atBottom = isScrolledToBottom(scrollY, scrollHeight, innerHeight);
       const next = selectActiveTocHeading(
         observed.map((t) => ({ id: t.id, top: t.el.getBoundingClientRect().top })),
         0,
@@ -1260,6 +1268,7 @@ function OnThisPageInner({
       if (normalized.length === 0) {
         setActiveId(null);
         setProgress(0);
+        setShowBackToTop(false);
         return;
       }
 
@@ -1317,6 +1326,8 @@ function OnThisPageInner({
 
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate, { passive: true });
+    window.addEventListener("load", updateActive, { once: true });
+    window.addEventListener("pageshow", updateActive);
     window.addEventListener("hashchange", handleHashChange);
     window.addEventListener("scrollend", clearClickLock, { passive: true });
     window.addEventListener("wheel", clearClickLock, { passive: true });
@@ -1331,6 +1342,8 @@ function OnThisPageInner({
       mutationObserver?.disconnect();
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", scheduleUpdate);
+      window.removeEventListener("load", updateActive);
+      window.removeEventListener("pageshow", updateActive);
       window.removeEventListener("hashchange", handleHashChange);
       window.removeEventListener("scrollend", clearClickLock);
       window.removeEventListener("wheel", clearClickLock);
@@ -1391,16 +1404,95 @@ function OnThisPageInner({
     return () => ro.disconnect();
   }, [activeId, headings]);
 
-  if (headings.length === 0) return null;
+  useEffect(() => {
+    let rafId: number | null = null;
+    let timerId: number | null = null;
 
-  const showBackToTop = progress > 5;
+    const enableTransitions = () => {
+      setTransitionsEnabled(true);
+      cleanup();
+    };
 
-  function scrollToTop() {
+    const scheduleEnable = () => {
+      if (rafId !== null || timerId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        timerId = window.setTimeout(enableTransitions, TRANSITION_SETTLE_MS);
+      });
+    };
+
+    const handleKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (SCROLL_KEYS.has(e.key)) enableTransitions();
+    };
+
+    const cleanup = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+      window.removeEventListener("load", scheduleEnable);
+      window.removeEventListener("pageshow", scheduleEnable);
+      window.removeEventListener("wheel", enableTransitions);
+      window.removeEventListener("touchmove", enableTransitions);
+      window.removeEventListener("pointerdown", enableTransitions);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+
+    window.addEventListener("wheel", enableTransitions, { passive: true });
+    window.addEventListener("touchmove", enableTransitions, { passive: true });
+    window.addEventListener("pointerdown", enableTransitions, { passive: true });
+    window.addEventListener("keydown", handleKeyDown);
+
+    if (document.readyState === "complete") {
+      scheduleEnable();
+    } else {
+      window.addEventListener("load", scheduleEnable, { once: true });
+      window.addEventListener("pageshow", scheduleEnable, { once: true });
+    }
+
+    return cleanup;
+  }, []);
+
+  useEffect(() => {
+    if (!activeId) return;
+    try {
+      window.sessionStorage.setItem(
+        `go-auth-docs:toc:${pathname}`,
+        JSON.stringify({
+          id: activeId,
+          progress,
+          backToTop: showBackToTop,
+          top: indicator.visible ? indicator.top : undefined,
+          height: indicator.visible ? indicator.height : undefined,
+        }),
+      );
+    } catch {
+      // Ignore storage errors in restricted/private contexts.
+    }
+  }, [
+    activeId,
+    progress,
+    showBackToTop,
+    indicator.visible,
+    indicator.top,
+    indicator.height,
+    pathname,
+  ]);
+
+  const scrollToTop = useCallback(() => {
+    clearClickLock();
+    setTransitionsEnabled(true);
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-  }
+  }, [clearClickLock]);
+
+  if (headings.length === 0) return null;
 
   return (
     <aside
@@ -1417,7 +1509,10 @@ function OnThisPageInner({
             className="mt-2.5 h-[2px] w-full overflow-hidden rounded-full bg-white/[0.06]"
           >
             <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-500/80 via-emerald-400 to-teal-300/90 shadow-[0_0_8px_rgba(16,185,129,0.4)] transition-[width] duration-150 ease-out"
+              data-toc-progress=""
+              className={`h-full rounded-full bg-gradient-to-r from-emerald-500/80 via-emerald-400 to-teal-300/90 shadow-[0_0_8px_rgba(16,185,129,0.4)] ${
+                transitionsEnabled ? "transition-[width] duration-150 ease-out" : ""
+              }`}
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -1430,8 +1525,9 @@ function OnThisPageInner({
           <div className="relative">
             <div
               aria-hidden="true"
+              data-toc-indicator=""
               className={`pointer-events-none absolute left-0 top-0 w-[2px] rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)] ${
-                indicator.animate
+                indicator.animate && transitionsEnabled
                   ? "transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   : ""
               }`}
@@ -1459,9 +1555,14 @@ function OnThisPageInner({
                         }
                       }}
                       href={`#${heading.id}`}
+                      data-toc-id={heading.id}
                       aria-current={isActive ? "location" : undefined}
                       onClick={() => engageClickLock(heading.id)}
-                      className={`docs-toc-link block rounded-r-md pr-2.5 leading-snug transition-[color,background-color,transform] duration-200 ease-out ${
+                      className={`docs-toc-link block rounded-r-md pr-2.5 leading-snug ${
+                        transitionsEnabled
+                          ? "transition-[color,background-color,transform] duration-200 ease-out"
+                          : ""
+                      } ${
                         isSub ? "py-1.5 pl-6 text-[12px]" : "py-1.5 pl-3.5 text-[13px]"
                       } ${
                         isActive
@@ -1481,8 +1582,13 @@ function OnThisPageInner({
         </div>
 
         <div
+          data-toc-back-to-top=""
           aria-hidden={!showBackToTop}
-          className={`mt-auto shrink-0 border-t border-white/[0.06] pt-3 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`mt-auto shrink-0 border-t border-white/[0.06] pt-3 ${
+            transitionsEnabled
+              ? "transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              : ""
+          } ${
             showBackToTop
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-2 opacity-0"
@@ -1490,9 +1596,10 @@ function OnThisPageInner({
         >
           <button
             type="button"
+            disabled={!showBackToTop}
             tabIndex={showBackToTop ? 0 : -1}
             onClick={scrollToTop}
-            className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11.5px] font-medium text-zinc-400 transition-colors duration-150 hover:bg-white/[0.04] hover:text-zinc-100 active:translate-y-px"
+            className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11.5px] font-medium text-zinc-400 transition-colors duration-150 hover:bg-white/[0.04] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060607] active:translate-y-px"
           >
             <svg
               aria-hidden="true"

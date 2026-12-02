@@ -418,59 +418,25 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       { title: "Security regression", blurb: "CSRF, timing, and anti-enumeration checks." },
     ],
   },
-};
-
-// Live docs pages intentionally omitted from sidebar NAV_SECTIONS, indexed for search only.
-const SUPPLEMENTAL_PAGES: SearchLink[] = [
-  {
-    href: "/docs/endpoints",
-    label: "Endpoint Reference Overview",
-    section: "Reference",
-    blurb: "Index of core session, OAuth, and TOTP HTTP endpoint references.",
-    keywords: ["endpoints", "http", "routes", "rest", "api"],
-  },
-  {
-    href: "/docs/api-reference",
-    label: "Go API Reference Overview",
-    section: "Reference",
-    blurb: "Index of Go package documentation across core, identity, and security.",
-    keywords: ["api", "packages", "godoc", "goauth"],
-  },
-  {
-    href: "/docs/core-auth",
-    label: "Core auth",
-    section: "Concepts",
-    blurb: "Argon2id passwords, verification tokens, and anti-enumeration.",
+  "/docs/core-auth": {
     keywords: ["argon2id", "password", "hash", "reset", "verification", "enumeration"],
   },
-  {
-    href: "/docs/security",
-    label: "Security baseline",
-    section: "Concepts",
-    blurb: "Threat model, CSRF, rate limiting, and secret hygiene.",
+  "/docs/security": {
     keywords: ["threat model", "csrf", "rate limit", "hsts", "constant time", "headers"],
   },
-  {
-    href: "/docs/infra",
-    label: "Infrastructure",
-    section: "Concepts",
-    blurb: "Database engines, connection pooling, and root facade.",
+  "/docs/infra": {
     keywords: ["pool", "postgres", "mysql", "mongodb", "facade", "handler"],
   },
-  {
-    href: "/docs/email",
-    label: "Email hooks",
-    section: "Concepts",
-    blurb: "Verification and password-reset delivery callbacks.",
+  "/docs/email": {
     keywords: ["smtp", "callback", "mailer", "verification", "reset", "dispatcher"],
   },
-  {
-    href: "/docs/errors",
-    label: "Error handling",
-    section: "Concepts",
-    blurb: "Typed errors, wire format, and safe wrapping.",
+  "/docs/errors": {
     keywords: ["errors.Is", "wrap", "leak", "wire format", "status code"],
   },
+};
+
+// Redirect aliases omitted from sidebar NAV_SECTIONS, indexed for search only.
+const SUPPLEMENTAL_PAGES: SearchLink[] = [
   {
     href: "/docs/oauth-extended",
     label: "OAuth providers (extended)",

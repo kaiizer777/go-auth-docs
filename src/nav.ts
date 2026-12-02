@@ -78,6 +78,12 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: "git-branch",
       },
       {
+        href: "/docs/core-auth",
+        label: "Core auth",
+        blurb: "Argon2id passwords, verification tokens, and anti-enumeration.",
+        icon: "lock",
+      },
+      {
         href: "/docs/sessions",
         label: "Sessions",
         blurb: "128-bit IDs, transports, timeouts.",
@@ -87,6 +93,12 @@ export const NAV_SECTIONS: NavSection[] = [
         href: "/docs/email-claims",
         label: "Email & Claims",
         blurb: "Verification, reset tokens, and identity claims.",
+        icon: "mail",
+      },
+      {
+        href: "/docs/email",
+        label: "Email hooks",
+        blurb: "Verification and password-reset delivery callbacks.",
         icon: "mail",
       },
     ],
@@ -150,6 +162,12 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: "key",
       },
       {
+        href: "/docs/security",
+        label: "Security baseline",
+        blurb: "Threat model, CSRF, rate limiting, and secret hygiene.",
+        icon: "shield",
+      },
+      {
         href: "/docs/key-management",
         label: "Key Management & Crypto",
         blurb: "Secrets, hashing, and challenge tokens.",
@@ -194,6 +212,12 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "MongoDB 6.0+",
         icon: "database",
       },
+      {
+        href: "/docs/infra",
+        label: "Infrastructure",
+        blurb: "Database engines, connection pooling, and root facade.",
+        icon: "layers",
+      },
     ],
   },
   {
@@ -211,6 +235,12 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "OAuth & TOTP Endpoints",
         blurb: "Callback, challenge, and enrollment routes.",
         icon: "code",
+      },
+      {
+        href: "/docs/errors",
+        label: "Error handling",
+        blurb: "Typed errors, wire format, and safe wrapping.",
+        icon: "alert",
       },
       {
         href: "/docs/error-reference",
