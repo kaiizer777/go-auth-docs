@@ -8,6 +8,13 @@ html {
   scroll-behavior: smooth;
 }
 
+html[data-hydrating="true"] *,
+html[data-hydrating="true"] *::before,
+html[data-hydrating="true"] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
 body {
   background-color: #09090b;
   color: #f4f4f5;
