@@ -1,132 +1,256 @@
+export type NavIconId =
+  | "rocket"
+  | "lock"
+  | "globe"
+  | "shield"
+  | "database"
+  | "book"
+  | "flask"
+  | "terminal"
+  | "play"
+  | "zap"
+  | "sliders"
+  | "git-branch"
+  | "clock"
+  | "mail"
+  | "key"
+  | "layers"
+  | "alert"
+  | "code"
+  | "help"
+  | "check";
+
 export interface NavLink {
   href: string;
   label: string;
   blurb?: string;
+  icon?: NavIconId;
 }
 
 export interface NavSection {
   title: string;
+  icon?: NavIconId;
+  defaultOpen?: boolean;
   links: NavLink[];
 }
 
 export const NAV_SECTIONS: NavSection[] = [
   {
-    title: "Getting Started",
+    title: "Get Started",
+    icon: "rocket",
+    defaultOpen: true,
     links: [
       {
         href: "/docs/installation",
         label: "Installation",
         blurb: "Add the module and pin a version.",
+        icon: "terminal",
       },
       {
         href: "/docs/getting-started",
         label: "Getting started",
         blurb: "First handler, first request.",
+        icon: "play",
       },
       {
         href: "/docs/quickstart",
         label: "Quickstart",
         blurb: "Install, configure, mount, signup.",
+        icon: "zap",
       },
       {
         href: "/docs/configuration",
         label: "Configuration",
         blurb: "Every knob on DefaultConfig.",
+        icon: "sliders",
       },
     ],
   },
   {
-    title: "Concepts",
-    links: [
-      {
-        href: "/docs/infra",
-        label: "Infrastructure",
-        blurb: "net/http.ServeMux and the reference store.",
-      },
-      {
-        href: "/docs/core-auth",
-        label: "Core auth",
-        blurb: "Argon2id hashing, policy, blocklist.",
-      },
-      {
-        href: "/docs/email",
-        label: "Email hooks",
-        blurb: "Async verification and reset delivery.",
-      },
-      {
-        href: "/docs/security",
-        label: "Security baseline",
-        blurb: "Headers, CSRF, rate limits, audit log.",
-      },
-      {
-        href: "/docs/errors",
-        label: "Error handling",
-        blurb: "Typed errors and safe responses.",
-      },
-    ],
-  },
-  {
-    title: "Guides",
+    title: "Authentication",
+    icon: "lock",
     links: [
       {
         href: "/docs/auth-flows",
         label: "Auth flows",
         blurb: "Signup, verify, login, reset, step by step.",
+        icon: "git-branch",
       },
       {
         href: "/docs/sessions",
         label: "Sessions",
         blurb: "128-bit IDs, transports, timeouts.",
+        icon: "clock",
+      },
+      {
+        href: "/docs/email-claims",
+        label: "Email & Claims",
+        blurb: "Verification, reset tokens, and identity claims.",
+        icon: "mail",
+      },
+    ],
+  },
+  {
+    title: "OAuth 2.0",
+    icon: "globe",
+    links: [
+      {
+        href: "/docs/oauth",
+        label: "Overview & Security",
+        blurb: "PKCE, state defense, verified-email linking.",
+        icon: "shield",
+      },
+      {
+        href: "/docs/oauth/google",
+        label: "Google",
+        icon: "globe",
+      },
+      {
+        href: "/docs/oauth/github",
+        label: "GitHub",
+        icon: "globe",
+      },
+      {
+        href: "/docs/oauth/apple",
+        label: "Apple",
+        icon: "globe",
+      },
+      {
+        href: "/docs/oauth/microsoft",
+        label: "Microsoft Entra ID",
+        icon: "globe",
+      },
+      {
+        href: "/docs/oauth/x",
+        label: "X (Twitter)",
+        icon: "globe",
+      },
+      {
+        href: "/docs/oauth/facebook",
+        label: "Facebook",
+        icon: "globe",
+      },
+      {
+        href: "/docs/oauth/discord",
+        label: "Discord",
+        icon: "globe",
+      },
+    ],
+  },
+  {
+    title: "2FA & Security",
+    icon: "shield",
+    links: [
+      {
+        href: "/docs/totp",
+        label: "TOTP / 2FA Flows",
+        blurb: "RFC 6238 codes and backup codes.",
+        icon: "key",
+      },
+      {
+        href: "/docs/key-management",
+        label: "Key Management & Crypto",
+        blurb: "Secrets, hashing, and challenge tokens.",
+        icon: "lock",
       },
       {
         href: "/docs/middleware",
-        label: "Middleware",
-        blurb: "Guard handlers with RequireAuth.",
+        label: "Middleware & CSRF",
+        blurb: "Guard handlers with RequireAuth and CSRF.",
+        icon: "layers",
       },
       {
-        href: "/docs/oauth",
-        label: "OAuth",
-        blurb: "Seven providers; PKCE, state defense, verified-email linking.",
+        href: "/docs/rate-limiting",
+        label: "Rate Limiting",
+        blurb: "Per-IP and per-route sliding windows.",
+        icon: "shield",
+      },
+    ],
+  },
+  {
+    title: "Databases",
+    icon: "database",
+    links: [
+      {
+        href: "/docs/database",
+        label: "Storage Overview (db.Store)",
+        blurb: "PostgreSQL, MySQL 8, MongoDB 6.",
+        icon: "database",
       },
       {
-        href: "/docs/totp",
-        label: "TOTP / 2FA",
-        blurb: "RFC 6238 codes and backup codes.",
+        href: "/docs/database/postgres",
+        label: "PostgreSQL",
+        icon: "database",
+      },
+      {
+        href: "/docs/database/mysql",
+        label: "MySQL 8.0+",
+        icon: "database",
+      },
+      {
+        href: "/docs/database/mongodb",
+        label: "MongoDB 6.0+",
+        icon: "database",
       },
     ],
   },
   {
     title: "Reference",
+    icon: "book",
     links: [
       {
-        href: "/docs/endpoints",
-        label: "Endpoint reference",
+        href: "/docs/endpoints/core",
+        label: "Core & Session Endpoints",
         blurb: "Every route, method, and payload.",
+        icon: "code",
+      },
+      {
+        href: "/docs/endpoints/oauth-totp",
+        label: "OAuth & TOTP Endpoints",
+        blurb: "Callback, challenge, and enrollment routes.",
+        icon: "code",
       },
       {
         href: "/docs/error-reference",
-        label: "Error reference",
+        label: "Error Reference",
         blurb: "Every code and what triggers it.",
+        icon: "alert",
       },
       {
-        href: "/docs/api-reference",
-        label: "API reference",
+        href: "/docs/api-reference/core",
+        label: "API: Core & Config",
         blurb: "Packages, types, and functions.",
+        icon: "book",
       },
       {
-        href: "/docs/database",
-        label: "Database adapters",
-        blurb: "PostgreSQL, MySQL 8, MongoDB 6.",
+        href: "/docs/api-reference/identity",
+        label: "API: Identity & Auth",
+        blurb: "Session, email, and auth handlers.",
+        icon: "book",
       },
+      {
+        href: "/docs/api-reference/security-storage",
+        label: "API: Security & Storage",
+        blurb: "CSRF, TOTP, OAuth, and db.Store.",
+        icon: "book",
+      },
+    ],
+  },
+  {
+    title: "Guides & Testing",
+    icon: "flask",
+    links: [
       {
         href: "/docs/faq",
         label: "FAQ",
         blurb: "Short answers to common questions.",
+        icon: "help",
       },
       {
         href: "/docs/testing",
-        label: "Testing & verification",
+        label: "Testing & Verification",
         blurb: "Prove the integration works.",
+        icon: "check",
       },
     ],
   },
