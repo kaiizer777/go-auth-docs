@@ -1,0 +1,241 @@
+import Link from "next/link";
+import {
+  Callout,
+  Code,
+  EndpointTable,
+  KeyTable,
+  PageHeader,
+  Section,
+  StatusBadge,
+} from "@/components";
+
+export default function MongoDatabase() {
+  return (
+    <div>
+      <PageHeader
+        kicker="Databases"
+        title="MongoDB 6.0+"
+        lede="Native mongo-driver/v2 adapter with replica-set transactions, 9-collection EnsureIndexes provisioning, TTL expiry indexes, and BSON backfills."
+      />
+
+      <Section title="Connection & MongoDBConfig">
+        <p>
+          Setting{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            DatabaseType = &quot;mongodb&quot;
+          </code>{" "}
+          invokes{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            mongostore.Connect(cfg)
+          </code>{" "}
+          with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            readpref.Primary()
+          </code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            writeconcern.Majority()
+          </code>
+          . After pinging the primary, startup runs{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            VerifyOAuthAccountTenantScope
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            EnsureIndexes
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            BackfillOAuthAccountVerified
+          </code>
+          , and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            BackfillMicrosoftOIDLinks
+          </code>
+          .
+        </p>
+        <Code
+          syncKey="db-engine"
+          tabs={[
+            {
+              label: "PostgreSQL",
+              lang: "go",
+              code: `cfg := config.DefaultConfig()
+cfg.BaseURL = "https://app.example.com"
+cfg.DatabaseType = "postgres"
+cfg.DatabaseURL = os.Getenv("DATABASE_URL")
+
+auth, err := goauth.New(cfg)`,
+            },
+            {
+              label: "MySQL",
+              lang: "go",
+              code: `cfg := config.DefaultConfig()
+cfg.BaseURL = "https://app.example.com"
+cfg.DatabaseType = "mysql"
+cfg.DatabaseURL = os.Getenv("DATABASE_URL") // parseTime=true required
+
+auth, err := goauth.New(cfg)`,
+            },
+            {
+              label: "MongoDB",
+              lang: "go",
+              code: `cfg := config.DefaultConfig()
+cfg.BaseURL = "https://app.example.com"
+cfg.DatabaseType = "mongodb"
+cfg.DatabaseURL = os.Getenv("MONGODB_URI") // mongodb+srv://... or replicaSet URI
+cfg.MongoDB = config.MongoDBConfig{
+    DatabaseName:             "goauth",
+    ConnectTimeout:           10 * time.Second,
+    ServerSelectionTimeout:   10 * time.Second,
+    MaxConnIdleTime:          30 * time.Minute,
+    AllowNonTransactionalMongo: false, // fail closed on standalone nodes
+}
+
+auth, err := goauth.New(cfg)
+if err != nil {
+    log.Fatal(err)
+}`,
+            },
+          ]}
+        />
+        <KeyTable
+          rows={[
+            ["Database / DatabaseName", "Pre-bound *mongo.Database handle or target database name when connecting via DatabaseURL."],
+            ["ConnectTimeout", "TCP/TLS handshake timeout for mongo-driver/v2 client connections."],
+            ["ServerSelectionTimeout", "Maximum time waiting for a primary/replica-set node selection."],
+            ["MaxConnIdleTime", "Maximum idle duration for pooled MongoDB sockets."],
+            ["AllowNonTransactionalMongo", "Dev-only opt-in that logs a warning and runs without session isolation on standalone nodes."],
+          ]}
+        />
+      </Section>
+
+      <Section title="Replica-set transactions">
+        <p>
+          Multi-document{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            Transaction(ctx, fn)
+          </code>{" "}
+          boundaries require a MongoDB replica set or sharded cluster. When
+          running against a standalone node (server error codes{" "}
+          <code className="font-mono text-[13px] text-zinc-200">115</code>,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">20</code>, or{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            CommandNotSupportedOnStandalone
+          </code>
+          ), the adapter fails closed with{" "}
+          <StatusBadge status={501} label="TRANSACTION_UNSUPPORTED" /> unless{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            cfg.MongoDB.AllowNonTransactionalMongo
+          </code>{" "}
+          is{" "}
+          <code className="font-mono text-[13px] text-zinc-200">true</code>.
+        </p>
+        <Callout variant="warning" title="Do not enable AllowNonTransactionalMongo in production">
+          <p>
+            Running without session isolation allows partial writes across
+            users, sessions, OAuth links, and claimed emails during concurrent
+            failures. Always deploy a replica set in production.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section title="Collections & EnsureIndexes">
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            EnsureIndexes(ctx, database)
+          </code>{" "}
+          idempotently provisions indexes across all nine collections and
+          explicitly drops the legacy{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            uq_oauth_accounts_provider_uid
+          </code>{" "}
+          index in favor of tenant-scoped uniqueness:
+        </p>
+        <KeyTable
+          rows={[
+            ["users", "Unique index uq_users_email with locale \"en\" strength-2 case-insensitive collation."],
+            ["sessions", "Unique session token index plus ttl_sessions_expiry (ExpireAfterSeconds(0))."],
+            ["verification_tokens", "Token hash index plus ttl_verification_tokens_expiry (ExpireAfterSeconds(0))."],
+            ["password_reset_tokens", "Token hash index plus ttl_password_reset_tokens_expiry (ExpireAfterSeconds(0))."],
+            ["claimed_emails", "Unique canonical normalized email claim index."],
+            ["oauth_accounts", "Tenant-scoped unique index; drops legacy uq_oauth_accounts_provider_uid during startup."],
+            ["totp_secrets", "Unique per-user TOTP secret index."],
+            ["totp_used_codes", "Replay-guard unique index plus ttl_totp_used_codes_expiry (ExpireAfterSeconds(300))."],
+            ["two_factor_tokens", "Challenge token index plus ttl_two_factor_tokens_expiry (ExpireAfterSeconds(0))."],
+          ]}
+        />
+      </Section>
+
+      <Section title="Backfills & error normalization">
+        <p>
+          Startup automatically runs{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            BackfillOAuthAccountVerified
+          </code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            BackfillMicrosoftOIDLinks
+          </code>
+          . For{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            claimed_emails
+          </code>
+          , invoke{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            mongostore.BackfillClaimedEmails(ctx, database)
+          </code>{" "}
+          explicitly — it streams 500-document batches with idempotent{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            $setOnInsert
+          </code>{" "}
+          promotion and aborts on multi-owner conflicts.
+        </p>
+        <Code
+          lang="go"
+          code={`res, err := mongostore.BackfillClaimedEmails(ctx, mongoDB)
+if err != nil {
+    // Aborts on multi-owner normalized email conflicts
+    log.Fatalf("mongo claimed_emails backfill failed: %v", err)
+}
+log.Printf("mongo claimed_emails backfilled: %+v", res)`}
+        />
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            NormalizeMongoError(err)
+          </code>{" "}
+          maps duplicate-key errors (code{" "}
+          <code className="font-mono text-[13px] text-zinc-200">11000</code> /{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            mongo.IsDuplicateKeyError
+          </code>
+          ) to the same domain sentinels as SQL engines:
+        </p>
+        <EndpointTable
+          rows={[
+            ["11000", "ErrEmailClaimed", "Duplicate key on claimed_emails."],
+            ["11000", "ErrEmailAlreadyExists", "Duplicate key on users (uq_users_email)."],
+            ["11000", "ErrTOTPCodeReplayed", "Duplicate key on totp_used_codes."],
+            ["11000", "ErrTOTPAlreadyEnabled", "Duplicate key on totp_secrets."],
+            ["11000", "ErrOAuthAccountAlreadyLinked", "Duplicate key on oauth_accounts."],
+          ]}
+        />
+        <p className="pt-1 text-sm text-zinc-400">
+          See also{" "}
+          <Link href="/docs/database" className="text-emerald-300 hover:underline">
+            database overview
+          </Link>
+          ,{" "}
+          <Link href="/docs/database/postgres" className="text-emerald-300 hover:underline">
+            PostgreSQL
+          </Link>
+          , and{" "}
+          <Link href="/docs/database/mysql" className="text-emerald-300 hover:underline">
+            MySQL 8.0+
+          </Link>
+          .
+        </p>
+      </Section>
+    </div>
+  );
+}
