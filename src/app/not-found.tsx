@@ -15,7 +15,7 @@ export default function NotFound() {
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
-          href="/"
+          href="/docs/installation"
           className="rounded-md bg-emerald-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
         >
           Back to docs

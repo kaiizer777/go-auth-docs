@@ -703,7 +703,7 @@ function findActiveSectionTitle(pathname: string | null, currentHash: string): s
 function BrandLogo({ onClick }: { onClick?: () => void }) {
   return (
     <Link
-      href="/"
+      href="/docs/installation"
       onClick={onClick}
       className="group flex shrink-0 items-center gap-2.5 rounded-md py-1 pr-1 transition-colors"
     >
@@ -1043,7 +1043,7 @@ export function Breadcrumbs() {
   if (!trail) return null;
   return (
     <nav aria-label="Breadcrumb" className="mb-6 text-xs text-zinc-500">
-      <Link href="/" className="hover:text-emerald-300">
+      <Link href="/docs/installation" className="hover:text-emerald-300">
         Documentation
       </Link>
       <span aria-hidden="true" className="mx-1.5 text-zinc-700">
