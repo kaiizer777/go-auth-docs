@@ -1223,7 +1223,7 @@ export function OnThisPage() {
       aria-label="On this page"
       className="docs-toc hidden w-64 shrink-0 xl:block 2xl:w-72"
     >
-      <div className="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col py-10 pr-2">
+      <div className="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col py-10 pr-4">
         <div className="mb-4 shrink-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
             On this page
