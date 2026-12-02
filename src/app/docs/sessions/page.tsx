@@ -1,5 +1,20 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Callout, Code, EndpointTable, KeyTable, PageHeader, Section } from "@/components";
+import {
+  Callout,
+  Code,
+  EndpointTable,
+  JsonDrawer,
+  KeyTable,
+  PageHeader,
+  Section,
+} from "@/components";
+
+export const metadata: Metadata = {
+  title: "Sessions — go-auth",
+  description:
+    "128-bit session IDs hashed with SHA-256 at rest, dual cookie/bearer transport binding, idle and absolute timeouts, rotation, revocation, and React TypeScript session management.",
+};
 
 export default function Sessions() {
   return (
@@ -54,11 +69,12 @@ export default function Sessions() {
           .
         </p>
         <Code
+          syncKey="sessions-mint"
           tabs={[
             {
               label: "Cookie",
-              code: `// POST /auth/login → 200 sets sid=HttpOnly;Secure;SameSite=Lax.
-// No token in the body: the browser carries it from here on.
+              code: `# POST /auth/login → 200 sets sid=HttpOnly;Secure;SameSite=Lax.
+# No token in the body: the browser carries it from here on.
 curl -c jar.txt -X POST localhost:8080/auth/login \\
   -H 'Content-Type: application/json' \\
   -d '{"email":"you@example.com","password":"..."}'`,
@@ -66,9 +82,9 @@ curl -c jar.txt -X POST localhost:8080/auth/login \\
             },
             {
               label: "Bearer",
-              code: `// POST /auth/login with X-Auth-Type: bearer → 200 returns
-// {"token": "<32-hex-char ID>"}. Send it back per request:
-// Authorization: Bearer <token>. Never log or persist it.
+              code: `# POST /auth/login with X-Auth-Type: bearer → 200 returns
+# {"token": "<32-hex-char ID>"}. Send it back per request:
+# Authorization: Bearer <token>. Never log or persist it.
 curl -X POST localhost:8080/auth/login \\
   -H 'Content-Type: application/json' -H 'X-Auth-Type: bearer' \\
   -d '{"email":"you@example.com","password":"..."}'`,
@@ -88,6 +104,67 @@ curl -X POST localhost:8080/auth/login \\
             ["POST", "/auth/logout", "Server-side invalidation plus cookie clearance."],
           ]}
         />
+        <div className="space-y-2">
+          <JsonDrawer
+            title="GET /auth/session"
+            status={200}
+            statusLabel="OK"
+            data={{
+              session: {
+                session_id:
+                  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                created_at: "2026-12-01T10:00:00Z",
+                last_active_at: "2026-12-01T10:14:22Z",
+                expires_at: "2026-12-02T10:00:00Z",
+                session_type: "cookie",
+              },
+            }}
+          />
+          <JsonDrawer
+            title="GET /auth/sessions"
+            status={200}
+            statusLabel="OK"
+            data={{
+              sessions: [
+                {
+                  session_id:
+                    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  created_at: "2026-12-01T10:00:00Z",
+                  last_active_at: "2026-12-01T10:14:22Z",
+                  expires_at: "2026-12-02T10:00:00Z",
+                  session_type: "cookie",
+                  is_current: true,
+                },
+                {
+                  session_id:
+                    "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                  created_at: "2026-11-30T18:30:00Z",
+                  last_active_at: "2026-12-01T08:05:10Z",
+                  expires_at: "2026-12-01T18:30:00Z",
+                  session_type: "bearer",
+                  is_current: false,
+                },
+              ],
+            }}
+          />
+          <JsonDrawer
+            title="POST /auth/session/rotate (Cookie mode)"
+            status={200}
+            statusLabel="OK"
+            data={{
+              message: "Session rotated successfully",
+            }}
+          />
+          <JsonDrawer
+            title="POST /auth/session/rotate (Bearer mode)"
+            status={200}
+            statusLabel="OK"
+            data={{
+              token: "9f86d081884c7d659a2feaa0c55ad015",
+              expires_at: "2026-12-02T10:15:00Z",
+            }}
+          />
+        </div>
       </Section>
       <Section title="Logout, revoke, rotate — which to use">
         <p>
@@ -105,6 +182,7 @@ curl -X POST localhost:8080/auth/login \\
       </Section>
       <Section title="Protecting a handler">
         <Code
+          lang="go"
           code={`// RequireAuth enforces transport binding and injects the session.
 mux.Handle("/api/profile", handler.RequireAuth(sessionSvc, cfg)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
     sess := handler.SessionFromContext(r.Context()) // *session.Session, never the raw ID
@@ -127,6 +205,197 @@ _ = newSess
 _ = newRawID`}
         />
       </Section>
+
+      <Section title="React active-sessions UI">
+        <p>
+          Manage active sessions in cookie mode: list sessions with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            is_current
+          </code>{" "}
+          detection, rotate the current session on privilege escalation, revoke
+          the current device, or invalidate all sessions with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            X-CSRF-Token
+          </code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            401 SESSION_INVALID
+          </code>{" "}
+          handling.
+        </p>
+        <Code
+          lang="tsx"
+          filename="ActiveSessionsPanel.tsx"
+          code={`import { useCallback, useEffect, useState } from "react";
+
+interface SessionWire {
+  session_id: string;
+  created_at: string;
+  last_active_at: string;
+  expires_at: string;
+  session_type: "cookie" | "bearer";
+}
+
+interface SessionListItem extends SessionWire {
+  is_current: boolean;
+}
+
+interface ApiErrorPayload {
+  code: string;
+  message: string;
+}
+
+async function parseError(res: Response): Promise<ApiErrorPayload> {
+  try {
+    const body = (await res.json()) as Partial<ApiErrorPayload>;
+    return {
+      code: typeof body.code === "string" ? body.code : "UNKNOWN_ERROR",
+      message: typeof body.message === "string" ? body.message : res.statusText,
+    };
+  } catch {
+    return { code: "UNKNOWN_ERROR", message: res.statusText };
+  }
+}
+
+export function ActiveSessionsPanel({
+  csrfToken,
+  onSessionInvalid,
+}: {
+  csrfToken: string;
+  onSessionInvalid: () => void;
+}) {
+  const [sessions, setSessions] = useState<SessionListItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadSessions = useCallback(async () => {
+    setError(null);
+    const res = await fetch("/auth/sessions", { credentials: "include" });
+    if (res.status === 401) {
+      onSessionInvalid();
+      return;
+    }
+    if (!res.ok) {
+      const err = await parseError(res);
+      setError(\`\${err.code}: \${err.message}\`);
+      setLoading(false);
+      return;
+    }
+    const data = (await res.json()) as { sessions: SessionListItem[] };
+    setSessions(data.sessions);
+    setLoading(false);
+  }, [onSessionInvalid]);
+
+  useEffect(() => {
+    void loadSessions();
+  }, [loadSessions]);
+
+  async function rotateCurrentSession() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/auth/session/rotate", {
+        method: "POST",
+        credentials: "include",
+        headers: { "X-CSRF-Token": csrfToken },
+      });
+      if (res.status === 401) {
+        onSessionInvalid();
+        return;
+      }
+      if (!res.ok) {
+        const err = await parseError(res);
+        setError(\`\${err.code}: \${err.message}\`);
+        return;
+      }
+      await loadSessions();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revokeCurrentSession() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/auth/session", {
+        method: "DELETE",
+        credentials: "include",
+        headers: { "X-CSRF-Token": csrfToken },
+      });
+      if (!res.ok && res.status !== 401) {
+        const err = await parseError(res);
+        setError(\`\${err.code}: \${err.message}\`);
+        return;
+      }
+      onSessionInvalid();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revokeAllSessions() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/auth/sessions", {
+        method: "DELETE",
+        credentials: "include",
+        headers: { "X-CSRF-Token": csrfToken },
+      });
+      if (!res.ok && res.status !== 401) {
+        const err = await parseError(res);
+        setError(\`\${err.code}: \${err.message}\`);
+        return;
+      }
+      setSessions([]);
+      onSessionInvalid();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loading) return <p>Loading active sessions...</p>;
+
+  return (
+    <div>
+      <div>
+        <button type="button" onClick={rotateCurrentSession} disabled={busy}>
+          Rotate current session
+        </button>
+        <button type="button" onClick={revokeCurrentSession} disabled={busy}>
+          Log out this device
+        </button>
+        <button type="button" onClick={revokeAllSessions} disabled={busy}>
+          Revoke all sessions
+        </button>
+      </div>
+
+      {error && <p role="alert">{error}</p>}
+
+      {sessions.length === 0 ? (
+        <p>No active sessions.</p>
+      ) : (
+        <ul>
+          {sessions.map((s) => (
+            <li key={s.session_id}>
+              <code>{s.session_id.slice(0, 12)}…</code>
+              <span>{s.session_type}</span>
+              {s.is_current && <span>Current</span>}
+              <time dateTime={s.last_active_at}>
+                Active {new Date(s.last_active_at).toLocaleString()}
+              </time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}`}
+        />
+      </Section>
+
       <Section title="Errors">
         <KeyTable
           rows={[
