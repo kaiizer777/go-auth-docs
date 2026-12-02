@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
+import { useDocsUI } from "@/docs-ui-context";
 import { NAV_SECTIONS, type NavIconId } from "@/nav";
 import { PREPARED_SEARCH_INDEX, QUICK_SUGGESTIONS } from "@/search-index";
 import {
@@ -725,19 +726,14 @@ function SidebarNav({
   headerAction?: ReactNode;
 }) {
   const pathname = usePathname();
+  const { sidebarToggles, setSidebarToggle } = useDocsUI();
   const [currentHash, setCurrentHash] = useState("");
   const [clickedKey, setClickedKey] = useState<string | null>(null);
-
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {};
-    for (const section of NAV_SECTIONS) {
-      initial[section.title] = Boolean(section.defaultOpen);
-    }
-    return initial;
-  });
+  const [sessionRouteOverrides, setSessionRouteOverrides] = useState<Record<string, boolean>>({});
 
   // Sync URL hash on mount, hashchange, popstate, and route transitions.
   useEffect(() => {
+    setSessionRouteOverrides({});
     const syncHash = () => setCurrentHash(window.location.hash || "");
     syncHash();
     window.addEventListener("hashchange", syncHash);
@@ -748,20 +744,34 @@ function SidebarNav({
     };
   }, [pathname]);
 
-  // Auto-expand whichever parent accordion contains the active route.
-  useEffect(() => {
-    const activeSection = findActiveSectionTitle(pathname, currentHash);
-    if (!activeSection) return;
-    setOpenSections((prev) => (prev[activeSection] ? prev : { ...prev, [activeSection]: true }));
-  }, [pathname, currentHash]);
+  const routeActiveSection = useMemo(
+    () => findActiveSectionTitle(pathname, currentHash),
+    [pathname, currentHash],
+  );
 
   const activeItemKey = useMemo(
     () => resolveActiveItemKey(pathname, currentHash, clickedKey),
     [pathname, currentHash, clickedKey],
   );
 
-  function toggleSection(title: string) {
-    setOpenSections((prev) => ({ ...prev, [title]: !prev[title] }));
+  function isSectionOpen(title: string, defaultOpen?: boolean): boolean {
+    if (title === routeActiveSection) {
+      const override = sessionRouteOverrides[title];
+      return override !== undefined ? override : true;
+    }
+    const persisted = sidebarToggles[title];
+    if (persisted !== undefined) {
+      return persisted;
+    }
+    return routeActiveSection === null ? Boolean(defaultOpen) : false;
+  }
+
+  function toggleSection(title: string, currentOpen: boolean) {
+    const nextOpen = !currentOpen;
+    if (title === routeActiveSection) {
+      setSessionRouteOverrides((prev) => ({ ...prev, [title]: nextOpen }));
+    }
+    setSidebarToggle(title, nextOpen);
   }
 
   return (
@@ -775,12 +785,12 @@ function SidebarNav({
       <nav aria-label="Documentation sections" className="flex-1 overflow-y-auto overscroll-contain">
         <div className="divide-y divide-white/[0.08]">
           {NAV_SECTIONS.map((section) => {
-            const isOpen = Boolean(openSections[section.title]);
+            const isOpen = isSectionOpen(section.title, section.defaultOpen);
             return (
               <div key={section.title} className="py-1.5">
                 <button
                   type="button"
-                  onClick={() => toggleSection(section.title)}
+                  onClick={() => toggleSection(section.title, isOpen)}
                   aria-expanded={isOpen}
                   className="group flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-[13px] font-medium text-zinc-200 transition-colors hover:bg-white/[0.04] hover:text-white"
                 >

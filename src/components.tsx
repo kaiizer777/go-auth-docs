@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { useDocsUI } from "@/docs-ui-context";
 import { attemptCopy, clampTabIndex, slugifySectionTitle } from "@/lib/docs-ui";
 import {
   activeSnippetTabs,
@@ -14,8 +15,6 @@ import {
   splitTokensByLine,
   tokenizeSnippet,
 } from "@/lib/snippet-ui";
-
-const CODE_SYNC_EVENT = "go-auth-docs:code-tab-sync";
 
 function useCopyFeedback() {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
@@ -109,62 +108,26 @@ export function Code({
   syncKey?: string;
 }) {
   const list = activeSnippetTabs(tabs);
-  const [active, setActive] = useState(0);
+  const { getCodeTabLabel, setCodeTabLabel } = useDocsUI();
+  const [localActive, setLocalActive] = useState(0);
   const { copyState, triggerCopy } = useCopyFeedback();
-  const clamped = clampTabIndex(active, list?.length ?? 0);
   const tablistId = useId();
   const tabId = (i: number) => `${tablistId}-tab-${i}`;
   const storageKey = snippetSyncStorageKey(syncKey);
 
-  useEffect(() => {
-    if (!storageKey || list === undefined) return;
-
-    try {
-      const stored = window.localStorage.getItem(storageKey);
-      if (stored !== null) {
-        setActive((prev) => resolveSyncedTabIndex(list, stored, prev));
-      }
-    } catch {
-      // Ignore storage access errors in restricted/private contexts.
-    }
-
-    function onStorage(e: StorageEvent) {
-      if (e.key !== storageKey || list === undefined) return;
-      setActive((prev) => resolveSyncedTabIndex(list, e.newValue, prev));
-    }
-
-    function onSyncEvent(e: Event) {
-      if (list === undefined) return;
-      const detail = (e as CustomEvent<{ key?: string; label?: string }>).detail;
-      if (!detail || detail.key !== storageKey || typeof detail.label !== "string") {
-        return;
-      }
-      setActive((prev) => resolveSyncedTabIndex(list, detail.label, prev));
-    }
-
-    window.addEventListener("storage", onStorage);
-    window.addEventListener(CODE_SYNC_EVENT, onSyncEvent);
-    return () => {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener(CODE_SYNC_EVENT, onSyncEvent);
-    };
-  }, [storageKey, list]);
+  const storedLabel = storageKey ? getCodeTabLabel(syncKey) : undefined;
+  const rawActive =
+    storageKey && list !== undefined && storedLabel !== undefined
+      ? resolveSyncedTabIndex(list, storedLabel, localActive)
+      : localActive;
+  const clamped = clampTabIndex(rawActive, list?.length ?? 0);
 
   function selectTab(nextIndex: number) {
-    setActive(nextIndex);
+    setLocalActive(nextIndex);
     if (!storageKey || list === undefined) return;
     const chosen = list[nextIndex];
     if (!chosen) return;
-    try {
-      window.localStorage.setItem(storageKey, chosen.label);
-    } catch {
-      // Ignore storage quota/access errors.
-    }
-    window.dispatchEvent(
-      new CustomEvent(CODE_SYNC_EVENT, {
-        detail: { key: storageKey, label: chosen.label },
-      }),
-    );
+    setCodeTabLabel(syncKey, chosen.label);
   }
 
   function onTabKeyDown(e: KeyboardEvent<HTMLDivElement>) {
