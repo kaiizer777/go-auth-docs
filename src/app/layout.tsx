@@ -39,7 +39,7 @@ export default function RootLayout({
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 -z-10 border-b border-white/[0.08] bg-[#09090b]/80 shadow-[0_1px_0_rgba(255,255,255,0.03)] backdrop-blur-md"
                 />
-                <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+                <div className="flex h-12 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
                   <MobileNav />
                   <SiteSearch />
                   <HeaderActions />

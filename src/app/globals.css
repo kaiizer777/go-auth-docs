@@ -8,6 +8,12 @@ html {
   scroll-behavior: smooth;
 }
 
+@media (min-width: 1024px) {
+  html {
+    font-size: 90%;
+  }
+}
+
 html[data-hydrating="true"] *,
 html[data-hydrating="true"] *::before,
 html[data-hydrating="true"] *::after {
@@ -158,7 +164,7 @@ table {
 
 .docs-code-line {
   display: block;
-  min-height: 1.625em;
+  min-height: 1.55em;
   padding-inline: 1rem;
   border-left: 2px solid transparent;
 }

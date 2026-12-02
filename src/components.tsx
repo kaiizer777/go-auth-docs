@@ -48,7 +48,7 @@ export function PageHeader({
   lede: string;
 }) {
   return (
-    <div className="mb-8">
+    <div className="mb-6">
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-400">
         {kicker}
       </p>
@@ -73,7 +73,7 @@ export function Section({
 }) {
   const sectionId = id ?? slugifySectionTitle(title);
   return (
-    <section id={sectionId} className="mb-8 scroll-mt-20">
+    <section id={sectionId} className="mb-6 scroll-mt-20">
       <h2 className="mb-3 text-lg font-semibold tracking-tight text-zinc-100">
         {title}
       </h2>
@@ -243,7 +243,7 @@ export function Code({
         id={list !== undefined ? `${tablistId}-panel` : undefined}
         aria-labelledby={list !== undefined ? tabId(clamped) : undefined}
         tabIndex={list !== undefined ? 0 : undefined}
-        className="overflow-x-auto py-3.5 text-[13px] leading-relaxed text-zinc-200"
+        className="overflow-x-auto py-3.5 text-[13px] leading-[1.55] text-zinc-200"
       >
         <code className="block min-w-max">
           {lines.map((lineTokens, lineIdx) => {
@@ -284,10 +284,10 @@ export function KeyTable({ rows }: { rows: [string, string][] }) {
         <tbody>
           {rows.map(([key, value]) => (
             <tr key={key} className="border-b border-zinc-800/70 last:border-0">
-              <td className="w-56 shrink-0 px-4 py-2.5 align-top font-mono text-[13px] text-emerald-300">
+              <td className="w-56 shrink-0 px-4 py-2 align-top font-mono text-[13px] text-emerald-300">
                 {key}
               </td>
-              <td className="px-4 py-2.5 text-zinc-400">{value}</td>
+              <td className="px-4 py-2 text-zinc-400">{value}</td>
             </tr>
           ))}
         </tbody>
@@ -310,13 +310,13 @@ export function EndpointTable({
               key={`${method} ${path}`}
               className="border-b border-zinc-800/70 last:border-0"
             >
-              <td className="whitespace-nowrap px-4 py-2.5 align-top font-mono text-[13px] font-semibold text-emerald-300">
+              <td className="whitespace-nowrap px-4 py-2 align-top font-mono text-[13px] font-semibold text-emerald-300">
                 {method}
               </td>
-              <td className="whitespace-nowrap px-4 py-2.5 align-top font-mono text-[13px] text-zinc-200">
+              <td className="whitespace-nowrap px-4 py-2 align-top font-mono text-[13px] text-zinc-200">
                 {path}
               </td>
-              <td className="px-4 py-2.5 text-zinc-400">{notes}</td>
+              <td className="px-4 py-2 text-zinc-400">{notes}</td>
             </tr>
           ))}
         </tbody>
@@ -541,7 +541,7 @@ export function JsonDrawer({
       </div>
       {open && (
         <div id={panelId} className="border-t border-zinc-800/70">
-          <pre className="overflow-x-auto p-4 text-[13px] leading-relaxed text-zinc-200">
+          <pre className="overflow-x-auto p-4 text-[13px] leading-[1.55] text-zinc-200">
             <code>
               {tokens.map((tok, i) =>
                 tok.kind === "plain" ? (

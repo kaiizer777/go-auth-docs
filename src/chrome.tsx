@@ -776,7 +776,7 @@ function SidebarNav({
 
   return (
     <div className="flex h-full flex-col bg-[#09090b] text-zinc-100">
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] px-4">
+      <div className="flex h-12 shrink-0 items-center justify-between border-b border-white/[0.08] px-4">
         <BrandLogo onClick={onNavigate} />
         {headerAction}
       </div>
@@ -867,7 +867,7 @@ function SidebarNav({
 
 export function Sidebar() {
   return (
-    <aside className="sticky top-0 hidden h-[100dvh] w-68 shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#09090b] lg:block">
+    <aside className="sticky top-0 hidden h-[100dvh] w-[15.25rem] shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#09090b] lg:block">
       <SidebarNav />
     </aside>
   );
@@ -1223,7 +1223,7 @@ export function OnThisPage() {
       aria-label="On this page"
       className="docs-toc hidden w-64 shrink-0 xl:block 2xl:w-72"
     >
-      <div className="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col py-10 pr-4">
+      <div className="sticky top-12 flex h-[calc(100dvh-3rem)] flex-col py-10 pr-4">
         <div className="mb-4 shrink-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
             On this page
