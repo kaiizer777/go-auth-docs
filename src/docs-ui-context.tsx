@@ -1,0 +1,253 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
+import type { ReactNode } from "react";
+import { snippetSyncStorageKey } from "@/lib/snippet-ui";
+
+export type DocsTheme = "dark" | "light";
+
+export interface DocsUISnapshot {
+  readonly theme: DocsTheme;
+  readonly codeTabs: Readonly<Record<string, string>>;
+  readonly sidebarToggles: Readonly<Record<string, boolean>>;
+}
+
+export interface DocsUIContextValue extends DocsUISnapshot {
+  setTheme: (theme: DocsTheme) => void;
+  getCodeTabLabel: (syncKey: string | undefined) => string | undefined;
+  setCodeTabLabel: (syncKey: string | undefined, label: string) => void;
+  setSidebarToggle: (title: string, open: boolean) => void;
+}
+
+const THEME_STORAGE_KEY = "go-auth-docs:theme";
+const SIDEBAR_STORAGE_KEY = "go-auth-docs:sidebar-toggles";
+const CODE_TAB_PREFIX = "go-auth-docs:code-tab:";
+const DB_ENGINE_STORAGE_KEY = "go-auth-docs:code-tab:db-engine";
+const CODE_LANG_STORAGE_KEY = "go-auth-docs:code-lang";
+
+const SERVER_SNAPSHOT: DocsUISnapshot = {
+  theme: "dark",
+  codeTabs: {},
+  sidebarToggles: {},
+};
+
+const listeners = new Set<() => void>();
+let currentSnapshot: DocsUISnapshot | null = null;
+
+function setCookie(name: string, value: string) {
+  if (typeof document === "undefined") return;
+  document.cookie = `${name}=${encodeURIComponent(value)};path=/;max-age=31536000;SameSite=Lax`;
+}
+
+function readThemeFromStorage(): DocsTheme {
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return raw === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+function readSidebarTogglesFromStorage(): Record<string, boolean> {
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    const result: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === "boolean") result[k] = v;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function readCodeTabsFromStorage(): Record<string, string> {
+  const result: Record<string, string> = {};
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (!key || !key.startsWith(CODE_TAB_PREFIX)) continue;
+      const val = window.localStorage.getItem(key);
+      if (val !== null) result[key] = val;
+    }
+  } catch {
+    // Ignore storage access errors in restricted/private contexts.
+  }
+  return result;
+}
+
+function readSnapshotFromStorage(): DocsUISnapshot {
+  return {
+    theme: readThemeFromStorage(),
+    codeTabs: readCodeTabsFromStorage(),
+    sidebarToggles: readSidebarTogglesFromStorage(),
+  };
+}
+
+function getClientSnapshot(): DocsUISnapshot {
+  if (currentSnapshot === null) {
+    currentSnapshot = readSnapshotFromStorage();
+  }
+  return currentSnapshot;
+}
+
+function getServerSnapshot(): DocsUISnapshot {
+  return SERVER_SNAPSHOT;
+}
+
+function emitChange() {
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+function syncDomPreferences(storageKey: string, label: string) {
+  if (typeof document === "undefined") return;
+  if (storageKey === DB_ENGINE_STORAGE_KEY) {
+    document.documentElement.dataset.dbEngine = label;
+    setCookie("go-auth-docs-db-engine", label);
+    return;
+  }
+  document.documentElement.dataset.codeLang = label;
+  setCookie("go-auth-docs-code-lang", label);
+  try {
+    window.localStorage.setItem(CODE_LANG_STORAGE_KEY, label);
+  } catch {
+    // Ignore storage quota/access errors.
+  }
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+
+  const onStorage = (e: StorageEvent) => {
+    if (
+      e.key === null ||
+      e.key === THEME_STORAGE_KEY ||
+      e.key === SIDEBAR_STORAGE_KEY ||
+      e.key.startsWith(CODE_TAB_PREFIX)
+    ) {
+      currentSnapshot = readSnapshotFromStorage();
+      emitChange();
+    }
+  };
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", onStorage);
+  }
+
+  return () => {
+    listeners.delete(listener);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", onStorage);
+    }
+  };
+}
+
+function updateTheme(theme: DocsTheme) {
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore storage quota/access errors.
+  }
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.theme = theme;
+    setCookie("go-auth-docs-theme", theme);
+  }
+  const prev = getClientSnapshot();
+  if (prev.theme === theme) return;
+  currentSnapshot = { ...prev, theme };
+  emitChange();
+}
+
+function updateCodeTab(syncKey: string | undefined, label: string) {
+  const storageKey = snippetSyncStorageKey(syncKey);
+  if (!storageKey) return;
+  try {
+    window.localStorage.setItem(storageKey, label);
+  } catch {
+    // Ignore storage quota/access errors.
+  }
+  syncDomPreferences(storageKey, label);
+  const prev = getClientSnapshot();
+  if (prev.codeTabs[storageKey] === label) return;
+  currentSnapshot = {
+    ...prev,
+    codeTabs: { ...prev.codeTabs, [storageKey]: label },
+  };
+  emitChange();
+}
+
+function updateSidebarToggle(title: string, open: boolean) {
+  const prev = getClientSnapshot();
+  if (prev.sidebarToggles[title] === open) return;
+  const nextToggles = { ...prev.sidebarToggles, [title]: open };
+  try {
+    window.localStorage.setItem(
+      SIDEBAR_STORAGE_KEY,
+      JSON.stringify(nextToggles),
+    );
+  } catch {
+    // Ignore storage quota/access errors.
+  }
+  currentSnapshot = { ...prev, sidebarToggles: nextToggles };
+  emitChange();
+}
+
+const DocsUIContext = createContext<DocsUIContextValue | null>(null);
+
+export function DocsUIProvider({ children }: { children: ReactNode }) {
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    getClientSnapshot,
+    getServerSnapshot,
+  );
+
+  // Release the hydration transition lock after the first painted frame.
+  useEffect(() => {
+    let rafId = 0;
+    rafId = window.requestAnimationFrame(() => {
+      delete document.documentElement.dataset.hydrating;
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
+
+  const value = useMemo<DocsUIContextValue>(
+    () => ({
+      theme: snapshot.theme,
+      codeTabs: snapshot.codeTabs,
+      sidebarToggles: snapshot.sidebarToggles,
+      setTheme: updateTheme,
+      getCodeTabLabel: (syncKey) => {
+        const storageKey = snippetSyncStorageKey(syncKey);
+        return storageKey ? snapshot.codeTabs[storageKey] : undefined;
+      },
+      setCodeTabLabel: updateCodeTab,
+      setSidebarToggle: updateSidebarToggle,
+    }),
+    [snapshot],
+  );
+
+  return (
+    <DocsUIContext.Provider value={value}>{children}</DocsUIContext.Provider>
+  );
+}
+
+export function useDocsUI(): DocsUIContextValue {
+  const ctx = useContext(DocsUIContext);
+  if (!ctx) {
+    throw new Error("useDocsUI must be used within DocsUIProvider");
+  }
+  return ctx;
+}
