@@ -236,7 +236,7 @@ export function SiteSearch() {
           setIsOpen(false);
         }
       }}
-      className="relative ml-auto w-full max-w-[13rem] sm:max-w-xs md:max-w-sm lg:ml-0 lg:max-w-md"
+      className="relative ml-auto w-full max-w-[17rem] sm:max-w-[26rem] md:max-w-[31rem] lg:ml-0 lg:max-w-xl"
     >
       <div className="group relative flex items-center">
         <svg
@@ -1173,16 +1173,9 @@ export function OnThisPage() {
     >
       <div className="sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto overscroll-contain py-10 pr-2">
         <div className="mb-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-              On this page
-            </p>
-            {progress > 0 && (
-              <span className="font-mono text-[10px] tabular-nums text-zinc-500">
-                {progress}%
-              </span>
-            )}
-          </div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+            On this page
+          </p>
           <div
             aria-hidden="true"
             className="mt-2 h-px w-full overflow-hidden rounded-full bg-white/[0.06]"
