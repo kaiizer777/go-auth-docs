@@ -861,27 +861,6 @@ function SidebarNav({
           })}
         </div>
       </nav>
-
-      {/* Pinned Footer Bar */}
-      <div className="flex shrink-0 items-center justify-between border-t border-white/[0.08] bg-[#09090b] px-3.5 py-2.5">
-        <a
-          href="https://github.com/kaiizer777/go-auth"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="GO-Auth GitHub repository"
-          title="GitHub repository"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            fill="currentColor"
-            className="h-4 w-4"
-          >
-            <path d="M8 1.25a6.75 6.75 0 0 0-2.13 13.15c.34.06.46-.15.46-.33v-1.17c-1.88.41-2.28-.9-2.28-.9-.3-.78-.75-.99-.75-.99-.61-.42.05-.41.05-.41.68.05 1.04.7 1.04.7.6 1.03 1.58.73 1.97.56.06-.44.23-.73.43-.9-1.5-.17-3.08-.75-3.08-3.34 0-.74.26-1.34.7-1.82-.07-.17-.3-.86.07-1.79 0 0 .57-.18 1.86.7a6.45 6.45 0 0 1 3.39 0c1.29-.88 1.86-.7 1.86-.7.37.93.14 1.62.07 1.79.44.48.7 1.08.7 1.82 0 2.6-1.58 3.17-3.09 3.34.24.21.46.62.46 1.25v1.85c0 .18.12.4.47.33A6.75 6.75 0 0 0 8 1.25Z" />
-          </svg>
-        </a>
-      </div>
     </div>
   );
 }
