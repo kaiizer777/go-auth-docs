@@ -302,8 +302,8 @@ func NewServiceWithStore(store db.Store, cfg config.TOTPConfig, limiter Limiter,
         <KeyTable
           rows={[
             [
-              "Hooks",
-              "Simple hook callbacks (SendVerificationEmail, SendPasswordResetEmail); goauth.NewWithStore wraps them via AsyncDispatcher, while auth.NewWithStore takes auth.EmailDispatcher directly.",
+              "DispatcherConfig",
+              "Settings struct for NewAsyncDispatcher: BaseURL, EmailDispatchTimeout, DisableAsyncEmailDispatch, SendVerificationEmail, and SendPasswordResetEmail.",
             ],
             [
               "Dispatcher",
