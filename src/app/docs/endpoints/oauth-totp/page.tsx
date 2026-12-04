@@ -9,7 +9,7 @@ import {
   StatusBadge,
 } from "@/components";
 
-export default function OAuthTotpEndpointsPage() {
+export default function OAuthTOTPEndpointsPage() {
   return (
     <div>
       <PageHeader

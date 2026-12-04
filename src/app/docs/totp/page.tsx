@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     "RFC 6238 TOTP two-factor authentication with AES-256-GCM secrets, Argon2id backup codes, dual-key rate limits, challenge tokens, and replay-proof verification.",
 };
 
-export default function Totp() {
+export default function TOTP() {
   return (
     <div>
       <PageHeader
@@ -291,7 +291,7 @@ enabled, err := totpSvc.Status(ctx, userID)`}
             {
               label: "Enroll & Confirm",
               lang: "tsx",
-              filename: "TotpSetup.tsx",
+              filename: "TOTPSetup.tsx",
               code: `import { useState } from "react";
 
 interface EnrollmentResponse {
@@ -310,7 +310,7 @@ interface ApiErrorPayload {
   message: string;
 }
 
-export function TotpSetup({ csrfToken }: { csrfToken: string }) {
+export function TOTPSetup({ csrfToken }: { csrfToken: string }) {
   const [setup, setSetup] = useState<EnrollmentResponse | null>(null);
   const [code, setCode] = useState("");
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
@@ -401,7 +401,7 @@ export function TotpSetup({ csrfToken }: { csrfToken: string }) {
             {
               label: "Challenge & Backup",
               lang: "tsx",
-              filename: "TotpChallengeForm.tsx",
+              filename: "TOTPChallengeForm.tsx",
               code: `import { useState } from "react";
 
 interface ApiErrorPayload {
@@ -409,7 +409,7 @@ interface ApiErrorPayload {
   message: string;
 }
 
-export function TotpChallengeForm({
+export function TOTPChallengeForm({
   challengeToken,
   csrfToken,
   onAuthenticated,
