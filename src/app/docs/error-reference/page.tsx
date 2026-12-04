@@ -28,7 +28,7 @@ export default function ErrorReference() {
         <Code
           code={`// New for fresh failures, Wrap to attach a cause without leaking it.
 if cfg.BaseURL == "" {
-    return autherr.New(autherr.CodeInvalidConfig, "BaseURL is required")
+    return autherr.New(autherr.CodeInvalidConfig, "BaseURL is required", nil)
 }
 if err := store.CreateUser(ctx, u); err != nil {
     return autherr.Wrap(err, autherr.CodeDatabaseAdapterFailed, "create user")
