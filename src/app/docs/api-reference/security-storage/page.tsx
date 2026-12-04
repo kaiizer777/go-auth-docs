@@ -313,6 +313,10 @@ func IsCommonPassword(password string) bool`}
               "Composes TOTPSecretStore, TOTPBackupCodeStore (UpdateBackupCodesCAS), TOTPRewrapStore (ListSecretsForRewrap, UpdateSecretForRewrap), TOTPReplayStore, and TOTPChallengeStore.",
             ],
             [
+              "db.TOTPSecret",
+              "Persisted TOTP record (TableName() -> \"totp_secrets\") with fields ID, UserID, EncryptedSecret (json:\"-\"), BackupCodes (json:\"-\"), Enabled, CreatedAt, UpdatedAt; LogValue() redacts encrypted_secret and backup_codes as [REDACTED].",
+            ],
+            [
               "ClaimedEmailStore",
               "Cross-table email ownership serialization: Claim, Get, Release, ReleaseByUserID.",
             ],

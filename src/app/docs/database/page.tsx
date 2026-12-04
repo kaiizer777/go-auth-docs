@@ -41,7 +41,7 @@ export default function Database() {
             ["VerificationTokens() VerificationTokenStore", "Single-use email verification tokens with hash lookup and expiry cleanup."],
             ["PasswordResetTokens() PasswordResetTokenStore", "Single-use password reset tokens scoped to user accounts."],
             ["OAuthAccounts() OAuthAccountStore", "Composed of OAuthLinkStore (provider links keyed by provider_id, provider_tenant_id, provider_user_id) and OAuthTokenGrantStore (encrypted token grants and CAS rotation)."],
-            ["TOTP() TOTPStore", "Composed of TOTPSecretStore, TOTPBackupCodeStore (UpdateBackupCodesCAS), TOTPRewrapStore, TOTPReplayStore, and TOTPChallengeStore."],
+            ["TOTP() TOTPStore", "Composed of TOTPSecretStore (persisting db.TOTPSecret in totp_secrets), TOTPBackupCodeStore (UpdateBackupCodesCAS), TOTPRewrapStore, TOTPReplayStore, and TOTPChallengeStore."],
             ["ClaimedEmails() ClaimedEmailStore", "Canonical normalized email claims enforcing cross-account uniqueness before link or signup."],
           ]}
         />

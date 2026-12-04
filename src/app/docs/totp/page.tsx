@@ -34,7 +34,7 @@ export default function Totp() {
             ],
             [
               "Secrets at rest",
-              "AES-256-GCM with a fresh CSPRNG nonce per encryption; never logged.",
+              "Persisted as db.TOTPSecret (TableName() -> \"totp_secrets\"): AES-256-GCM EncryptedSecret with a fresh CSPRNG nonce per encryption and json:\"-\" tags; LogValue() redacts encrypted_secret and backup_codes as [REDACTED].",
             ],
             [
               "Backup codes",
