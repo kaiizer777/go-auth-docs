@@ -22,11 +22,11 @@ export default function Installation() {
       </Section>
       <Section title="Install">
         <Code
-          code={`go get github.com/kaiizer777/go-auth
+          code={`go get github.com/kaiizer777/go-auth@v0.3.0
 # Plus your storage adapter submodule:
-go get github.com/kaiizer777/go-auth/db/gorm   # PostgreSQL / MySQL
+go get github.com/kaiizer777/go-auth/db/gorm@v0.3.0   # PostgreSQL / MySQL
 # or:
-go get github.com/kaiizer777/go-auth/db/mongo  # MongoDB`}
+go get github.com/kaiizer777/go-auth/db/mongo@v0.3.0  # MongoDB`}
           lang="sh"
         />
       </Section>
@@ -74,7 +74,7 @@ go run ./...`,
         <Code
           code={`cfg := config.DefaultConfig() // validated, secure-by-default values
 if err := cfg.Validate(); err != nil {
-    log.Fatalf("invalid config: %v", err) // INVALID_CONFIG → fix before serving
+    log.Fatalf("invalid config: %v", err) // autherr.CodeInvalidConfig → fix before serving
 }`}
         />
       </Section>

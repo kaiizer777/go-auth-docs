@@ -11,8 +11,8 @@ export default function Quickstart() {
       />
       <Section title="Install">
         <Code
-          code={`go get github.com/kaiizer777/go-auth
-go get github.com/kaiizer777/go-auth/db/gorm`}
+          code={`go get github.com/kaiizer777/go-auth@v0.3.0
+go get github.com/kaiizer777/go-auth/db/gorm@v0.3.0`}
           lang="sh"
         />
       </Section>
@@ -59,7 +59,7 @@ http.ListenAndServe(":8080", auth.Handler)`}
               label: "Go",
               code: `// Signup dispatches the verification email off the request path.
 if err := svc.SignUp(ctx, "you@example.com", "correct horse staple long enough"); err != nil {
-    errors.WriteHTTP(w, err) // INVALID_EMAIL, PASSWORD_TOO_* → 400
+    autherr.WriteHTTP(w, err) // e.g. autherr.CodeInvalidEmail → 400
     return
 }`,
             },
@@ -68,9 +68,9 @@ if err := svc.SignUp(ctx, "you@example.com", "correct horse staple long enough")
       </Section>
       <Section title="When it fails">
         <p>
-          Missing mailer hooks surface EMAIL_HOOK_NIL at dispatch; an invalid
-          BaseURL fails config validation before serving. Error shapes are
-          stable — see{" "}
+          Missing mailer hooks fail loudly at dispatch; an invalid
+          BaseURL fails config validation (autherr.CodeInvalidConfig) before
+          serving. Error shapes are stable — see{" "}
           <Link href="/docs/errors" className="text-emerald-300 hover:underline">
             error handling
           </Link>
@@ -79,7 +79,7 @@ if err := svc.SignUp(ctx, "you@example.com", "correct horse staple long enough")
         <Callout variant="warning" title="Nil hooks fail loudly">
           <p>
             Leave SendVerificationEmail unset and signup-related dispatch
-            returns EMAIL_HOOK_NIL instead of silently dropping the email.
+            returns an error instead of silently dropping the email.
             Wire a real provider — even a logging stub in development — before
             exposing signup.
           </p>
