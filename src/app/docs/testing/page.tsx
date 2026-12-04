@@ -31,7 +31,7 @@ export default function Testing() {
           <code className="font-mono text-[13px] text-zinc-200">
             github.com/kaiizer777/go-auth/tests
           </code>{" "}
-          submodule (
+          submodule (<code className="font-mono text-[13px] text-zinc-200">v0.3.0</code>,{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             cd tests &amp;&amp; go test ./...
           </code>
@@ -68,8 +68,17 @@ export default function Testing() {
       </Section>
       <Section title="Handler-level check">
         <p>
-          Spin the real handler over httptest and assert the wire envelope —
-          code, status, and shape — not internals.
+          Spin the real handler (either{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            auth.Handler
+          </code>{" "}
+          or the pure-assembler{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            handler.New(cfg, authSvc, ...)
+          </code>
+          ) over httptest and assert the{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr</code>{" "}
+          wire envelope — code, status, and shape — not internals.
         </p>
         <Code
           code={`req := httptest.NewRequest(http.MethodPost, "/auth/login", strings.NewReader(payload))

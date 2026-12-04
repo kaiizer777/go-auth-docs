@@ -428,7 +428,8 @@ const { enabled }: { enabled: boolean } = await res.json();`,
           <code className="text-zinc-200">PreAuthMiddleware</code>. Aliases:{" "}
           <code className="text-zinc-200">POST /auth/totp/backup-code</code>,{" "}
           <code className="text-zinc-200">POST /api/auth/totp/backup</code>, and{" "}
-          <code className="text-zinc-200">POST /api/auth/totp/backup-code</code>.
+          <code className="text-zinc-200">POST /api/auth/totp/backup-code</code>{" "}
+          (Go sentinel: <code className="text-zinc-200">autherr.ErrBackupCodeInvalid</code>).
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Cookie / Bearer" />
