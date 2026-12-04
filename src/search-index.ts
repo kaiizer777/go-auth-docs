@@ -446,7 +446,27 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     ],
   },
   "/docs/core-auth": {
-    keywords: ["argon2id", "password", "hash", "reset", "verification", "enumeration"],
+    keywords: [
+      "argon2id",
+      "password",
+      "hash",
+      "reset",
+      "verification",
+      "enumeration",
+      "goauth.Auth",
+      "NewWithStore",
+      "OAuthService",
+      "TOTPService",
+      "WithOAuthProvider",
+      "WithOAuthRegistry",
+      "ValidateForExternalStore",
+    ],
+    sections: [
+      {
+        title: "Facade (goauth.Auth)",
+        blurb: "Top-level facade with OAuthService(), TOTPService(), and goauth.Option.",
+      },
+    ],
   },
   "/docs/security": {
     keywords: ["threat model", "csrf", "rate limit", "hsts", "constant time", "headers"],

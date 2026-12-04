@@ -54,6 +54,7 @@ const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
     ["Anti-enumeration"],
     ["Requesting a reset"],
     ["Signing up and logging in"],
+    ["Facade (goauth.Auth)"],
     ["Endpoints"],
   ],
   "/docs/database": [
