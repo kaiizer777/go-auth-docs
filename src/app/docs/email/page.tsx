@@ -10,11 +10,22 @@ export default function Email() {
       />
       <Section title="Callbacks">
         <Code
-          code={`type SendVerificationEmailFunc func(ctx context.Context, p VerificationEmailPayload) error\ntype SendPasswordResetEmailFunc func(ctx context.Context, p PasswordResetEmailPayload) error`}
+          code={`type EmailDispatcher interface {
+    DispatchVerification(ctx context.Context, p email.VerificationEmailPayload) error
+    DispatchPasswordReset(ctx context.Context, p email.PasswordResetEmailPayload) error
+}
+
+type SendVerificationEmailFunc func(ctx context.Context, p VerificationEmailPayload) error
+type SendPasswordResetEmailFunc func(ctx context.Context, p PasswordResetEmailPayload) error`}
         />
         <p>
-          Payloads carry UserID, To, Token, URL, and ExpiresAt. URLs are built
-          from your BaseURL:{" "}
+          <code className="font-mono text-[13px] text-zinc-200">email.NewAsyncDispatcher</code>{" "}
+          implements{" "}
+          <code className="font-mono text-[13px] text-zinc-200">auth.EmailDispatcher</code>{" "}
+          and is passed directly to{" "}
+          <code className="font-mono text-[13px] text-zinc-200">auth.NewWithStore(cfg, store, dispatcher)</code>
+          . Payloads carry UserID, To, Token, URL, and ExpiresAt. URLs are
+          built from your BaseURL:{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             {"{BaseURL}/auth/verify/email?token={token}"}
           </code>{" "}
@@ -27,25 +38,33 @@ export default function Email() {
       </Section>
       <Section title="Wiring the hooks">
         <Code
-          code={`cfg.BaseURL = "https://app.example.com"
-cfg.SendVerificationEmail = func(ctx context.Context, p email.VerificationEmailPayload) error {
-    // p.To, p.Token, p.URL ({BaseURL}/auth/verify/email?token=...), p.ExpiresAt
-    return mailer.Send(p.To, "Verify your email", p.URL)
+          code={`disp := email.NewAsyncDispatcher(email.DispatcherConfig{
+    BaseURL:              "https://app.example.com",
+    EmailDispatchTimeout: 10 * time.Second,
+    SendVerificationEmail: func(ctx context.Context, p email.VerificationEmailPayload) error {
+        // p.To, p.Token, p.URL ({BaseURL}/auth/verify/email?token=...), p.ExpiresAt
+        return mailer.Send(p.To, "Verify your email", p.URL)
+    },
+}, logger)
+
+authSvc, err := auth.NewWithStore(cfg, store, disp)
+if err != nil {
+    log.Fatal(err)
 }
 // AsyncDispatcher bounds delivery at EmailDispatchTimeout (10s)
-// with panic recovery; nil hooks surface EMAIL_HOOK_NIL.`}
+// with panic recovery; nil hooks log an error instead of dropping mail silently.`}
         />
       </Section>
       <Section title="Reset hook and shutdown">
         <Code
-          code={`cfg.SendPasswordResetEmail = func(ctx context.Context, p email.PasswordResetEmailPayload) error {
+          code={`SendPasswordResetEmail: func(ctx context.Context, p email.PasswordResetEmailPayload) error {
     // p.To, p.Token, p.URL ({BaseURL}/auth/password/reset?token=...), p.ExpiresAt
     // Never log p.Token or p.URL: zero-leak logs are enforced by test.
     return mailer.Send(p.To, "Reset your password", p.URL)
 }
 
 // AsyncDispatcher bounds delivery at EmailDispatchTimeout (10s) with
-// panic recovery; nil hooks surface EMAIL_HOOK_NIL. Shut down cleanly:
+// panic recovery. Shut down cleanly:
 // disp.Shutdown(ctx) drains in-flight sends before process exit.`}
         />
       </Section>

@@ -57,7 +57,7 @@ export default function AuthFlows() {
             }}
           />
           <JsonDrawer
-            title="Error envelope (errors.Response)"
+            title="Error envelope (autherr.Response)"
             status={401}
             statusLabel="Unauthorized"
             data={{
@@ -110,7 +110,7 @@ curl -s -X POST localhost:8080/auth/totp/verify \\
 // only when the account has TOTP enrolled.
 user, err := svc.Login(ctx, db.LoginRequest{Email: email, Password: password})
 if err != nil {
-    errors.WriteHTTP(w, err)
+    autherr.WriteHTTP(w, err)
     return
 }
 
@@ -118,16 +118,16 @@ if err != nil {
 // TOTP.MaxAttemptsPerWindow, excess gets 429 + Retry-After.
 tok, err := totpSvc.ValidateChallengeToken(ctx, challenge)
 if err != nil {
-    errors.WriteHTTP(w, err) // TWO_FACTOR_TOKEN_EXPIRED / INVALID_TOKEN → 401
+    autherr.WriteHTTP(w, err) // expired or invalid challenge token → 401
     return
 }
-if err := totpSvc.VerifyCode(ctx, tok.UserID.String(), code, clientIP); err != nil {
-    errors.WriteHTTP(w, err) // TOTP_CODE_REPLAYED → 400
+if err := totpSvc.VerifyCode(ctx, tok.UserID, code, clientIP); err != nil {
+    autherr.WriteHTTP(w, err) // replayed or invalid TOTP code → 400
     return
 }
 user, err = totpSvc.ConsumeChallengeToken(ctx, challenge)
 if err != nil {
-    errors.WriteHTTP(w, err)
+    autherr.WriteHTTP(w, err)
     return
 }
 // → issue the session cookie or bearer token via sessionSvc.CreateSession.`,
@@ -173,7 +173,7 @@ user, err := svc.ResetPassword(ctx, db.PasswordResetConfirmRequest{
     NewPassword: newPassword,
 })
 if err != nil {
-    errors.WriteHTTP(w, err) // INVALID_TOKEN / TOKEN_EXPIRED / PASSWORD_TOO_* → 400
+    autherr.WriteHTTP(w, err) // invalid/expired token or password policy failure → 400
     return
 }
 _ = user`}
@@ -192,12 +192,12 @@ _ = user`}
           lang="go"
           code={`// POST /auth/logout or DELETE /auth/session: single session.
 if err := sessionSvc.InvalidateSession(ctx, rawID); err != nil {
-    errors.WriteHTTP(w, err)
+    autherr.WriteHTTP(w, err)
 }
 
 // DELETE /auth/sessions: every session for the user.
 if err := sessionSvc.InvalidateAllUserSessions(ctx, userID); err != nil {
-    errors.WriteHTTP(w, err)
+    autherr.WriteHTTP(w, err)
 }
 
 // POST /auth/session/rotate: fresh ID on privilege escalation
