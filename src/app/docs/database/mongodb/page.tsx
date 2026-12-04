@@ -69,7 +69,11 @@ gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
 }
-auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
+store, err := gormstore.New(gormDB)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)`,
             },
             {
               label: "MySQL",
@@ -83,7 +87,11 @@ gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
 }
-auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
+store, err := gormstore.New(gormDB)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)`,
             },
             {
               label: "MongoDB",

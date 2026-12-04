@@ -60,7 +60,11 @@ gormDB, err := gormstore.Connect(cfg) // connects via pgx/v5/stdlib + runs 00000
 if err != nil {
     log.Fatal(err)
 }
-auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
+store, err := gormstore.New(gormDB)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)`,
             },
             {
               label: "MySQL",
@@ -74,7 +78,11 @@ gormDB, err := gormstore.Connect(cfg) // InnoDB adapter + runs mysql/000001-0000
 if err != nil {
     log.Fatal(err)
 }
-auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
+store, err := gormstore.New(gormDB)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)`,
             },
             {
               label: "MongoDB",

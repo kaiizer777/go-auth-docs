@@ -41,7 +41,11 @@ export default function PostgresDatabase() {
           SQL driver, configures the connection pool, and applies embedded SQL
           migrations before you wrap it with{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            goauth.NewWithStore(gormstore.New(gormDB), cfg)
+            gormstore.New(gormDB)
+          </code>{" "}
+          and pass the store to{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            goauth.NewWithStore(store, cfg)
           </code>
           .
         </p>
@@ -66,7 +70,11 @@ gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
 }
-auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)
+store, err := gormstore.New(gormDB)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)
 if err != nil {
     log.Fatal(err)
 }`,
@@ -83,7 +91,11 @@ gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
 }
-auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
+store, err := gormstore.New(gormDB)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)`,
             },
             {
               label: "MongoDB",
