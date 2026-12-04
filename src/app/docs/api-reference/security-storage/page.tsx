@@ -279,9 +279,9 @@ func IsCommonPassword(password string) bool`}
 }
 
 // Adapters & operator utilities (standalone submodules)
-// gormstore: func New(database *gorm.DB) db.Store
+// gormstore: func New(database *gorm.DB) (*GormStore, error)
 // gormstore: func BackfillClaimedEmails(ctx context.Context, database *gorm.DB) (ClaimBackfillResult, error)
-// mongostore: func New(client *mongo.Client, database *mongo.Database, allowNonTransactional bool) *MongoStore
+// mongostore: func New(client *mongo.Client, database *mongo.Database, allowNonTransactional bool) (*MongoStore, error)
 // mongostore: func Connect(cfg config.Config) (*MongoStore, error)
 // mongostore: func BackfillClaimedEmails(ctx context.Context, database *mongo.Database) error`}
         />
@@ -317,12 +317,12 @@ func IsCommonPassword(password string) bool`}
               "Cross-table email ownership serialization: Claim, Get, Release, ReleaseByUserID.",
             ],
             [
-              "gormstore.New(database)",
-              "PostgreSQL 16+ / MySQL 8.0+ db.Store adapter over *gorm.DB.",
+              "gormstore.GormStore / New(database)",
+              "PostgreSQL 16+ / MySQL 8.0+ db.Store adapter over *gorm.DB; returns (*GormStore, error).",
             ],
             [
-              "mongostore.New / Connect",
-              "MongoDB 6.0+ db.Store adapter; set allowNonTransactional only for standalone dev instances.",
+              "mongostore.MongoStore / New / Connect",
+              "MongoDB 6.0+ db.Store adapter; returns (*MongoStore, error); set allowNonTransactional only for standalone dev instances.",
             ],
           ]}
         />

@@ -37,8 +37,8 @@ export default function IdentityApiReferencePage() {
 }
 
 type EmailDispatcher interface {
-    DispatchVerification(ctx context.Context, payload email.VerificationEmailPayload) error
-    DispatchPasswordReset(ctx context.Context, payload email.PasswordResetEmailPayload) error
+    DispatchVerification(ctx context.Context, payload email.VerificationEmailPayload)
+    DispatchPasswordReset(ctx context.Context, payload email.PasswordResetEmailPayload)
 }
 
 func NewWithStore(cfg config.Config, store db.Store, dispatcher EmailDispatcher) (Service, error)`}
@@ -178,6 +178,10 @@ func RetryAfterFromError(err error) (int, bool)`}
             [
               "Provider",
               "Core adapter contract: ID(), AuthURL(state, codeChallenge), ExchangeCode(ctx, code, codeVerifier), FetchUserInfo(ctx, tokens).",
+            ],
+            [
+              "OAuthUser / OAuthToken",
+              "Normalized user profile returned by Provider.FetchUserInfo(ctx, tokens) and token grant returned by LinkedAccountToken.",
             ],
             [
               "AuthCodeURLProvider",

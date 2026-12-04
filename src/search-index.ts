@@ -380,7 +380,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     ],
   },
   "/docs/api-reference/identity": {
-    keywords: ["auth", "EmailDispatcher", "session", "oauth", "ProviderRegistry", "totp", "email", "godoc"],
+    keywords: ["auth", "EmailDispatcher", "session", "oauth", "OAuthUser", "ProviderRegistry", "totp", "email", "godoc"],
     sections: [
       { title: "auth — Core authentication", blurb: "Signup, login, verification, and password reset." },
       { title: "session — Sessions, cookies & bearer", blurb: "Session manager and context helpers." },
@@ -395,6 +395,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       "ratelimit",
       "crypto",
       "db.Store",
+      "GormStore",
       "TOTPStore",
       "OAuthLinkStore",
       "OAuthTokenGrantStore",

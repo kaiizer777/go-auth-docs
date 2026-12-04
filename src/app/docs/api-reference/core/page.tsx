@@ -214,7 +214,6 @@ type OAuthRegistry interface { Get(providerID string) (oauth.Provider, error) }
 type AuthSessionService interface {
     CreateSession(ctx context.Context, userID uuid.UUID, credentialVersion int, sessionType db.SessionType, ip, userAgent string) (*session.Session, string, error)
     InvalidateSession(ctx context.Context, rawID string) error
-    InvalidateAllUserSessions(ctx context.Context, userID uuid.UUID) error
 }
 type SessionGetter interface { GetSession(ctx context.Context, rawID string) (*session.Session, error) }
 func NewSessionHandler(svc session.Service, cfg *config.Config) *SessionHandler
