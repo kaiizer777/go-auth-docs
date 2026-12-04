@@ -6,14 +6,17 @@ export default function Errors() {
       <PageHeader
         kicker="Concepts"
         title="Error handling"
-        lede="Typed error codes owned by a central errors package, with deterministic HTTP mapping and one wire envelope."
+        lede="Typed error codes owned by the central autherr package, with deterministic HTTP mapping and one wire envelope."
       />
       <Section title="Standard">
         <p>
-          Errors are typed codes, never raw strings. The central module owns
+          Errors are typed codes, never raw strings. The central{" "}
+          <code>github.com/kaiizer777/go-auth/autherr</code> package owns
           every code and the response envelope, shared across GO-Auth
-          surfaces. Helpers support Go errors.Unwrap and cause tracing without
-          leaking secrets to the client.
+          surfaces. Custom errors implement <code>Unwrap() error</code> for
+          stdlib <code>errors.Is</code>, <code>errors.As</code>, and{" "}
+          <code>errors.Unwrap</code> cause tracing without leaking secrets to
+          the client.
         </p>
       </Section>
       <Section title="Wire format">
@@ -24,10 +27,10 @@ export default function Errors() {
       <Section title="Returning errors">
         <Code
           code={`// One call maps code → status → JSON envelope.
-errors.WriteHTTP(w, err)
+autherr.WriteHTTP(w, err)
 
-// Sentinels unwrap cleanly for branching without leaking internals:
-if errors.Is(err, errors.ErrEmailAlreadyExists) {
+// Sentinels unwrap cleanly with stdlib errors.Is without leaking internals:
+if errors.Is(err, autherr.ErrEmailAlreadyExists) {
     // still respond 200 — anti-enumeration, never the raw sentinel
 }`}
         />
@@ -37,7 +40,7 @@ if errors.Is(err, errors.ErrEmailAlreadyExists) {
           code={`// Wrap preserves the cause for logs while the wire keeps code+message.
 func openPool(dsn string) error {
     if _, err := db.Open(dsn); err != nil {
-        return errors.Wrap(err, errors.CodeDatabaseUnavailable, "open pool")
+        return autherr.Wrap(err, autherr.CodeDatabaseUnavailable, "open pool")
     }
     return nil
 }
@@ -45,7 +48,7 @@ func openPool(dsn string) error {
 // Callers branch on the code and render one envelope —
 // the wrapped cause stays server-side, never on the wire.
 if err := openPool(dsn); err != nil {
-    errors.WriteHTTP(w, err) // 503 DATABASE_UNAVAILABLE
+    autherr.WriteHTTP(w, err) // 503 DATABASE_UNAVAILABLE
 }`}
         />
       </Section>

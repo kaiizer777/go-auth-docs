@@ -183,7 +183,14 @@ curl -X POST localhost:8080/auth/login \\
       <Section title="Protecting a handler">
         <Code
           lang="go"
-          code={`// RequireAuth enforces transport binding and injects the session.
+          code={`// Construct the session service (returns (session.Service, error)) and wire the handler:
+sessionSvc, err := session.NewServiceWithStore(store, cfg)
+if err != nil {
+    log.Fatal(err)
+}
+sessionHandler := handler.NewSessionHandler(sessionSvc, cfg)
+
+// RequireAuth enforces transport binding and injects the session.
 mux.Handle("/api/profile", handler.RequireAuth(sessionSvc, cfg)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
     sess := handler.SessionFromContext(r.Context()) // *session.Session, never the raw ID
     _ = sess
@@ -193,14 +200,15 @@ mux.Handle("/api/profile", handler.RequireAuth(sessionSvc, cfg)(http.HandlerFunc
 // (never sess.IDHash, the stored 64-hex digest). The raw ID is never logged.
 rawID, err := session.ReadSessionCookie(r, cfg) // or session.ReadBearerToken(r) for bearer transport
 if err != nil {
-    errors.WriteHTTP(w, err) // SESSION_NOT_FOUND / SESSION_INVALID → 401
+    autherr.WriteHTTP(w, err) // missing or invalid session → 401
     return
 }
-newSess, newRawID, err := svc.RotateSession(ctx, rawID, ip, userAgent)
+newSess, newRawID, err := sessionSvc.RotateSession(ctx, rawID, ip, userAgent)
 if err != nil {
-    errors.WriteHTTP(w, err) // SESSION_NOT_FOUND / EXPIRED / INVALID → 401
+    autherr.WriteHTTP(w, err) // expired or invalid session → 401
     return
 }
+_ = sessionHandler
 _ = newSess
 _ = newRawID`}
         />

@@ -25,8 +25,19 @@ export default function Security() {
         />
         <Code
           code={`// Outermost wrapper: headers survive CORS, 404s, and preflights.
-handler := SecurityHeaders(cfg)(CORS(cfg)(mux))`}
+h := handler.SecurityHeaders(&cfg)(handler.CORS(cfg)(mux))`}
         />
+        <Callout variant="security" title="Fail-closed services & config validation">
+          <p>
+            In <code>v0.3.0</code>, error helpers live in{" "}
+            <code>github.com/kaiizer777/go-auth/autherr</code> (replacing{" "}
+            <code>errors</code>). <code>Auth.OAuthService()</code> and{" "}
+            <code>Auth.TOTPService()</code> return fail-closed unconfigured
+            implementations (<code>autherr.CodeInvalidConfig</code>) instead of{" "}
+            <code>nil</code> when disabled, and standalone external-store
+            configs validate via <code>cfg.ValidateForExternalStore()</code>.
+          </p>
+        </Callout>
       </Section>
       <Section title="CSRF (Double Submit Cookie)">
         <KeyTable

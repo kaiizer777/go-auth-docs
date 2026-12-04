@@ -927,7 +927,7 @@ export function HeaderActions() {
       />
 
       <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] text-zinc-400">
-        v0.2.0
+        v0.3.0
       </span>
 
       <a

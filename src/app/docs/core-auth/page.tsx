@@ -30,16 +30,16 @@ export default function CoreAuth() {
       <Section title="Verifying and resetting">
         <Code
           code={`// POST /auth/verify — single-use: the token is consumed
-// with a DELETE on its SHA-256 digest, so replay hits INVALID_TOKEN.
+// with a DELETE on its SHA-256 digest, so replay fails.
 if err := svc.VerifyEmail(ctx, token); err != nil {
-    errors.WriteHTTP(w, err) // INVALID_TOKEN / TOKEN_EXPIRED → 400
+    autherr.WriteHTTP(w, err) // invalid or expired token → 400
     return
 }
 
 // POST /auth/password/reset — consumes the token, sets the new
 // password, and purges every other outstanding reset token.
 if err := svc.ResetPassword(ctx, token, newPassword); err != nil {
-    errors.WriteHTTP(w, err) // INVALID_TOKEN / PASSWORD_TOO_* → 400
+    autherr.WriteHTTP(w, err) // invalid token or password policy failure → 400
     return
 }`}
         />
@@ -48,8 +48,9 @@ if err := svc.ResetPassword(ctx, token, newPassword); err != nil {
         <p>
           Signup, login, and reset-request endpoints return identical success
           shapes whether or not the account exists, with dummy Argon2id work
-          equalizing timing. USER_ALREADY_EXISTS stays an internal
-          discriminant and is never leaked.
+          equalizing timing.{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr.CodeEmailAlreadyExists</code>{" "}
+          stays an internal discriminant and is never leaked.
         </p>
       </Section>
       <Section title="Requesting a reset">
@@ -57,7 +58,7 @@ if err := svc.ResetPassword(ctx, token, newPassword); err != nil {
           code={`// POST /auth/password/reset-request — always 200, even for unknown
 // addresses. Dispatch happens only when the account exists.
 if err := svc.RequestPasswordReset(ctx, email); err != nil {
-    errors.WriteHTTP(w, err) // transport failure only; unknown email still 200
+    autherr.WriteHTTP(w, err) // transport failure only; unknown email still 200
     return
 }
 // Response shape is identical either way: no oracle for attackers.`}
@@ -67,16 +68,48 @@ if err := svc.RequestPasswordReset(ctx, email); err != nil {
         <Code
           code={`// Signup dispatches the verification email asynchronously.
 if err := svc.SignUp(ctx, email, password); err != nil {
-    errors.WriteHTTP(w, err) // INVALID_EMAIL, PASSWORD_TOO_*, blocklist hits → 400
+    autherr.WriteHTTP(w, err) // e.g. autherr.CodeInvalidEmail, blocklist hits → 400
 }
 
 // Login verifies credentials; the handler emits a 2FA challenge for TOTP users.
 user, err := svc.Login(ctx, db.LoginRequest{Email: email, Password: password})
 if err != nil {
-    errors.WriteHTTP(w, err) // INVALID_CREDENTIALS → 401, timing-equalized
+    autherr.WriteHTTP(w, err) // invalid credentials → 401, timing-equalized
     return
 }
 // TOTP enrolled → handler returns {"two_factor_required": true, ...}; else it mints a session.`}
+        />
+      </Section>
+      <Section title="Facade (goauth.Auth)">
+        <p>
+          The top-level{" "}
+          <code className="font-mono text-[13px] text-zinc-200">goauth.Auth</code>{" "}
+          facade wires services, an async email dispatcher, and HTTP handlers
+          from{" "}
+          <code className="font-mono text-[13px] text-zinc-200">goauth.NewWithStore(store, cfg, opts...)</code>
+          , validating configuration with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">cfg.ValidateForExternalStore()</code>.
+        </p>
+        <KeyTable
+          rows={[
+            ["Unexported oauth / totp fields", "Access services via auth.OAuthService() and auth.TOTPService() (replaces Totp() / TotpService())."],
+            ["Fail-closed unconfigured services", "OAuthService() and TOTPService() return fail-closed implementations returning autherr.CodeInvalidConfig instead of nil."],
+            ["goauth.Option", "Pass WithOAuthProvider(oauth.Provider) or WithOAuthRegistry(oauth.Registry) to NewWithStore."],
+          ]}
+        />
+        <Code
+          code={`auth, err := goauth.NewWithStore(
+    store,
+    cfg,
+    goauth.WithOAuthProvider(googleProvider),
+)
+if err != nil {
+    log.Fatal(err)
+}
+defer auth.Close()
+
+totpSvc := auth.TOTPService()   // fail-closed if TOTP is unconfigured
+oauthSvc := auth.OAuthService() // fail-closed if OAuth is unconfigured`}
         />
       </Section>
       <Section title="Endpoints">

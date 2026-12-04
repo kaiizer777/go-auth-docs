@@ -110,8 +110,17 @@ export default function OAuth() {
         <p>
           All seven provider constructors live directly in{" "}
           <code>github.com/kaiizer777/go-auth/oauth</code> and register onto an{" "}
-          <code>oauth.Registry</code> with single-argument{" "}
-          <code>Register(provider)</code>.
+          <code>*oauth.ProviderRegistry</code> (returned by{" "}
+          <code>oauth.NewRegistry()</code>) with single-argument{" "}
+          <code>Register(provider)</code>. Pass the registry to{" "}
+          <code>goauth.NewWithStore</code> via{" "}
+          <code>goauth.WithOAuthRegistry</code> (or register individual
+          providers with <code>goauth.WithOAuthProvider</code>), or construct
+          the service directly with{" "}
+          <code>oauth.NewServiceWithRegistry(store, sessionSvc, registry, cfg)</code>
+          , which returns <code>(oauth.Service, error)</code> and fails fast on
+          a <code>nil</code> store, session service, registry, or invalid{" "}
+          <code>TokenKEK</code>.
         </p>
         <Code
           lang="go"
@@ -124,7 +133,7 @@ import (
 	"github.com/kaiizer777/go-auth/oauth"
 )
 
-func buildOAuthRegistry(oCfg config.OAuthConfig) (oauth.Registry, error) {
+func buildOAuthRegistry(oCfg config.OAuthConfig) (*oauth.ProviderRegistry, error) {
 	registry := oauth.NewRegistry()
 
 	providers := []oauth.Provider{

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     "RFC 6238 TOTP two-factor authentication with AES-256-GCM secrets, Argon2id backup codes, dual-key rate limits, challenge tokens, and replay-proof verification.",
 };
 
-export default function Totp() {
+export default function TOTP() {
   return (
     <div>
       <PageHeader
@@ -34,7 +34,7 @@ export default function Totp() {
             ],
             [
               "Secrets at rest",
-              "AES-256-GCM with a fresh CSPRNG nonce per encryption; never logged.",
+              "Persisted as db.TOTPSecret (TableName() -> \"totp_secrets\"): AES-256-GCM EncryptedSecret with a fresh CSPRNG nonce per encryption and json:\"-\" tags; LogValue() redacts encrypted_secret and backup_codes as [REDACTED].",
             ],
             [
               "Backup codes",
@@ -213,12 +213,19 @@ curl -s -X POST localhost:8080/auth/totp/disable -b jar.txt \\
         <Code
           lang="go"
           filename="totp_service.go"
-          code={`// totp.Service contract (totp/service.go)
+          code={`// Construct totp.Service directly (fails fast on nil store or invalid TOTPConfig).
+// Standalone configs using external stores should validate via cfg.ValidateForExternalStore().
+totpSvc, err := totp.NewServiceWithStore(store, cfg, limiter, logger)
+if err != nil {
+    return err
+}
+
+// totp.Service contract (totp/service.go) — user-scoped methods take uuid.UUID.
 // Enroll checks email verification and returns *totp.EnrollmentResponse
 // containing Secret, OTPURI, and base64 PNG QRCode.
 res, err := totpSvc.Enroll(ctx, userID) // EMAIL_NOT_VERIFIED → 403, TOTP_ALREADY_ENABLED → 409
 if err != nil {
-    errors.WriteHTTP(w, err)
+    autherr.WriteHTTP(w, err)
     return
 }
 _ = res // { secret, otp_uri, qr_code }
@@ -226,7 +233,7 @@ _ = res // { secret, otp_uri, qr_code }
 // ConfirmEnrollment verifies the first 6-digit code and returns 10 Argon2id-hashed backup codes.
 backupCodes, err := totpSvc.ConfirmEnrollment(ctx, userID, code) // TOTP_CODE_INVALID → 400
 if err != nil {
-    errors.WriteHTTP(w, err)
+    autherr.WriteHTTP(w, err)
     return
 }
 _ = backupCodes
@@ -240,7 +247,7 @@ if !totpLimiter.Allow(ratelimit.TOTPIPKey(ip)) {
 }
 tok, err := totpSvc.ValidateChallengeToken(ctx, rawToken) // TWO_FACTOR_TOKEN_INVALID/EXPIRED → 401
 if err != nil {
-    errors.WriteHTTP(w, err)
+    autherr.WriteHTTP(w, err)
     return
 }
 if !totpLimiter.Allow(ratelimit.TOTPUserKey(tok.UserID.String())) {
@@ -248,23 +255,23 @@ if !totpLimiter.Allow(ratelimit.TOTPUserKey(tok.UserID.String())) {
     return
 }
 if _, err := totpSvc.RecordTokenAttempt(ctx, rawToken); err != nil {
-    errors.WriteHTTP(w, err) // TWO_FACTOR_MAX_ATTEMPTS_EXCEEDED → 429
+    autherr.WriteHTTP(w, err) // TWO_FACTOR_MAX_ATTEMPTS_EXCEEDED → 429
     return
 }
-if err := totpSvc.VerifyCode(ctx, tok.UserID.String(), code, ip); err != nil {
-    errors.WriteHTTP(w, err) // TOTP_CODE_INVALID / TOTP_CODE_REPLAYED → 400
+if err := totpSvc.VerifyCode(ctx, tok.UserID, code, ip); err != nil {
+    autherr.WriteHTTP(w, err) // TOTP_CODE_INVALID / TOTP_CODE_REPLAYED → 400
     return
 }
 user, err := totpSvc.ConsumeChallengeToken(ctx, rawToken)
 if err != nil {
-    errors.WriteHTTP(w, err)
+    autherr.WriteHTTP(w, err)
     return
 }
 _ = user
 
 // DisableTOTP requires either password or code (totp_code).
 if err := totpSvc.DisableTOTP(ctx, userID, password, code); err != nil {
-    errors.WriteHTTP(w, err)
+    autherr.WriteHTTP(w, err)
     return
 }
 enabled, err := totpSvc.Status(ctx, userID)`}
@@ -284,7 +291,7 @@ enabled, err := totpSvc.Status(ctx, userID)`}
             {
               label: "Enroll & Confirm",
               lang: "tsx",
-              filename: "TotpSetup.tsx",
+              filename: "TOTPSetup.tsx",
               code: `import { useState } from "react";
 
 interface EnrollmentResponse {
@@ -303,7 +310,7 @@ interface ApiErrorPayload {
   message: string;
 }
 
-export function TotpSetup({ csrfToken }: { csrfToken: string }) {
+export function TOTPSetup({ csrfToken }: { csrfToken: string }) {
   const [setup, setSetup] = useState<EnrollmentResponse | null>(null);
   const [code, setCode] = useState("");
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
@@ -394,7 +401,7 @@ export function TotpSetup({ csrfToken }: { csrfToken: string }) {
             {
               label: "Challenge & Backup",
               lang: "tsx",
-              filename: "TotpChallengeForm.tsx",
+              filename: "TOTPChallengeForm.tsx",
               code: `import { useState } from "react";
 
 interface ApiErrorPayload {
@@ -402,7 +409,7 @@ interface ApiErrorPayload {
   message: string;
 }
 
-export function TotpChallengeForm({
+export function TOTPChallengeForm({
   challengeToken,
   csrfToken,
   onAuthenticated,

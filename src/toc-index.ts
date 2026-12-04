@@ -16,7 +16,7 @@ const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
     ["goauth — Root facade"],
     ["config — Configuration & redaction"],
     ["handler — Router, options & middleware"],
-    ["errors — Typed errors & HTTP mapping"],
+    ["autherr — Typed errors & HTTP mapping"],
   ],
   "/docs/api-reference/identity": [
     ["auth — Core authentication"],
@@ -54,6 +54,7 @@ const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
     ["Anti-enumeration"],
     ["Requesting a reset"],
     ["Signing up and logging in"],
+    ["Facade (goauth.Auth)"],
     ["Endpoints"],
   ],
   "/docs/database": [
@@ -148,6 +149,7 @@ const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
     ["Why did my /api/auth verify call 404?"],
     ["Why does standalone MongoDB return 501?"],
     ["Which database should I pick?"],
+    ["What changed when upgrading from v0.2.0 to v0.3.0?"],
   ],
   "/docs/getting-started": [
     ["What GO-Auth is"],

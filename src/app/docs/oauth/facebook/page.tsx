@@ -112,7 +112,7 @@ import (
 	"github.com/kaiizer777/go-auth/oauth"
 )
 
-func registerFacebook(registry oauth.Registry) error {
+func registerFacebook(registry *oauth.ProviderRegistry) error {
 	provider, err := oauth.NewFacebookProviderChecked(
 		config.FacebookConfig{
 			AppID:               os.Getenv("FACEBOOK_APP_ID"),

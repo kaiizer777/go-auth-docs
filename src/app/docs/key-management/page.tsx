@@ -150,13 +150,18 @@ fp := crypto.RefreshTokenFingerprint(refreshToken)`}
           <code>totp.NewCrypto(cfg)</code> composes <code>TOTP.Keyring</code>{" "}
           followed by <code>TOTP.EncryptionKey</code> registered under the
           reserved key ID <code>&quot;legacy&quot;</code> (using{" "}
-          <code>secretKeyField = &quot;encrypted_secret&quot;</code>).
+          <code>secretKeyField = &quot;encrypted_secret&quot;</code>).{" "}
+          <code>totp.NewServiceWithStore(store, cfg, limiter, logger)</code> returns{" "}
+          <code>(totp.Service, error)</code> and fails fast on a{" "}
+          <code>nil</code> store or invalid <code>TOTPConfig</code>; when using
+          an external store without <code>DatabaseURL</code>, validate config
+          with <code>cfg.ValidateForExternalStore()</code>.
         </p>
         <Callout variant="warning" title='Reserved "legacy" kid & fleet-first rollout'>
           <p>
             Including <code>&quot;legacy&quot;</code> as a key ID inside{" "}
             <code>TOTP.Keyring</code> fails initialization with{" "}
-            <code>errors.ErrTOTPKeyringInvalid</code>. When rotating keys,
+            <code>autherr.ErrTOTPKeyringInvalid</code>. When rotating keys,
             deploy the new keyring with the new active key prepended across the
             entire fleet <strong>before</strong> running{" "}
             <code>totp.RewrapSecrets</code> so every node can decrypt newly
@@ -164,9 +169,10 @@ fp := crypto.RefreshTokenFingerprint(refreshToken)`}
           </p>
         </Callout>
         <p>
-          <code>totp.RewrapSecrets(ctx, store, cfg, logger)</code> performs an
-          explicit, resumable, and idempotent sweep in 200-row keyset pages
-          using <code>db.TotpStore.ListSecretsForRewrap</code> and{" "}
+          <code>totp.RewrapSecrets(ctx, store, cfg, logger)</code> accepts a{" "}
+          <code>totp.RewrapStore</code> (such as <code>db.TOTPRewrapStore</code>
+          ) and performs an explicit, resumable, and idempotent sweep in
+          200-row keyset pages using <code>ListSecretsForRewrap</code> and{" "}
           <code>UpdateSecretForRewrap</code> with per-row compare-and-swap (
           <code>WHERE id = ? AND encrypted_secret = ?</code>). Migration{" "}
           <code>000013</code> adds the <code>secret_kid</code> hint column to
@@ -175,7 +181,7 @@ fp := crypto.RefreshTokenFingerprint(refreshToken)`}
         <Code
           lang="go"
           filename="rewrap_totp.go"
-          code={`rewritten, err := totp.RewrapSecrets(ctx, totpStore, cfg.TOTP, logger)
+          code={`rewritten, err := totp.RewrapSecrets(ctx, rewrapStore, cfg.TOTP, logger)
 if err != nil {
     // Aborts on the first unopenable/corrupt row and returns the count rewritten so far.
     logger.Error("totp rewrap aborted", "rewritten", rewritten, "err", err)

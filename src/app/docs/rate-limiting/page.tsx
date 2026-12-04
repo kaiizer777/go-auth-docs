@@ -110,7 +110,12 @@ defer func() {
         <p>
           Attach dedicated limiters to the HTTP handler with functional options
           in <code>handler</code>, or implement <code>totp.Limiter</code> for
-          distributed stores such as Redis.
+          distributed stores such as Redis.{" "}
+          <code>handler.New(cfg, svc, opts...)</code> and{" "}
+          <code>handler.NewAuthHandler</code> are pure assemblers returning{" "}
+          <code>*handler.Handler</code> with no <code>error</code> and no{" "}
+          <code>Close()</code> — callers own limiter lifecycles (calling{" "}
+          <code>StartCleanup</code> / <code>Close()</code> on each limiter).
         </p>
         <KeyTable
           rows={[
@@ -127,8 +132,8 @@ defer func() {
               "Applies IP rate limiting to OAuth initiation and callback routes.",
             ],
             [
-              "handler.WithTotpLimiter(limiter)",
-              "Accepts any implementation of totp.Limiter (Allow(key) bool, Reset(key)).",
+              "handler.WithTOTPLimiter(limiter)",
+              "Accepts concrete *ratelimit.Limiter.",
             ],
           ]}
         />
@@ -144,7 +149,7 @@ defer func() {
     handler.WithRateLimiters(loginLim, resetLim, signupLim),
     handler.WithIPRateLimiters(loginIPLim, resetIPLim, signupIPLim),
     handler.WithOAuthIPLimiters(oauthIPLim),
-    handler.WithTotpLimiter(totpLim),
+    handler.WithTOTPLimiter(totpLim),
 )`,
             },
             {
