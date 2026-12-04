@@ -40,8 +40,8 @@ export default function Database() {
             ["Sessions() SessionStore", "Session persistence, refresh token rotation, and idle/absolute expiry queries."],
             ["VerificationTokens() VerificationTokenStore", "Single-use email verification tokens with hash lookup and expiry cleanup."],
             ["PasswordResetTokens() PasswordResetTokenStore", "Single-use password reset tokens scoped to user accounts."],
-            ["OAuthAccounts() OAuthAccountStore", "Provider links keyed by (provider_id, provider_tenant_id, provider_user_id) and encrypted tokens."],
-            ["Totp() TotpStore", "TOTP secrets (with secret_kid), recovery codes, replay-guard used codes, and 2FA challenge tokens."],
+            ["OAuthAccounts() OAuthAccountStore", "Composed of OAuthLinkStore (provider links keyed by provider_id, provider_tenant_id, provider_user_id) and OAuthTokenGrantStore (encrypted token grants and CAS rotation)."],
+            ["TOTP() TOTPStore", "Composed of TOTPSecretStore, TOTPBackupCodeStore (UpdateBackupCodesCAS), TOTPRewrapStore, TOTPReplayStore, and TOTPChallengeStore."],
             ["ClaimedEmails() ClaimedEmailStore", "Canonical normalized email claims enforcing cross-account uniqueness before link or signup."],
           ]}
         />
@@ -51,7 +51,7 @@ export default function Database() {
             {
               label: "PostgreSQL",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/gorm (standalone submodule)
+              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.3.0 (standalone submodule)
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "postgres"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // postgres://...
@@ -65,7 +65,7 @@ auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             {
               label: "MySQL",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/gorm (standalone submodule)
+              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.3.0 (standalone submodule)
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "mysql"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // requires parseTime=true
@@ -79,7 +79,7 @@ auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             {
               label: "MongoDB",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/mongo (standalone submodule)
+              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.3.0 (standalone submodule)
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "mongodb"
 cfg.DatabaseURL = os.Getenv("MONGODB_URI")
@@ -218,7 +218,7 @@ if err := store.Transaction(ctx, func(tx db.Store) error {
     }
     return tx.Sessions().Create(ctx, sess)
 }); err != nil {
-    errors.WriteHTTP(w, err)
+    autherr.WriteHTTP(w, err)
     return
 }`}
         />

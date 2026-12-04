@@ -28,7 +28,7 @@ export default function PostgresDatabase() {
           </code>{" "}
           from{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            github.com/kaiizer777/go-auth/db/gorm
+            github.com/kaiizer777/go-auth/db/gorm@v0.3.0
           </code>{" "}
           with{" "}
           <code className="font-mono text-[13px] text-zinc-200">
