@@ -110,7 +110,7 @@ import (
 	"github.com/kaiizer777/go-auth/oauth"
 )
 
-func registerMicrosoft(registry oauth.Registry) error {
+func registerMicrosoft(registry *oauth.ProviderRegistry) error {
 	provider := oauth.NewMicrosoftProvider(config.MicrosoftConfig{
 		ClientID:       os.Getenv("MICROSOFT_CLIENT_ID"),
 		ClientSecret:   os.Getenv("MICROSOFT_CLIENT_SECRET"),
