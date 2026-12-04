@@ -38,7 +38,7 @@ export default function MySQLDatabase() {
           </code>
           ; omitting it rejects configuration with{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            errors.ErrDatabaseURLInvalid
+            autherr.ErrDatabaseURLInvalid
           </code>
           .
         </p>
@@ -65,7 +65,7 @@ auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
               code: `cfg := config.DefaultConfig()
 cfg.BaseURL = "https://app.example.com"
 cfg.DatabaseType = "mysql"
-// parseTime=true is mandatory; Validate() returns ErrDatabaseURLInvalid if missing.
+// parseTime=true is mandatory; Validate() returns autherr.ErrDatabaseURLInvalid if missing.
 cfg.DatabaseURL = "authuser:secret@tcp(127.0.0.1:3306)/goauth?parseTime=true&charset=utf8mb4&loc=UTC"
 
 gormDB, err := gormstore.Connect(cfg)

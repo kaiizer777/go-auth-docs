@@ -239,7 +239,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         href: "/docs/errors",
         label: "Error handling",
-        blurb: "Typed errors, wire format, and safe wrapping.",
+        blurb: "Typed autherr codes, wire format, and safe wrapping.",
         icon: "alert",
       },
       {
@@ -257,13 +257,13 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         href: "/docs/api-reference/identity",
         label: "API: Identity & Auth",
-        blurb: "Session, email, and auth handlers.",
+        blurb: "Auth, session, OAuth, TOTP, and email.",
         icon: "book",
       },
       {
         href: "/docs/api-reference/security-storage",
         label: "API: Security & Storage",
-        blurb: "CSRF, TOTP, OAuth, and db.Store.",
+        blurb: "CSRF, rate limiting, crypto, and db.Store.",
         icon: "book",
       },
     ],

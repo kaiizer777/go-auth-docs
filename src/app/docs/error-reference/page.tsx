@@ -14,19 +14,24 @@ export default function ErrorReference() {
 {"code": "INVALID_CREDENTIALS", "message": "..."}`}
         />
         <p>
-          Handlers serialize with errors.WriteHTTP, which sets the mapped
-          status and the JSON body. Domain sentinels support errors.Unwrap for
-          cause tracing that never reaches the client.
+          Handlers serialize with <code>autherr.WriteHTTP</code>, which sets
+          the mapped status and the JSON body. Domain sentinels implement{" "}
+          <code>Unwrap()</code> for stdlib <code>errors.Is</code>,{" "}
+          <code>errors.As</code>, and <code>errors.Unwrap</code> cause tracing
+          that never reaches the client. Go code uses CamelCase constants
+          (such as <code>autherr.CodeInvalidCredentials</code>) and sentinels
+          (such as <code>autherr.ErrBackupCodeInvalid</code>); the wire JSON{" "}
+          <code>code</code> field remains <code>UPPER_SNAKE_CASE</code>.
         </p>
       </Section>
       <Section title="Raising typed errors">
         <Code
           code={`// New for fresh failures, Wrap to attach a cause without leaking it.
 if cfg.BaseURL == "" {
-    return errors.New(errors.CodeInvalidConfig, "BaseURL is required")
+    return autherr.New(autherr.CodeInvalidConfig, "BaseURL is required", nil)
 }
 if err := store.CreateUser(ctx, u); err != nil {
-    return errors.Wrap(err, errors.CodeDatabaseAdapterFailed, "create user")
+    return autherr.Wrap(err, autherr.CodeDatabaseAdapterFailed, "create user")
 }
 // WrapOverride when the mapped status must change (e.g. storage 500 → 503).
 // Clients see only {"code","message"}; causes stay server-side via Unwrap.`}

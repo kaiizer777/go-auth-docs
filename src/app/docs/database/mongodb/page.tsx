@@ -88,7 +88,7 @@ auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             {
               label: "MongoDB",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/mongo (separate Go submodule)
+              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.3.0 (separate Go submodule)
 cfg := config.DefaultConfig()
 cfg.BaseURL = "https://app.example.com"
 cfg.DatabaseType = "mongodb"

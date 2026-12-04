@@ -169,8 +169,8 @@ func (l *Limiter) Close()`}
         <Code
           filename="crypto/keyring.go"
           code={`var (
-    ErrKeyringMissing   = errors.New(errors.CodeInvalidConfig, "token keyring is not configured", nil)
-    ErrKeyringMalformed = errors.New(errors.CodeInvalidConfig, "token keyring is malformed", nil)
+    ErrKeyringMissing   = autherr.New(autherr.CodeInvalidConfig, "token keyring is not configured", nil)
+    ErrKeyringMalformed = autherr.New(autherr.CodeInvalidConfig, "token keyring is malformed", nil)
 )
 
 func ParseKeyring(spec string) (*Keyring, error)
@@ -270,7 +270,7 @@ func IsCommonPassword(password string) bool`}
     VerificationTokens() VerificationTokenStore
     PasswordResetTokens() PasswordResetTokenStore
     OAuthAccounts() OAuthAccountStore
-    Totp() TotpStore
+    TOTP() TOTPStore
     ClaimedEmails() ClaimedEmailStore
 
     Transaction(ctx context.Context, fn func(txStore Store) error) error
@@ -306,11 +306,11 @@ func IsCommonPassword(password string) bool`}
             ],
             [
               "OAuthAccountStore",
-              "Provider links and CAS-guarded token persistence (SaveOAuthTokens, SaveOAuthTokensCAS, SaveOAuthTokensIfUnset, SaveOAuthAccess, ClearOAuthRefresh, SaveOAuthRefreshIfUnset, SaveOAuthAccessCAS).",
+              "Composes OAuthLinkStore (provider links) and OAuthTokenGrantStore (CAS-guarded token persistence: SaveOAuthTokens, SaveOAuthTokensCAS, SaveOAuthTokensIfUnset, SaveOAuthAccess, ClearOAuthRefresh, SaveOAuthRefreshIfUnset, SaveOAuthAccessCAS).",
             ],
             [
-              "TotpStore",
-              "TOTP secrets, backup-code CAS updates, ListSecretsForRewrap, UpdateSecretForRewrap, replay-code tracking, and two-factor challenge tokens.",
+              "TOTPStore",
+              "Composes TOTPSecretStore, TOTPBackupCodeStore (UpdateBackupCodesCAS), TOTPRewrapStore (ListSecretsForRewrap, UpdateSecretForRewrap), TOTPReplayStore, and TOTPChallengeStore.",
             ],
             [
               "ClaimedEmailStore",

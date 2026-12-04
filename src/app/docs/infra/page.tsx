@@ -15,13 +15,19 @@ export default function Infra() {
           with pool tunables applied to the underlying{" "}
           <code className="font-mono text-[13px] text-zinc-200">*sql.DB</code>.
           Migrations are owned strictly by SQL files via golang-migrate — no
-          AutoMigrate: 000001 users, 000002 sessions, 000003 verification
-          tokens, 000004 password reset tokens.
+          AutoMigrate: embedded migrations 000001–000014 cover users, sessions,
+          verification tokens, password reset tokens, OAuth accounts, TOTP
+          secrets, and claimed emails.
         </p>
       </Section>
       <Section title="Handler">
         <Code
-          code={`// Framework-agnostic: standard library mux.\n// Mounts /health, /ready, /version plus the /auth routes.\nmux := http.NewServeMux()\nhandler := SecurityHeaders(cfg)(CORS(cfg)(mux))`}
+          code={`// Framework-agnostic: standard library net/http handler.
+// Mounts /health (with optional handler.WithPinger) plus /auth routes;
+// /ready and /version are not mounted.
+h := handler.New(cfg, authSvc, handler.WithPinger(store))
+mux := http.NewServeMux()
+mux.Handle("/", SecurityHeaders(cfg)(CORS(cfg)(h)))`}
         />
       </Section>
       <Section title="Pool tuning">
@@ -37,8 +43,8 @@ cfg.ConnMaxIdleTime = 30 * time.Minute // idle close threshold`}
           tabs={[
             {
               label: "PostgreSQL",
-              code: `// github.com/kaiizer777/go-auth/db/gorm
-cfg.DatabaseType = "postgres" // reference adapter: pgx/v5, migrations 000001–000008
+              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.3.0
+cfg.DatabaseType = "postgres" // reference adapter: pgx/v5, migrations 000001–000014
 gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
@@ -47,8 +53,8 @@ auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             },
             {
               label: "MySQL",
-              code: `// github.com/kaiizer777/go-auth/db/gorm
-cfg.DatabaseType = "mysql" // InnoDB, utf8mb4/unicode_ci, migrations 000001–000008
+              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.3.0
+cfg.DatabaseType = "mysql" // InnoDB, utf8mb4, migrations 000001–000014
 gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
@@ -57,7 +63,7 @@ auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
             },
             {
               label: "MongoDB",
-              code: `// github.com/kaiizer777/go-auth/db/mongo
+              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.3.0
 cfg.DatabaseType = "mongodb" // replica set required; standalone fails closed (501)
 // unless AllowNonTransactionalMongo opts into dev mode
 store, err := mongostore.Connect(cfg)
@@ -72,9 +78,10 @@ auth, err := goauth.NewWithStore(store, cfg)`,
       <Section title="Root facade">
         <KeyTable
           rows={[
-            ["goauth.NewWithStore(store, cfg)", "Build the Auth stack with any db.Store implementation."],
-            ["gormstore.Connect(cfg) + gormstore.New(gormDB)", "PostgreSQL / MySQL adapter from db/gorm submodule."],
-            ["mongostore.Connect(cfg)", "MongoDB adapter from db/mongo submodule."],
+            ["goauth.NewWithStore(store, cfg, opts...)", "Build the Auth stack with any db.Store and optional OAuth provider/registry options."],
+            ["handler.WithPinger(store)", "Wire a db.Store (or handler.Pinger) for /health database checks."],
+            ["gormstore.Connect(cfg) + gormstore.New(gormDB)", "PostgreSQL / MySQL adapter from db/gorm@v0.3.0 submodule."],
+            ["mongostore.Connect(cfg)", "MongoDB adapter from db/mongo@v0.3.0 submodule."],
           ]}
         />
       </Section>

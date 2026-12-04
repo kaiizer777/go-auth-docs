@@ -63,7 +63,9 @@ export default function CoreEndpointsPage() {
 
       <Section title="GET /health" id="health">
         <p>
-          Checks handler liveness and pings the backing database.{" "}
+          Checks handler liveness and pings the backing database when wired via{" "}
+          <code className="text-zinc-200">handler.WithPinger</code> (or{" "}
+          <code className="text-zinc-200">handler.WithStore</code>).{" "}
           <code className="text-zinc-200">/ready</code> and{" "}
           <code className="text-zinc-200">/version</code> are not mounted.
         </p>
