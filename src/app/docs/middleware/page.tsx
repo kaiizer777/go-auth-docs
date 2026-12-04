@@ -154,7 +154,7 @@ mux.Handle("/api/profile", protected)`}
         <Callout variant="info" title="Pure-assembler handlers (v0.3.0)">
           <p>
             <code>handler.New(cfg, authSvc, opts...)</code> and{" "}
-            <code>handler.NewAuthHandler(cfg, authSvc, opts...)</code> are pure
+            <code>handler.NewAuthHandler(authSvc, opts...)</code> are pure
             assemblers returning <code>*handler.Handler</code> /{" "}
             <code>*handler.AuthHandler</code> with no <code>error</code> return
             and no <code>Close()</code> method — rate limiters and stores are

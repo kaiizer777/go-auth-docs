@@ -151,7 +151,7 @@ fp := crypto.RefreshTokenFingerprint(refreshToken)`}
           followed by <code>TOTP.EncryptionKey</code> registered under the
           reserved key ID <code>&quot;legacy&quot;</code> (using{" "}
           <code>secretKeyField = &quot;encrypted_secret&quot;</code>).{" "}
-          <code>totp.NewServiceWithStore(store, cfg)</code> returns{" "}
+          <code>totp.NewServiceWithStore(store, cfg, limiter, logger)</code> returns{" "}
           <code>(totp.Service, error)</code> and fails fast on a{" "}
           <code>nil</code> store or invalid <code>TOTPConfig</code>; when using
           an external store without <code>DatabaseURL</code>, validate config

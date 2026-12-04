@@ -11,8 +11,8 @@ export default function Email() {
       <Section title="Callbacks">
         <Code
           code={`type EmailDispatcher interface {
-    DispatchVerification(ctx context.Context, p email.VerificationEmailPayload) error
-    DispatchPasswordReset(ctx context.Context, p email.PasswordResetEmailPayload) error
+    DispatchVerification(ctx context.Context, p email.VerificationEmailPayload)
+    DispatchPasswordReset(ctx context.Context, p email.PasswordResetEmailPayload)
 }
 
 type SendVerificationEmailFunc func(ctx context.Context, p VerificationEmailPayload) error

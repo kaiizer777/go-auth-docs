@@ -133,7 +133,7 @@ defer func() {
             ],
             [
               "handler.WithTOTPLimiter(limiter)",
-              "Accepts any implementation of totp.Limiter (Allow(key) bool, Reset(key)).",
+              "Accepts concrete *ratelimit.Limiter.",
             ],
           ]}
         />

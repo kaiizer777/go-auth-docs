@@ -215,7 +215,7 @@ curl -s -X POST localhost:8080/auth/totp/disable -b jar.txt \\
           filename="totp_service.go"
           code={`// Construct totp.Service directly (fails fast on nil store or invalid TOTPConfig).
 // Standalone configs using external stores should validate via cfg.ValidateForExternalStore().
-totpSvc, err := totp.NewServiceWithStore(store, cfg)
+totpSvc, err := totp.NewServiceWithStore(store, cfg, limiter, logger)
 if err != nil {
     return err
 }
