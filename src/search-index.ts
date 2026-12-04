@@ -257,6 +257,9 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
   "/docs/database": {
     keywords: [
       "db.Store",
+      "TOTPStore",
+      "OAuthLinkStore",
+      "OAuthTokenGrantStore",
       "postgresql",
       "postgres",
       "mysql",
@@ -329,6 +332,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
   },
   "/docs/error-reference": {
     keywords: [
+      "autherr",
       "ErrCode",
       "status",
       "401",
@@ -353,20 +357,30 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     ],
   },
   "/docs/api-reference/core": {
-    keywords: ["goauth.NewWithStore", "goauth", "config", "handler", "errors", "DefaultConfig", "godoc"],
+    keywords: [
+      "goauth.NewWithStore",
+      "goauth",
+      "config",
+      "ValidateForExternalStore",
+      "handler",
+      "WithPinger",
+      "autherr",
+      "DefaultConfig",
+      "godoc",
+    ],
     sections: [
       {
         title: "goauth — Root facade",
         blurb: "goauth.NewWithStore constructor, Handler, and lifecycle methods.",
         keywords: ["goauth.NewWithStore", "facade", "handler"],
       },
-      { title: "config — Configuration & redaction", blurb: "DefaultConfig and secret redaction." },
-      { title: "handler — Router, options & middleware", blurb: "ServeMux mounting and handler options." },
-      { title: "errors — Typed errors & HTTP mapping", blurb: "ErrCode constants and HTTP status mapping." },
+      { title: "config — Configuration & redaction", blurb: "DefaultConfig, ValidateForExternalStore, and secret redaction." },
+      { title: "handler — Router, options & middleware", blurb: "Pure-assembler handler.New, WithPinger, and middleware." },
+      { title: "autherr — Typed errors & HTTP mapping", blurb: "autherr.Code constants, stdlib errors.Is/As/Unwrap, and HTTP mapping." },
     ],
   },
   "/docs/api-reference/identity": {
-    keywords: ["auth", "session", "oauth", "totp", "email", "godoc"],
+    keywords: ["auth", "EmailDispatcher", "session", "oauth", "ProviderRegistry", "totp", "email", "godoc"],
     sections: [
       { title: "auth — Core authentication", blurb: "Signup, login, verification, and password reset." },
       { title: "session — Sessions, cookies & bearer", blurb: "Session manager and context helpers." },
@@ -381,6 +395,9 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       "ratelimit",
       "crypto",
       "db.Store",
+      "TOTPStore",
+      "OAuthLinkStore",
+      "OAuthTokenGrantStore",
       "SecretSealer",
       "TokenSealer",
       "RewrapSecrets",
@@ -401,12 +418,22 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     keywords: [
       "questions",
       "troubleshoot",
+      "v0.3.0",
+      "upgrade",
+      "migration",
+      "autherr",
       "429",
       "404",
       "501 TRANSACTION_UNSUPPORTED",
       "csrf",
       "bearer",
       "mongodb",
+    ],
+    sections: [
+      {
+        title: "What changed when upgrading from v0.2.0 to v0.3.0?",
+        blurb: "autherr rename, EmailDispatcher, (Service, error) constructors, and pure-assembler handlers.",
+      },
     ],
   },
   "/docs/testing": {
@@ -431,7 +458,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     keywords: ["smtp", "callback", "mailer", "verification", "reset", "dispatcher"],
   },
   "/docs/errors": {
-    keywords: ["errors.Is", "wrap", "leak", "wire format", "status code"],
+    keywords: ["autherr", "autherr.WriteHTTP", "errors.Is", "wrap", "leak", "wire format", "status code"],
   },
 };
 
