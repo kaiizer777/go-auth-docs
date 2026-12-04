@@ -108,7 +108,7 @@ import (
 	"github.com/kaiizer777/go-auth/oauth"
 )
 
-func registerGitHub(registry oauth.Registry) error {
+func registerGitHub(registry *oauth.ProviderRegistry) error {
 	provider := oauth.NewGitHubProvider(config.ProviderConfig{
 		ClientID:     os.Getenv("GITHUB_CLIENT_ID"),
 		ClientSecret: os.Getenv("GITHUB_CLIENT_SECRET"),

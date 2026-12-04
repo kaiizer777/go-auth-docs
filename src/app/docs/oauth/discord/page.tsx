@@ -107,7 +107,7 @@ import (
 	"github.com/kaiizer777/go-auth/oauth"
 )
 
-func registerDiscord(registry oauth.Registry) error {
+func registerDiscord(registry *oauth.ProviderRegistry) error {
 	provider := oauth.NewDiscordProvider(config.DiscordConfig{
 		ClientID:     os.Getenv("DISCORD_CLIENT_ID"),
 		ClientSecret: os.Getenv("DISCORD_CLIENT_SECRET"),

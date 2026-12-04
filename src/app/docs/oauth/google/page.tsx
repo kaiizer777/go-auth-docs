@@ -105,7 +105,7 @@ import (
 	"github.com/kaiizer777/go-auth/oauth"
 )
 
-func registerGoogle(registry oauth.Registry) error {
+func registerGoogle(registry *oauth.ProviderRegistry) error {
 	provider := oauth.NewGoogleProvider(config.ProviderConfig{
 		ClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
 		ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),

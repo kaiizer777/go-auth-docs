@@ -26,9 +26,10 @@ export default function Middleware() {
 
       <Section title="RequireAuth & context helpers">
         <p>
-          <code>handler.RequireAuth(sessionSvc, &amp;cfg)</code> validates the
-          caller&apos;s session and enforces strict transport binding: cookie
-          sessions authenticate via cookie only, and bearer sessions via{" "}
+          <code>handler.RequireAuth(sessionSvc, &amp;cfg)</code> accepts a{" "}
+          <code>handler.SessionGetter</code>, validates the caller&apos;s
+          session, and enforces strict transport binding: cookie sessions
+          authenticate via cookie only, and bearer sessions via{" "}
           <code>Authorization: Bearer &lt;token&gt;</code> only.
         </p>
         <KeyTable
@@ -47,7 +48,7 @@ export default function Middleware() {
             ],
             [
               "RawSessionIDFromContext(ctx)",
-              "Returns (string, bool) for the raw session token (alias: RawIDFromContext).",
+              "Returns (string, bool) for the raw session token.",
             ],
           ]}
         />
@@ -59,12 +60,12 @@ protected := handler.RequireAuth(sessionSvc, &cfg)(
     http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
         userID, ok := handler.UserIDFromContext(r.Context())
         if !ok {
-            errors.WriteHTTP(w, errors.ErrUnauthenticated)
+            autherr.WriteHTTP(w, autherr.ErrUnauthenticated)
             return
         }
         sess := handler.SessionFromContext(r.Context())
         sessID, _ := handler.SessionIDFromContext(r.Context())
-        rawID, _ := handler.RawSessionIDFromContext(r.Context()) // or handler.RawIDFromContext
+        rawID, _ := handler.RawSessionIDFromContext(r.Context())
         _ = userID
         _ = sess
         _ = sessID
@@ -148,6 +149,21 @@ mux.Handle("/api/profile", protected)`}
             <code>csrf.Middleware(&amp;cfg)</code>, and{" "}
             <code>csrf.PreAuthMiddleware(&amp;cfg)</code> accept{" "}
             <code>*config.Config</code>.
+          </p>
+        </Callout>
+        <Callout variant="info" title="Pure-assembler handlers (v0.3.0)">
+          <p>
+            <code>handler.New(cfg, authSvc, opts...)</code> and{" "}
+            <code>handler.NewAuthHandler(cfg, authSvc, opts...)</code> are pure
+            assemblers returning <code>*handler.Handler</code> /{" "}
+            <code>*handler.AuthHandler</code> with no <code>error</code> return
+            and no <code>Close()</code> method — rate limiters and stores are
+            caller-owned. Wire dependencies explicitly via{" "}
+            <code>WithPinger(handler.Pinger)</code>,{" "}
+            <code>WithTOTPService</code>, <code>WithTOTPLimiter</code>,{" "}
+            <code>WithAuthTOTPService</code>, and{" "}
+            <code>WithAuthSessionService(handler.AuthSessionService)</code>{" "}
+            (<code>WithOAuthService</code> was removed).
           </p>
         </Callout>
       </Section>
