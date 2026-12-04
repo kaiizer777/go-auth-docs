@@ -72,9 +72,10 @@ if err := svc.SignUp(ctx, "you@example.com", "correct horse staple long enough")
       </Section>
       <Section title="When it fails">
         <p>
-          Missing mailer hooks fail loudly at dispatch; an invalid
-          BaseURL fails config validation (autherr.CodeInvalidConfig) before
-          serving. Error shapes are stable — see{" "}
+          Nil hooks on <code>EmailDispatcher</code> (constructed via{" "}
+          <code>email.NewAsyncDispatcher</code>) fail loudly at dispatch; an
+          invalid BaseURL fails config validation (autherr.CodeInvalidConfig)
+          before serving. Error shapes are stable — see{" "}
           <Link href="/docs/errors" className="text-emerald-300 hover:underline">
             error handling
           </Link>

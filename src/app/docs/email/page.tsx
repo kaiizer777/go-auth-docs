@@ -72,6 +72,10 @@ if err != nil {
         <KeyTable
           rows={[
             ["AsyncEmailDispatch (true)", "Non-blocking send off the request path."],
+            ["Semaphore bound (128)", "Concurrent in-flight dispatches are bounded by emailDispatchSemaphoreSize = 128."],
+            ["Pending queue (256)", "Non-blocking pending queue bounded by emailDispatchPendingSize = 256."],
+            ["Overflow drop", "Full pending queue logs autherr.CodeEmailDispatchFailed and returns nil."],
+            ["Pending waiter timeout", "Queued waiters time out after d.dispatchTimeout() (default 10s) and log autherr.CodeEmailDispatchTimeout."],
             ["EmailDispatchTimeout (10s)", "Execution bound on background delivery."],
             ["Decoupled context", "context.WithoutCancel so delivery survives request scope."],
             ["Zero-leak logs", "Tokens, URLs, and addresses never enter slog output."],

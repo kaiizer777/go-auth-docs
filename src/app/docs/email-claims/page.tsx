@@ -93,6 +93,18 @@ authSvc, err := auth.NewWithStore(cfg, store, dispatcher)`}
               "Concurrent in-flight dispatches are bounded by emailDispatchSemaphoreSize = 128.",
             ],
             [
+              "Pending queue",
+              "Waiting dispatches are bounded by a non-blocking queue of emailDispatchPendingSize = 256.",
+            ],
+            [
+              "Overflow drop",
+              "When the pending queue is full, the dispatcher logs autherr.CodeEmailDispatchFailed and returns nil.",
+            ],
+            [
+              "Pending waiter timeout",
+              "Queued waiters expire after d.dispatchTimeout() (default 10s), logging autherr.CodeEmailDispatchTimeout.",
+            ],
+            [
               "Control-char rejection",
               "ASCII control characters in To are rejected with autherr.CodeInvalidEmail before invoking hooks.",
             ],
