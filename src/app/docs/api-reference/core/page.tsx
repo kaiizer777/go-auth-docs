@@ -14,7 +14,7 @@ export default function CoreApiReferencePage() {
       <PageHeader
         kicker="API Reference"
         title="Core & config"
-        lede="Root facade, runtime configuration, HTTP handler wiring, middleware, context helpers, and typed error serialization across goauth, config, handler, and errors."
+        lede="Root facade, runtime configuration, HTTP handler wiring, middleware, context helpers, and typed error serialization across goauth, config, handler, and autherr."
       />
 
       <Section title="goauth — Root facade">
@@ -41,19 +41,21 @@ export default function CoreApiReferencePage() {
     Handler        http.Handler
     Auth           auth.Service
     Session        session.Service
-    OAuth          oauth.Service
-    TOTP           totp.Service
     SessionHandler *handler.SessionHandler
+    // oauth and totp are unexported; access via OAuthService() / TOTPService()
 }
 
-func NewWithStore(store db.Store, cfg config.Config) (*Auth, error)`}
+type Option func(*options)
+func WithOAuthProvider(p oauth.Provider) Option
+func WithOAuthRegistry(r oauth.Registry) Option
+func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, error)`}
         />
 
         <KeyTable
           rows={[
             [
-              "NewWithStore(store, cfg)",
-              "Wires auth, session, oauth, totp, rate limiters, email dispatcher, and Handler on a db.Store (rejects nil store with CodeDatabaseError).",
+              "NewWithStore(store, cfg, opts...)",
+              "Validates config via ValidateForExternalStore(), wires auth, session, oauth, totp, rate limiters, email.AsyncDispatcher, and Handler on a db.Store (rejects nil store with autherr.CodeDatabaseError).",
             ],
             [
               "Close() error",
@@ -77,11 +79,11 @@ func NewWithStore(store db.Store, cfg config.Config) (*Auth, error)`}
             ],
             [
               "OAuthService() oauth.Service",
-              "Returns the configured oauth.Service.",
+              "Returns the configured oauth.Service, or a fail-closed unconfigured implementation returning autherr.CodeInvalidConfig.",
             ],
             [
-              "Totp() totp.Service / TotpService() totp.Service",
-              "Returns the configured totp.Service (nil-safe on receiver).",
+              "TOTPService() totp.Service",
+              "Returns the configured totp.Service, or a fail-closed unconfigured implementation returning autherr.CodeInvalidConfig.",
             ],
             [
               "PurgeExpiredSessions(ctx) (int64, error)",
@@ -144,7 +146,11 @@ func NewWithStore(store db.Store, cfg config.Config) (*Auth, error)`}
             ],
             [
               "(c *Config) Validate() error",
-              "Validates all sub-configs, merges typed OAuth provider structs into OAuth.Providers, and returns *errors.Error on invalid settings.",
+              "Validates all sub-configs, merges typed OAuth provider structs into OAuth.Providers, and returns *autherr.Error on invalid settings.",
+            ],
+            [
+              "(c *Config) ValidateForExternalStore() error",
+              "Validates and normalizes all sub-configs while skipping DatabaseURL validation (used by goauth.NewWithStore and auth.NewWithStore).",
             ],
             [
               "RedactURL(rawURL string) string",
@@ -195,19 +201,38 @@ func NewWithStore(store db.Store, cfg config.Config) (*Auth, error)`}
 
         <Code
           filename="handler.go"
-          code={`func New(cfg config.Config, authSvc auth.Service, opts ...Option) http.Handler
+          code={`// Pure assembler: does not construct services or own background goroutines (no Close()).
+func New(cfg config.Config, authSvc auth.Service, opts ...Option) *Handler
+
+// Narrow handler interfaces & constructors
+type Pinger interface { Ping(ctx context.Context) error }
+type OAuthService interface {
+    InitiateFlow(w http.ResponseWriter, r *http.Request, providerID string) (string, error)
+    HandleCallback(ctx context.Context, w http.ResponseWriter, r *http.Request, providerID, code, state string, sessionType db.SessionType) (*session.Session, string, string, error)
+}
+type OAuthRegistry interface { Get(providerID string) (oauth.Provider, error) }
+type AuthSessionService interface {
+    CreateSession(ctx context.Context, userID uuid.UUID, credentialVersion int, sessionType db.SessionType, ip, userAgent string) (*session.Session, string, error)
+    InvalidateSession(ctx context.Context, rawID string) error
+    InvalidateAllUserSessions(ctx context.Context, userID uuid.UUID) error
+}
+type SessionGetter interface { GetSession(ctx context.Context, rawID string) (*session.Session, error) }
+func NewSessionHandler(svc session.Service, cfg *config.Config) *SessionHandler
 
 // Middleware
-func RequireAuth(sessionSvc session.Service, cfg *config.Config) func(http.Handler) http.Handler
+func RequireAuth(sessionSvc SessionGetter, cfg *config.Config) func(http.Handler) http.Handler
 func CORS(cfg config.Config) func(http.Handler) http.Handler
 func SecurityHeaders(cfg *config.Config) func(http.Handler) http.Handler
-func Recovery(logger *slog.Logger) func(http.Handler) http.Handler
-func Recover() func(http.Handler) http.Handler`}
+func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
         />
 
         <KeyTable
           rows={[
-            ["WithStore(store)", "Attaches a db.Store to Handler."],
+            ["WithStore(store)", "Sets Pinger if not already set (pure assembler; does not construct services)."],
+            [
+              "WithPinger(pinger Pinger)",
+              "Attaches a Pinger for /health database checks.",
+            ],
             [
               "WithSessionService(svc)",
               "Attaches a custom session.Service.",
@@ -217,12 +242,8 @@ func Recover() func(http.Handler) http.Handler`}
               "Attaches a pre-configured *SessionHandler.",
             ],
             [
-              "WithOAuthService(svc, providers)",
-              "Attaches oauth.Service and widens the handler slug gate with a static provider map.",
-            ],
-            [
-              "WithOAuthRegistry(svc, registry)",
-              "Attaches oauth.Service and a dynamic oauth.Registry.",
+              "WithOAuthRegistry(svc OAuthService, registry OAuthRegistry)",
+              "Attaches an OAuthService and OAuthRegistry.",
             ],
             [
               "WithRateLimiters(login, reset, signup)",
@@ -237,11 +258,11 @@ func Recover() func(http.Handler) http.Handler`}
               "Attaches an IP-tier *ratelimit.Limiter for OAuth initiate/callback routes.",
             ],
             [
-              "WithTotpService(svc)",
+              "WithTOTPService(svc)",
               "Attaches a totp.Service to Handler.",
             ],
             [
-              "WithTotpLimiter(limiter)",
+              "WithTOTPLimiter(limiter)",
               "Attaches a *ratelimit.Limiter for TOTP verification routes.",
             ],
           ]}
@@ -268,10 +289,6 @@ func Recover() func(http.Handler) http.Handler`}
               "RawSessionIDFromContext(ctx) (string, bool)",
               "Extracts the raw session token stored under an unexported redactedToken wrapper.",
             ],
-            [
-              "RawIDFromContext(ctx) (string, bool)",
-              "Alias for RawSessionIDFromContext.",
-            ],
           ]}
         />
 
@@ -294,21 +311,33 @@ func Recover() func(http.Handler) http.Handler`}
         </Callout>
       </Section>
 
-      <Section title="errors — Typed errors & HTTP mapping">
+      <Section title="autherr — Typed errors & HTTP mapping">
         <p>
           Import{" "}
           <code className="font-mono text-[13px] text-emerald-300">
-            github.com/kaiizer777/go-auth/errors
+            github.com/kaiizer777/go-auth/autherr
           </code>
           . Domain errors wrap an optional internal cause while serializing only{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             {"{\"code\", \"message\"}"}
           </code>{" "}
-          to HTTP clients.
+          to HTTP clients. Use stdlib{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            errors.Is
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            errors.As
+          </code>
+          , and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            errors.Unwrap
+          </code>{" "}
+          for sentinel and cause inspection.
         </p>
 
         <Code
-          filename="errors.go"
+          filename="autherr/errors.go"
           code={`type Code string
 
 type Response struct {

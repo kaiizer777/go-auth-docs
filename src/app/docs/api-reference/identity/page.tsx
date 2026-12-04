@@ -36,14 +36,19 @@ export default function IdentityApiReferencePage() {
     ResetPassword(ctx context.Context, req db.PasswordResetConfirmRequest) (*db.User, error)
 }
 
-func NewWithStore(cfg config.Config, store db.Store, hooks email.Hooks) (Service, error)`}
+type EmailDispatcher interface {
+    DispatchVerification(ctx context.Context, payload email.VerificationEmailPayload) error
+    DispatchPasswordReset(ctx context.Context, payload email.PasswordResetEmailPayload) error
+}
+
+func NewWithStore(cfg config.Config, store db.Store, dispatcher EmailDispatcher) (Service, error)`}
         />
 
         <KeyTable
           rows={[
             [
-              "NewWithStore(cfg, store, hooks)",
-              "Constructs an auth.Service on a db.Store with an Argon2id dummy hash for anti-enumeration parity.",
+              "NewWithStore(cfg, store, dispatcher)",
+              "Validates cfg via ValidateForExternalStore() and constructs an auth.Service on a db.Store with an Argon2id dummy hash and EmailDispatcher.",
             ],
             [
               "Signup(ctx, req)",
@@ -95,14 +100,14 @@ func NewWithStore(cfg config.Config, store db.Store, hooks email.Hooks) (Service
     PurgeExpired(ctx context.Context) (int64, error)
 }
 
-func NewServiceWithStore(store db.Store, cfg *config.Config) Service`}
+func NewServiceWithStore(store db.Store, cfg *config.Config) (Service, error)`}
         />
 
         <KeyTable
           rows={[
             [
               "NewServiceWithStore(store, cfg)",
-              "Constructs a session.Service backed by db.Store (panics if store is nil).",
+              "Constructs a session.Service backed by db.Store (returns an error if store is nil).",
             ],
             [
               "SetSessionCookie(w, rawID, cfg)",
@@ -161,9 +166,8 @@ func NewServiceWithStore(store db.Store, cfg *config.Config) Service`}
     LinkedAccountToken(ctx context.Context, userID uuid.UUID, providerID string) (*OAuthToken, error)
 }
 
-func NewServiceWithRegistry(store db.Store, sessionSvc session.Service, registry Registry, cfg *config.Config) Service
-func NewServiceWithStore(store db.Store, sessionSvc session.Service, providers map[string]Provider, cfg *config.Config) Service
-func NewRegistry() Registry
+func NewServiceWithRegistry(store db.Store, sessionSvc session.Service, registry Registry, cfg *config.Config) (Service, error)
+func NewRegistry() *ProviderRegistry
 func NewProvider(id string, cfg config.ProviderConfig, oCfg ...*config.OAuthConfig) (Provider, error)
 func GeneratePKCE() (*PKCEChallenge, error)
 func RetryAfterFromError(err error) (int, bool)`}
@@ -180,8 +184,8 @@ func RetryAfterFromError(err error) (int, bool)`}
               "Optional extension for per-login options (such as OIDC nonce) via AuthCodeURL(state, codeChallenge, opts...).",
             ],
             [
-              "Registry / NewRegistry()",
-              "Thread-safe provider registry exposing Register(provider), Get(providerID), and List().",
+              "ProviderRegistry / NewRegistry()",
+              "Thread-safe *ProviderRegistry implementing Registry with Register(provider), Get(providerID), and List().",
             ],
             [
               "SupportedProviders",
@@ -233,28 +237,19 @@ func RetryAfterFromError(err error) (int, bool)`}
         <Code
           filename="totp/service.go"
           code={`type Service interface {
-    Enroll(ctx context.Context, userID string) (*EnrollmentResponse, error)
-    ConfirmEnrollment(ctx context.Context, userID, code string) ([]string, error)
-    CreateChallengeToken(ctx context.Context, userID string) (string, error)
+    Enroll(ctx context.Context, userID uuid.UUID) (*EnrollmentResponse, error)
+    ConfirmEnrollment(ctx context.Context, userID uuid.UUID, code string) ([]string, error)
+    CreateChallengeToken(ctx context.Context, userID uuid.UUID) (string, error)
     ValidateChallengeToken(ctx context.Context, rawToken string) (*db.TwoFactorToken, error)
     RecordTokenAttempt(ctx context.Context, rawToken string) (int, error)
-    VerifyCode(ctx context.Context, userID, code, clientIP string) error
-    VerifyBackupCode(ctx context.Context, userID, backupCode, clientIP string) error
+    VerifyCode(ctx context.Context, userID uuid.UUID, code, clientIP string) error
+    VerifyBackupCode(ctx context.Context, userID uuid.UUID, backupCode, clientIP string) error
     ConsumeChallengeToken(ctx context.Context, rawToken string) (*db.User, error)
-    DisableTOTP(ctx context.Context, userID, password, code string) error
-    Status(ctx context.Context, userID string) (bool, error)
-
-    // UUID-friendly helpers
-    IsTotpEnabled(ctx context.Context, userID uuid.UUID) (bool, error)
-    EnrollTotp(ctx context.Context, userID uuid.UUID) (*EnrollmentResponse, error)
-    VerifyTotp(ctx context.Context, userID uuid.UUID, code string) error
-    GenerateTwoFactorToken(ctx context.Context, userID uuid.UUID) (string, error)
-    ValidateTwoFactorToken(ctx context.Context, rawToken string) (uuid.UUID, error)
-    ConsumeTwoFactorToken(ctx context.Context, rawToken string) error
-    DisableTotp(ctx context.Context, userID uuid.UUID, password, code string) error
+    DisableTOTP(ctx context.Context, userID uuid.UUID, password, code string) error
+    Status(ctx context.Context, userID uuid.UUID) (bool, error)
 }
 
-func NewServiceWithStore(store db.Store, cfg config.TOTPConfig, limiter Limiter, logger *slog.Logger) Service`}
+func NewServiceWithStore(store db.Store, cfg config.TOTPConfig, limiter Limiter, logger *slog.Logger) (Service, error)`}
         />
 
         <KeyTable
@@ -277,7 +272,7 @@ func NewServiceWithStore(store db.Store, cfg config.TOTPConfig, limiter Limiter,
             ],
             [
               "RewrapSecrets(ctx, store, cfg, logger) (int, error)",
-              "Idempotent, CAS-guarded batch sweep that re-encrypts TOTP secrets not sealed under the active key ID.",
+              "Idempotent, CAS-guarded batch sweep over totp.RewrapStore that re-encrypts TOTP secrets not sealed under the active key ID.",
             ],
           ]}
         />
@@ -308,7 +303,7 @@ func NewServiceWithStore(store db.Store, cfg config.TOTPConfig, limiter Limiter,
           rows={[
             [
               "Hooks",
-              "Simple hook callbacks (SendVerificationEmail, SendPasswordResetEmail) consumed by auth.NewWithStore.",
+              "Simple hook callbacks (SendVerificationEmail, SendPasswordResetEmail); goauth.NewWithStore wraps them via AsyncDispatcher, while auth.NewWithStore takes auth.EmailDispatcher directly.",
             ],
             [
               "Dispatcher",
