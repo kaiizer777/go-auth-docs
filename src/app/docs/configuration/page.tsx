@@ -21,7 +21,13 @@ cfg.BaseURL = "https://app.example.com" // required: builds email URLs, checked 
 cfg.DatabaseType = "postgres"           // postgres | mysql | mongodb
 
 if err := cfg.Validate(); err != nil {
-    log.Fatalf("invalid config: %v", err) // INVALID_CONFIG → fix before serving
+    log.Fatalf("invalid config: %v", err) // autherr.CodeInvalidConfig → fix before serving
+}
+
+// When supplying an external db.Store (e.g. goauth.NewWithStore or auth.NewWithStore),
+// ValidateForExternalStore() validates and normalizes config while skipping DatabaseURL:
+if err := cfg.ValidateForExternalStore(); err != nil {
+    log.Fatalf("invalid config: %v", err)
 }
 
 gormDB, err := gormstore.Connect(cfg)
@@ -94,8 +100,14 @@ cfg.SessionAbsoluteMaxAge = 12 * time.Hour`}
       <Section title="Invalid values">
         <p>
           Zero BaseURL, unknown DatabaseType, negative pool sizes, and
-          wildcard origins are rejected by Validate. Every rejection maps to{" "}
-          <code className="font-mono text-[13px] text-zinc-200">INVALID_CONFIG</code>{" "}
+          wildcard origins are rejected by{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Validate</code>{" "}
+          (and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">ValidateForExternalStore</code>{" "}
+          when using an external{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.Store</code>
+          ). Every rejection maps to{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>{" "}
           — see{" "}
           <Link href="/docs/error-reference" className="text-emerald-300 hover:underline">
             error reference
