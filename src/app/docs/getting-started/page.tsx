@@ -50,6 +50,7 @@ export default function GettingStarted() {
         </p>
         <Code
           code={`cfg := config.DefaultConfig()
+cfg.DatabaseURL = os.Getenv("DATABASE_URL")
 cfg.BaseURL = "https://app.example.com"
 
 gormDB, err := gormstore.Connect(cfg)
