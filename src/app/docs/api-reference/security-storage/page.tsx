@@ -179,9 +179,13 @@ func NewSecretSealer(ring *Keyring) *SecretSealer
 func DefaultHashParams() HashParams
 func HashPassword(password string, params HashParams) (string, error)
 func HashPasswordBytes(pwdBytes []byte, params HashParams) (string, error)
+func VerifyPassword(password, phcHash string) (bool, error)
+func GenerateDummyHash(params HashParams) (string, error)
 func ValidatePassword(password string, minLen, maxLen uint, extraBlocked ...string) error
 func AddBlockedPasswords(passwords ...string)
-func IsCommonPassword(password string) bool`}
+func IsCommonPassword(password string) bool
+func GenerateToken() (rawHex string, hash [32]byte, err error)
+func HashToken(rawHex string) ([32]byte, error)`}
         />
 
         <KeyTable
@@ -205,6 +209,18 @@ func IsCommonPassword(password string) bool`}
             [
               "HashPassword / HashPasswordBytes",
               "Hashes passwords with Argon2id into standard PHC-formatted strings and wipes temporary byte slices.",
+            ],
+            [
+              "VerifyPassword(password, phcHash)",
+              "Verifies a plaintext password against an Argon2id PHC-formatted hash in constant time.",
+            ],
+            [
+              "GenerateDummyHash(params)",
+              "Generates a valid Argon2id PHC string with a random 32-byte secret for anti-enumeration timing parity.",
+            ],
+            [
+              "GenerateToken / HashToken",
+              "GenerateToken() returns a 64-char hex token and its raw-byte SHA-256 digest; HashToken(rawHex) decodes and hashes a 64-char hex token.",
             ],
             [
               "ValidatePassword(password, minLen, maxLen, extraBlocked...)",
