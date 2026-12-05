@@ -28,12 +28,12 @@ export default function CoreEndpointsPage() {
             ["POST", "/auth/verify (+ /api/auth/verify-email)", "Consume single-use 64-hex verification token."],
             ["POST", "/auth/password/reset-request (+ /api/auth/request-password-reset)", "Dispatch reset email for known accounts; always 200."],
             ["POST", "/auth/password/reset (+ /api/auth/reset-password)", "Consume reset token, update password, clear session cookie."],
-            ["GET", "/auth/session (+ /api/auth/session, /sessions/me)", "Inspect current session digest and metadata."],
-            ["DELETE", "/auth/session (+ /api/auth/session, /sessions/me)", "Invalidate current session and clear cookies."],
-            ["POST", "/auth/logout (+ /api/auth/logout)", "Alias of DELETE /auth/session."],
-            ["GET", "/auth/sessions (+ /api/auth/sessions, /sessions)", "List active sessions for the authenticated user."],
-            ["DELETE", "/auth/sessions (+ /api/auth/sessions, /sessions)", "Invalidate all active sessions for the user."],
-            ["POST", "/auth/session/rotate (+ /api/auth/session/rotate, /sessions/rotate)", "Rotate current session ID or bearer token."],
+            ["GET", "/auth/session (+ /api/auth/session, /sessions/me)", "Inspect current session digest and metadata (mounted when session handler + service are wired)."],
+            ["DELETE", "/auth/session (+ /api/auth/session, /sessions/me)", "Invalidate current session and clear cookies (mounted when session handler + service are wired)."],
+            ["POST", "/auth/logout (+ /api/auth/logout)", "Mounts SessionHandler.Logout when session handler + service are wired, or AuthHandler.Logout otherwise."],
+            ["GET", "/auth/sessions (+ /api/auth/sessions, /sessions)", "List active sessions for the authenticated user (mounted when session handler + service are wired)."],
+            ["DELETE", "/auth/sessions (+ /api/auth/sessions, /sessions)", "Invalidate all active sessions for the user (mounted when session handler + service are wired)."],
+            ["POST", "/auth/session/rotate (+ /api/auth/session/rotate, /sessions/rotate)", "Rotate current session ID or bearer token (mounted when session handler + service are wired)."],
           ]}
         />
       </Section>
@@ -43,7 +43,7 @@ export default function CoreEndpointsPage() {
           rows={[
             [
               "Pre-auth CSRF",
-              "POST /auth/signup, /auth/login, /auth/verify, /auth/password/reset-request, and /auth/password/reset use PreAuthMiddleware (Double Submit cookie + X-CSRF-Token header). Authorization: Bearer does not exempt pre-auth routes.",
+              "POST /auth/signup, /auth/login, /auth/verify, /auth/password/reset-request, and /auth/password/reset use PreAuthMiddleware (Double Submit cookie + X-CSRF-Token header). X-Auth-Type: bearer skips CSRF on pre-auth routes when no session cookie (sid) is present; Authorization: Bearer alone does not exempt pre-auth routes.",
             ],
             [
               "Authed CSRF",
@@ -154,7 +154,7 @@ const { csrf_token }: { csrf_token: string } = await res.json();`,
           <StatusBadge status={200} label="Anti-enumerated" />
           <StatusBadge status={400} label="INVALID_EMAIL / VALIDATION_ERROR" />
           <StatusBadge status={400} label="PASSWORD_TOO_SHORT / LONG / COMMON" />
-          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters / WithIPRateLimiters)" />
         </div>
         <JsonDrawer
           title="Request body"
@@ -209,7 +209,7 @@ const { csrf_token }: { csrf_token: string } = await res.json();`,
           <StatusBadge status={200} label="Cookie / Bearer / 2FA" />
           <StatusBadge status={401} label="INVALID_CREDENTIALS" />
           <StatusBadge status={403} label="EMAIL_NOT_VERIFIED" />
-          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters / WithIPRateLimiters)" />
         </div>
         <JsonDrawer
           title="Request body"
@@ -258,11 +258,9 @@ curl -X POST https://auth.example.com/auth/login \\
   -H "X-CSRF-Token: $CSRF_TOKEN" \\
   -d '{"email":"user@example.com","password":"correct-horse-battery-staple"}'
 
-# Bearer token
+# Bearer token (no session cookie; X-Auth-Type: bearer skips pre-auth CSRF)
 curl -X POST https://auth.example.com/auth/login \\
-  -b cookies.txt \\
   -H "Content-Type: application/json" \\
-  -H "X-CSRF-Token: $CSRF_TOKEN" \\
   -H "X-Auth-Type: bearer" \\
   -d '{"email":"user@example.com","password":"correct-horse-battery-staple"}'`,
             },
@@ -344,7 +342,7 @@ if (data.two_factor_required) {
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Anti-enumerated" />
-          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters / WithIPRateLimiters)" />
         </div>
         <JsonDrawer title="Request body" data={{ email: "user@example.com" }} />
         <JsonDrawer
@@ -494,7 +492,12 @@ if (res.status === 401) {
       <Section title="DELETE /auth/session & POST /auth/logout" id="logout">
         <p>
           Invalidates the current session server-side and clears both the
-          session and CSRF cookies. Aliases:{" "}
+          session and CSRF cookies. When both session handler and session
+          service are wired (<code className="text-zinc-200">h.sessHandler != nil &amp;&amp; h.sessionSvc != nil</code>),{" "}
+          <code className="text-zinc-200">POST /auth/logout</code> mounts{" "}
+          <code className="text-zinc-200">SessionHandler.Logout</code>; otherwise it mounts{" "}
+          <code className="text-zinc-200">AuthHandler.Logout</code>. Session
+          route aliases:{" "}
           <code className="text-zinc-200">DELETE /api/auth/session</code>,{" "}
           <code className="text-zinc-200">DELETE /sessions/me</code>, and{" "}
           <code className="text-zinc-200">POST /api/auth/logout</code>.
@@ -679,9 +682,12 @@ curl -X POST https://auth.example.com/auth/session/rotate \\
         <Callout variant="security" title="Bearer + cookie collision">
           <p>
             Sending <code className="text-zinc-200">X-Auth-Type: bearer</code>{" "}
-            together with an active session cookie on authed routes is rejected
-            with <code className="text-zinc-200">403 CSRF_TOKEN_INVALID</code>.
-            Use <code className="text-zinc-200">Authorization: Bearer</code>{" "}
+            together with an active session cookie (<code className="text-zinc-200">sid</code>)
+            is rejected with{" "}
+            <code className="text-zinc-200">403 CSRF_TOKEN_INVALID</code>.
+            On pre-auth routes, <code className="text-zinc-200">X-Auth-Type: bearer</code>{" "}
+            skips CSRF only when no session cookie is present; on authed
+            routes, use <code className="text-zinc-200">Authorization: Bearer</code>{" "}
             without session cookies for stateless clients.
           </p>
         </Callout>
