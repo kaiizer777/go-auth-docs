@@ -407,9 +407,7 @@ export function ActiveSessionsPanel({
       <Section title="Errors">
         <KeyTable
           rows={[
-            ["SESSION_NOT_FOUND → 401", "Unknown digest hash."],
-            ["SESSION_EXPIRED → 401", "Idle or absolute timeout elapsed."],
-            ["SESSION_INVALID → 401", "Invalidated by logout, rotation, or bulk revocation."],
+            ["SESSION_INVALID → 401", "Unknown digest, expired idle/absolute timeout, or invalidated by logout, rotation, or bulk revocation."],
           ]}
         />
       </Section>

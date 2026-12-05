@@ -76,7 +76,7 @@ export default function TOTP() {
 
 type LoginResponse =
   | { two_factor_required: true; challenge_token: string; expires_in: number }
-  | { two_factor_required?: false; user: { id: string; email: string } };
+  | { two_factor_required?: false; user_id: string; csrf_token?: string; message?: string; token?: string; expires_at?: string };
 
 async function loginWithOptional2FA(
   email: string,
@@ -215,7 +215,7 @@ curl -s -X POST localhost:8080/auth/totp/disable -b jar.txt \\
           filename="totp_service.go"
           code={`// Construct totp.Service directly (fails fast on nil store or invalid TOTPConfig).
 // Standalone configs using external stores should validate via cfg.ValidateForExternalStore().
-totpSvc, err := totp.NewServiceWithStore(store, cfg, limiter, logger)
+totpSvc, err := totp.NewServiceWithStore(store, cfg.TOTP, limiter, logger)
 if err != nil {
     return err
 }
@@ -238,8 +238,8 @@ if err != nil {
 }
 _ = backupCodes
 
-// Login challenge flow: CreateChallengeToken → ValidateChallengeToken → RecordTokenAttempt
-// → VerifyCode / VerifyBackupCode → ConsumeChallengeToken.
+// Login challenge flow: CreateChallengeToken → ValidateChallengeToken → VerifyCode / VerifyBackupCode
+// (RecordTokenAttempt on failure) → ConsumeChallengeToken.
 ip := ratelimit.ClientIP(r)
 if !totpLimiter.Allow(ratelimit.TOTPIPKey(ip)) {
     ratelimit.WriteRateLimitError(w, totpLimiter.RetryAfter(ratelimit.TOTPIPKey(ip)))
@@ -254,11 +254,11 @@ if !totpLimiter.Allow(ratelimit.TOTPUserKey(tok.UserID.String())) {
     ratelimit.WriteRateLimitError(w, totpLimiter.RetryAfter(ratelimit.TOTPUserKey(tok.UserID.String())))
     return
 }
-if _, err := totpSvc.RecordTokenAttempt(ctx, rawToken); err != nil {
-    autherr.WriteHTTP(w, err) // TWO_FACTOR_MAX_ATTEMPTS_EXCEEDED → 429
-    return
-}
 if err := totpSvc.VerifyCode(ctx, tok.UserID, code, ip); err != nil {
+    if _, attemptErr := totpSvc.RecordTokenAttempt(ctx, rawToken); attemptErr != nil {
+        autherr.WriteHTTP(w, attemptErr) // TWO_FACTOR_MAX_ATTEMPTS_EXCEEDED → 429
+        return
+    }
     autherr.WriteHTTP(w, err) // TOTP_CODE_INVALID / TOTP_CODE_REPLAYED → 400
     return
 }
@@ -487,7 +487,7 @@ export function TOTPChallengeForm({
             ],
             [
               "Replay table",
-              "totp_used_codes with UNIQUE(user_id, code_hash) plus a 300s TTL pruner; concurrent reuse collapses to one success.",
+              "totp_used_codes with UNIQUE(user_id, code_hash) plus a 90s application-driven cutoff on SQL (300s TTL index on MongoDB); concurrent reuse collapses to one success.",
             ],
           ]}
         />
