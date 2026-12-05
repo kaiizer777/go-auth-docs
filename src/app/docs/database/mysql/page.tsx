@@ -123,7 +123,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             ],
             [
               "utf8mb4_bin on claimed_emails",
-              "ClaimKeyValue.GormDBDataType returns varchar(255) COLLATE utf8mb4_bin on MySQL so ClaimedEmail.Email is compared byte-for-byte rather than under case- or accent-insensitive collations.",
+              "ClaimedEmail.Email uses varchar(255) COLLATE utf8mb4_bin on MySQL so claimed emails are compared byte-for-byte rather than under case- or accent-insensitive collations.",
             ],
             [
               "FOR UPDATE under REPEATABLE READ",
