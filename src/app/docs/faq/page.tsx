@@ -27,7 +27,8 @@ export default function Faq() {
       <Section title="Why do I get 429 on TOTP verification?">
         <p>
           Code verification is bounded by TOTP.MaxAttemptsPerWindow per window.
-          Excess attempts get 429 with a Retry-After wait; backup codes draw
+          Excess attempts are rejected via autherr.WriteHTTP without a
+          Retry-After header (unlike WriteRateLimitError); backup codes draw
           from the same budget.
         </p>
       </Section>
@@ -35,7 +36,8 @@ export default function Faq() {
         <p>
           The exemption needs a non-empty Bearer token, and declaring
           X-Auth-Type: bearer while a session cookie is present is rejected as
-          ambiguous. On pre-auth routes there is no bearer exemption at all.
+          ambiguous. On pre-auth routes, X-Auth-Type: bearer exempts the
+          request when no session cookie is present.
         </p>
       </Section>
       <Section title="Where do secrets belong?">
