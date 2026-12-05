@@ -87,17 +87,22 @@ export default function AuthFlows() {
             {
               label: "1 · Challenge",
               lang: "sh",
-              code: `# POST /auth/login with valid credentials (TOTP enrolled) → 200:
+              code: `# 1. Acquire a pre-auth CSRF cookie + token
+curl -s -c cookies.txt localhost:8080/auth/csrf
+# → {"csrf_token": "<csrf_token>"}
+
+# 2. POST /auth/login with valid credentials (TOTP enrolled) → 200:
 # {"two_factor_required": true, "challenge_token": "<...>", "expires_in": 600}
-curl -s -X POST localhost:8080/auth/login \\
+curl -s -b cookies.txt -c cookies.txt -X POST localhost:8080/auth/login \\
   -H 'Content-Type: application/json' \\
+  -H 'X-CSRF-Token: <csrf_token>' \\
   -d '{"email":"you@example.com","password":"..."}'`,
             },
             {
               label: "2 · Verify",
               lang: "sh",
               code: `# Complete inside TOTP.ChallengeTokenTTL (10m), bounded by
-# TOTP.MaxAttemptsPerWindow; excess attempts get 429 + Retry-After.
+# TOTP.MaxAttemptsPerWindow; excess attempts return 429.
 curl -s -X POST localhost:8080/auth/totp/verify \\
   -H 'Content-Type: application/json' \\
   -d '{"challenge_token":"<challenge>","code":"123456"}'
@@ -115,7 +120,7 @@ if err != nil {
 }
 
 // Complete inside TOTP.ChallengeTokenTTL (10m); attempts draw from
-// TOTP.MaxAttemptsPerWindow, excess gets 429 + Retry-After.
+// TOTP.MaxAttemptsPerWindow (excess attempts return 429).
 tok, err := totpSvc.ValidateChallengeToken(ctx, challenge)
 if err != nil {
     autherr.WriteHTTP(w, err) // expired or invalid challenge token → 401
@@ -138,7 +143,7 @@ if err != nil {
           <p>
             Complete verification inside TOTP.ChallengeTokenTTL (10 minutes by
             default). Attempts are rate-limited per TOTP.MaxAttemptsPerWindow;
-            excess attempts get 429 with Retry-After.
+            excess attempts return 429.
           </p>
         </Callout>
       </Section>
@@ -250,6 +255,7 @@ interface AuthContextValue {
   csrfToken: string | null;
   loading: boolean;
   setCsrfToken: (token: string | null) => void;
+  ensureCsrfToken: () => Promise<string>;
   refreshSession: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -272,6 +278,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [csrfToken, setCsrfToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const ensureCsrfToken = useCallback(async (): Promise<string> => {
+    if (csrfToken) return csrfToken;
+    const res = await fetch("/auth/csrf", { credentials: "include" });
+    if (!res.ok) {
+      const err = await parseApiError(res);
+      throw new Error(\`\${err.code}: \${err.message}\`);
+    }
+    const data = (await res.json()) as { csrf_token: string };
+    setCsrfToken(data.csrf_token);
+    return data.csrf_token;
+  }, [csrfToken]);
 
   const refreshSession = useCallback(async () => {
     const res = await fetch("/auth/session", { credentials: "include" });
@@ -308,7 +326,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ session, csrfToken, loading, setCsrfToken, refreshSession, logout }}
+      value={{
+        session,
+        csrfToken,
+        loading,
+        setCsrfToken,
+        ensureCsrfToken,
+        refreshSession,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>
@@ -337,7 +363,7 @@ export function LoginForm({
 }: {
   onChallenge: (challengeToken: string, expiresIn: number) => void;
 }) {
-  const { setCsrfToken, refreshSession } = useAuth();
+  const { ensureCsrfToken, setCsrfToken, refreshSession } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -349,10 +375,14 @@ export function LoginForm({
     setSubmitting(true);
 
     try {
+      const csrfToken = await ensureCsrfToken();
       const res = await fetch("/auth/login", {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken,
+        },
         body: JSON.stringify({ email, password }),
       });
       if (!res.ok) {
@@ -421,10 +451,15 @@ export function SignupForm() {
     setSubmitting(true);
 
     try {
+      const csrfRes = await fetch("/auth/csrf", { credentials: "include" });
+      const { csrf_token } = (await csrfRes.json()) as { csrf_token: string };
       const res = await fetch("/auth/signup", {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrf_token,
+        },
         body: JSON.stringify({ email, password }),
       });
       if (!res.ok) {
@@ -513,10 +548,15 @@ export function PasswordResetRequestForm() {
   async function handleRequest(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    const csrfRes = await fetch("/auth/csrf", { credentials: "include" });
+    const { csrf_token } = (await csrfRes.json()) as { csrf_token: string };
     const res = await fetch("/auth/password/reset-request", {
       method: "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrf_token,
+      },
       body: JSON.stringify({ email }),
     });
     if (!res.ok) {
@@ -557,10 +597,15 @@ export function PasswordResetConfirmForm({
   async function handleConfirm(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    const csrfRes = await fetch("/auth/csrf", { credentials: "include" });
+    const { csrf_token } = (await csrfRes.json()) as { csrf_token: string };
     const res = await fetch("/auth/password/reset", {
       method: "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrf_token,
+      },
       body: JSON.stringify({ token, new_password: newPassword }),
     });
     if (!res.ok) {
