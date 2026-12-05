@@ -141,8 +141,16 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
               "FrameOptions (\"DENY\"/\"SAMEORIGIN\"), ReferrerPolicy, ContentSecurityPolicy, HSTSMaxAge, EnableHSTS, HSTSIncludeSubdomains, HSTSPreload.",
             ],
             [
+              "DatabaseType*",
+              "Supported dialect constants: DatabaseTypePostgres (\"postgres\"), DatabaseTypeMySQL (\"mysql\"), DatabaseTypeMongo / DatabaseTypeMongoDB (\"mongodb\").",
+            ],
+            [
               "DefaultConfig() Config",
               "Returns a validated Config with production-safe defaults.",
+            ],
+            [
+              "DefaultTOTPConfig() TOTPConfig",
+              "Returns safe production defaults for TOTPConfig (Issuer \"go-auth\", ChallengeTokenTTL 10m, MaxAttemptsPerWindow 5, AttemptWindow 5m).",
             ],
             [
               "(c *Config) Validate() error",

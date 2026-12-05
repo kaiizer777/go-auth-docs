@@ -314,6 +314,10 @@ func NewServiceWithStore(store db.Store, cfg config.TOTPConfig, limiter Limiter,
               "Interface with DispatchVerification(ctx, payload), DispatchPasswordReset(ctx, payload), and Shutdown(ctx).",
             ],
             [
+              "Hooks",
+              "Simple callback struct with SendVerificationEmail and SendPasswordResetEmail (SimpleSendVerificationEmailFunc / SimpleSendPasswordResetEmailFunc).",
+            ],
+            [
               "AsyncDispatcher",
               "Bounded (128 concurrent) dispatcher implementing Dispatcher; supports sync fallback via DisableAsyncEmailDispatch.",
             ],

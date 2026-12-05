@@ -35,7 +35,7 @@ export default function OAuth() {
             ],
             [
               "Verified-email gate",
-              "Account creation or auto-linking requires EmailVerified: true from the provider; otherwise the flow fails closed.",
+              "Unverified OAuth accounts (EmailVerified: false) can still register, but auto-linking to an existing account requires EmailVerified: true and fails with 409 OAUTH_ACCOUNT_LINK_CONFLICT on collision.",
             ],
             [
               "Pre-hijacking guard",
@@ -46,10 +46,10 @@ export default function OAuth() {
         <Callout variant="security" title="Never link on unverified email">
           <p>
             An attacker can register a provider account with someone else&apos;s
-            address. Auto-linking strictly requires a provider-verified email
-            plus the local-account verification check, returning{" "}
-            <code>409 OAUTH_ACCOUNT_LINK_CONFLICT</code> if the local address is
-            still unverified.
+            address. <code>go-auth</code> allows registering unverified OAuth
+            accounts (<code>EmailVerified: false</code>), but never auto-links
+            them to existing accounts—returning{" "}
+            <code>409 OAUTH_ACCOUNT_LINK_CONFLICT</code> on email collision.
           </p>
         </Callout>
       </Section>
@@ -75,7 +75,7 @@ export default function OAuth() {
             ],
             [
               "CallbackBaseURL",
-              "Canonical public origin used when deriving provider callback URLs.",
+              "Unused; configure RedirectURL / RedirectURI per provider.",
             ],
           ]}
         />
@@ -93,7 +93,6 @@ export default function OAuth() {
           code={`oCfg := config.OAuthConfig{
 	StateSecret:     os.Getenv("GOAUTH_STATE_SECRET"), // >= 32 bytes
 	TokenKEK:        os.Getenv("GOAUTH_TOKEN_KEK"),    // kid:base64key (32-byte key)
-	CallbackBaseURL: "https://app.example.com",
 	StateTTL:        10 * time.Minute,
 	Providers: map[string]config.ProviderConfig{
 		"google": {
