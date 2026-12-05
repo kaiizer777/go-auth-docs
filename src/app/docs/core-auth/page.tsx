@@ -31,14 +31,14 @@ export default function CoreAuth() {
         <Code
           code={`// POST /auth/verify — single-use: the token is consumed
 // with a DELETE on its SHA-256 digest, so replay fails.
-if err := svc.VerifyEmail(ctx, token); err != nil {
+if _, err := svc.VerifyEmail(ctx, db.VerifyEmailRequest{Token: token}); err != nil {
     autherr.WriteHTTP(w, err) // invalid or expired token → 400
     return
 }
 
 // POST /auth/password/reset — consumes the token, sets the new
 // password, and purges every other outstanding reset token.
-if err := svc.ResetPassword(ctx, token, newPassword); err != nil {
+if _, err := svc.ResetPassword(ctx, db.PasswordResetConfirmRequest{Token: token, NewPassword: newPassword}); err != nil {
     autherr.WriteHTTP(w, err) // invalid token or password policy failure → 400
     return
 }`}
@@ -57,7 +57,7 @@ if err := svc.ResetPassword(ctx, token, newPassword); err != nil {
         <Code
           code={`// POST /auth/password/reset-request — always 200, even for unknown
 // addresses. Dispatch happens only when the account exists.
-if err := svc.RequestPasswordReset(ctx, email); err != nil {
+if _, err := svc.RequestPasswordReset(ctx, db.PasswordResetRequest{Email: email}); err != nil {
     autherr.WriteHTTP(w, err) // transport failure only; unknown email still 200
     return
 }
@@ -67,7 +67,7 @@ if err := svc.RequestPasswordReset(ctx, email); err != nil {
       <Section title="Signing up and logging in">
         <Code
           code={`// Signup dispatches the verification email asynchronously.
-if err := svc.SignUp(ctx, email, password); err != nil {
+if _, _, err := svc.Signup(ctx, db.SignupRequest{Email: email, Password: password}); err != nil {
     autherr.WriteHTTP(w, err) // e.g. autherr.CodeInvalidEmail, blocklist hits → 400
 }
 
