@@ -27,7 +27,9 @@ export default function Infra() {
 // /ready and /version are not mounted.
 h := handler.New(cfg, authSvc, handler.WithPinger(store))
 mux := http.NewServeMux()
-mux.Handle("/", SecurityHeaders(cfg)(CORS(cfg)(h)))`}
+// handler.New (and NewAuthHandler) already wraps SecurityHeaders(&cfg) and CORS(cfg).
+// When composing manually, pass *config.Config to SecurityHeaders and config.Config to CORS:
+mux.Handle("/", handler.SecurityHeaders(&cfg)(handler.CORS(cfg)(h)))`}
         />
       </Section>
       <Section title="Pool tuning">
