@@ -141,7 +141,10 @@ encAccess, err := tokenSealer.SealAccessToken("google", providerAccountID, acces
 if err != nil {
     return err
 }
-fp := crypto.RefreshTokenFingerprint(refreshToken)`}
+fp, err := tokenSealer.RefreshTokenFingerprint(refreshToken)
+if err != nil {
+    return err
+}`}
         />
       </Section>
 

@@ -45,24 +45,27 @@ if err := store.CreateUser(ctx, u); err != nil {
             ["501", "TRANSACTION_UNSUPPORTED", "Standalone MongoDB without the dev opt-in."],
             ["500", "DATABASE_ADAPTER_FAILED", "Sanitized to INTERNAL_ERROR on the wire."],
             ["500", "INTERNAL_ERROR", "Generic fallback; details stay server-side."],
-            ["500", "DATABASE_ERROR / MIGRATION_FAILED", "Storage failure vs failed migration (default mapping)."],
+            ["500", "DATABASE_ERROR / MIGRATION_FAILED", "Internal storage/migration codes; sanitized to INTERNAL_ERROR on the wire."],
             ["404", "NOT_FOUND", "Unknown route or resource."],
             ["405", "METHOD_NOT_ALLOWED", "Wrong method for a known route."],
-            ["500", "INVALID_CONFIG", "Rejected Config value (pool, CORS, headers, TOTP, OAuth)."],
+            ["500", "INVALID_CONFIG", "Rejected Config value (internal; sanitized to INTERNAL_ERROR on the wire)."],
           ]}
         />
       </Section>
       <Section title="Auth & sessions">
         <EndpointTable
           rows={[
+            ["401", "UNAUTHENTICATED", "Missing or invalid authentication credentials."],
             ["401", "INVALID_CREDENTIALS", "Bad email/password; timing-equalized."],
+            ["404", "USER_NOT_FOUND", "No user matches the requested identifier."],
             ["409", "USER_ALREADY_EXISTS / EMAIL_ALREADY_EXISTS", "Duplicate registration."],
             ["400", "INVALID_TOKEN / TOKEN_EXPIRED", "Unknown/consumed token vs lapsed TTL."],
+            ["404", "TOKEN_NOT_FOUND", "Referenced token record does not exist."],
             ["400", "PASSWORD_TOO_SHORT / TOO_LONG", "Outside the 8–128 rune policy window."],
             ["400", "PASSWORD_TOO_COMMON", "Hit on the top-3,000 blocklist."],
             ["400", "INVALID_EMAIL / VALIDATION_ERROR", "Malformed input payload."],
-            ["401", "SESSION_NOT_FOUND / EXPIRED / REVOKED", "Unknown digest, elapsed timeout, or invalidated session."],
-            ["401", "TWO_FACTOR_REQUIRED", "Password passed; challenge token needed."],
+            ["401", "SESSION_INVALID / SESSION_REVOKED", "Missing/expired session (normalized to SESSION_INVALID) or invalidated session."],
+            ["401", "MFA_REQUIRED", "Password passed; MFA challenge token needed."],
           ]}
         />
       </Section>
@@ -82,10 +85,15 @@ if err := store.CreateUser(ctx, u); err != nil {
             ["400", "OAUTH_CODE_INVALID", "Provider rejected the code exchange."],
             ["400", "OAUTH_EMAIL_UNVERIFIED", "No verified email asserted; fail closed."],
             ["400", "OAUTH_EMAIL_REQUIRED", "X withheld email; no linkable session."],
-            ["403", "OAUTH_TENANT_INVALID", "Untrusted Microsoft tenant blocked."],
-            ["409", "OAUTH_ACCOUNT_LINK_CONFLICT", "Local unverified account blocks auto-link."],
+            ["400", "OAUTH_TENANT_INVALID", "Untrusted Microsoft tenant blocked."],
+            ["400", "OAUTH_CALLBACK_FAILED", "OAuth callback processing failed."],
+            ["409", "OAUTH_ACCOUNT_LINK_CONFLICT / OAUTH_ACCOUNT_ALREADY_LINKED", "Local unverified account or already-linked provider account."],
+            ["400", "OAUTH_ACCOUNT_NOT_LINKED", "Provider account is not linked to this user."],
             ["404", "OAUTH_PROVIDER_NOT_FOUND", "Unknown provider segment."],
             ["401", "OAUTH_ID_TOKEN_INVALID", "JWKS/JWT validation failed."],
+            ["401", "OAUTH_REAUTH_REQUIRED", "Provider requires fresh re-authentication."],
+            ["400", "OAUTH_REFRESH_UNSUPPORTED", "Provider does not support token refresh."],
+            ["500", "OAUTH_TOKEN_DECRYPTION_FAILED", "Internal decryption error; sanitized to INTERNAL_ERROR on the wire."],
             ["502", "OAUTH_PROVIDER_ERROR / OAUTH_TOKEN_EXCHANGE_FAILED", "Provider-side failure."],
             ["429", "OAUTH_RATE_LIMIT_EXCEEDED", "Provider throttled the exchange."],
           ]}
@@ -96,10 +104,11 @@ if err := store.CreateUser(ctx, u); err != nil {
           rows={[
             ["400", "TOTP_NOT_ENROLLED", "Verified before any enrollment exists."],
             ["409", "TOTP_ALREADY_ENABLED", "Enroll attempted while 2FA is already on."],
-            ["400", "TOTP_CODE_INVALID / TOTP_CODE_REPLAYED", "Wrong code vs already-consumed code."],
+            ["400", "TOTP_CODE_INVALID / TOTP_CODE_REPLAYED / MFA_INVALID_CODE", "Wrong code vs already-consumed code."],
             ["400", "TOTP_BACKUP_CODE_INVALID", "Unknown or spent backup code."],
-            ["401", "TWO_FACTOR_REQUIRED", "Password passed; challenge token needed."],
+            ["401", "MFA_REQUIRED", "Password passed; MFA challenge token needed."],
             ["401", "TWO_FACTOR_TOKEN_INVALID / EXPIRED", "Bad token vs over-10-minute token."],
+            ["429", "TWO_FACTOR_MAX_ATTEMPTS_EXCEEDED", "2FA verification attempt budget exhausted."],
             ["403", "EMAIL_NOT_VERIFIED", "Enrollment before address verification."],
             ["429", "TOTP_RATE_LIMIT_EXCEEDED", "Dual-key TOTP budget exhausted."],
           ]}
