@@ -79,7 +79,7 @@ h := handler.SecurityHeaders(&cfg)(handler.CORS(cfg)(mux))`}
 // never locks out the legitimate account holder, and vice versa.
 loginLimiter := ratelimit.NewLimiter(15*time.Minute, 20)
 
-if !loginLimiter.Allow(ratelimit.IPKey(r)) {
+if !loginLimiter.Allow(ratelimit.IPKey(clientIP)) {
     ratelimit.WriteRateLimitError(w, time.Minute) // 429 + Retry-After
     return
 }

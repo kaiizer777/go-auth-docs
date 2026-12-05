@@ -91,7 +91,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "mongodb"
 cfg.DatabaseURL = os.Getenv("MONGODB_URI")
-cfg.MongoDB.DatabaseName = "goauth"
+cfg.MongoDB.Database = "goauth"
 
 store, err := mongostore.Connect(cfg) // mongo-driver/v2 + EnsureIndexes across 9 collections
 if err != nil {

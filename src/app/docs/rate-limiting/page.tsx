@@ -180,8 +180,8 @@ func (l *RedisTOTPLimiter) Reset(key string) {
           <code>ratelimit.WriteRateLimitError(w, retryAfter)</code> sets the{" "}
           <code>Retry-After</code> header (ceiling integer seconds, minimum{" "}
           <code>1</code>) and writes HTTP <code>429</code> with{" "}
-          <code>RATE_LIMIT_EXCEEDED</code>. TOTP verification endpoints emit{" "}
-          <code>TOTP_RATE_LIMIT_EXCEEDED</code>.
+          <code>RATE_LIMIT_EXCEEDED</code>, including on TOTP verification
+          endpoints.
         </p>
         <div className="space-y-2">
           <JsonDrawer
@@ -191,15 +191,6 @@ func (l *RedisTOTPLimiter) Reset(key string) {
             data={{
               code: "RATE_LIMIT_EXCEEDED",
               message: "too many requests, please try again later",
-            }}
-          />
-          <JsonDrawer
-            title="429 TOTP_RATE_LIMIT_EXCEEDED"
-            status={429}
-            statusLabel="Too Many Requests"
-            data={{
-              code: "TOTP_RATE_LIMIT_EXCEEDED",
-              message: "too many TOTP attempts, please try again later",
             }}
           />
         </div>
