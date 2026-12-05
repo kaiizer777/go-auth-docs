@@ -48,7 +48,7 @@ export default function DiscordOAuthPage() {
             ["ClientSecret", "Discord Application Client Secret (redacted via slog.LogValuer)."],
             ["RedirectURI", "Exact registered callback URL (/auth/oauth/discord/callback)."],
             ["Scopes", "Optional override; defaults to identify, email."],
-            ["Enabled", "Optional *bool; absent means enabled."],
+            ["Enabled", "bool; set true to enable the provider."],
           ]}
         />
       </Section>
@@ -56,9 +56,12 @@ export default function DiscordOAuthPage() {
       <Section title="Security & edge cases">
         <Callout variant="security" title="Strict verified && email != &quot;&quot; gate">
           <p>
-            <code>go-auth</code> enforces <code>verified &amp;&amp; email != &quot;&quot;</code>{" "}
-            from <code>/users/@me</code>. Unclaimed or unverified Discord
-            accounts fail closed with <code>400 OAUTH_EMAIL_UNVERIFIED</code>.
+            <code>go-auth</code> sets <code>EmailVerified: true</code> only when{" "}
+            <code>verified &amp;&amp; email != &quot;&quot;</code> from{" "}
+            <code>/users/@me</code>. Unverified Discord accounts are still
+            registered with <code>EmailVerified: false</code> and cannot
+            auto-link to existing accounts (<code>409 OAUTH_ACCOUNT_LINK_CONFLICT</code>{" "}
+            on collision).
           </p>
         </Callout>
         <Callout variant="info" title="Snowflake IDs, global_name & avatar URLs">
