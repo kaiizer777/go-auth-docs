@@ -21,14 +21,14 @@ export default function OAuthTOTPEndpointsPage() {
       <Section title="Route summary">
         <EndpointTable
           rows={[
-            ["GET", "/auth/oauth/{provider} (+ /api/auth/oauth/{provider})", "Initiate OAuth flow; sets signed state cookie and redirects (302)."],
-            ["GET/POST", "/auth/oauth/{provider}/callback (+ /api/auth/...)", "Provider callback (CSRF-exempt); redirect, JSON cookie, or bearer."],
-            ["POST", "/auth/totp/enroll (+ /api/auth/totp/enroll)", "Authed + CSRF; generate secret, otpauth URI, and QR code."],
-            ["POST", "/auth/totp/confirm (+ /api/auth/totp/confirm)", "Authed + CSRF; verify initial TOTP code and issue backup codes."],
-            ["GET", "/auth/totp/status (+ /api/auth/totp/status)", "Authed; return whether TOTP 2FA is enabled."],
-            ["POST / DELETE", "/auth/totp/disable, /auth/totp (+ /api/auth/...)", "Authed + CSRF; verify password + TOTP code and disable 2FA."],
-            ["POST", "/auth/totp/verify (+ /api/auth/totp/verify)", "Pre-auth + CSRF; redeem login challenge token + TOTP code."],
-            ["POST", "/auth/totp/backup, /auth/totp/backup-code (+ /api/auth/...)", "Pre-auth + CSRF; redeem login challenge token + backup code."],
+            ["GET", "/auth/oauth/{provider} (+ /api/auth/oauth/{provider})", "Initiate OAuth flow; sets signed state cookie and redirects (302). Returns 404 NOT_FOUND when OAuth is unmounted."],
+            ["GET/POST", "/auth/oauth/{provider}/callback (+ /api/auth/...)", "Provider callback (CSRF-exempt); redirect, JSON cookie, or bearer. Returns 404 NOT_FOUND when OAuth is unmounted."],
+            ["POST", "/auth/totp/enroll (+ /api/auth/totp/enroll)", "Authed + CSRF; generate secret, otpauth URI, and QR code. Returns 404 NOT_FOUND when TOTP is unconfigured."],
+            ["POST", "/auth/totp/confirm (+ /api/auth/totp/confirm)", "Authed + CSRF; verify initial TOTP code and issue backup codes. Returns 404 NOT_FOUND when TOTP is unconfigured."],
+            ["GET", "/auth/totp/status (+ /api/auth/totp/status)", "Authed; return whether TOTP 2FA is enabled. Returns 404 NOT_FOUND when TOTP is unconfigured."],
+            ["POST / DELETE", "/auth/totp/disable, /auth/totp (+ /api/auth/...)", "Authed + CSRF; verify password + TOTP code and disable 2FA. Returns 404 NOT_FOUND when TOTP is unconfigured."],
+            ["POST", "/auth/totp/verify (+ /api/auth/totp/verify)", "Pre-auth + CSRF; redeem login challenge token + TOTP code. Returns 404 NOT_FOUND when TOTP is unconfigured."],
+            ["POST", "/auth/totp/backup, /auth/totp/backup-code (+ /api/auth/...)", "Pre-auth + CSRF; redeem login challenge token + backup code. Returns 404 NOT_FOUND when TOTP is unconfigured."],
           ]}
         />
       </Section>
@@ -83,8 +83,8 @@ window.location.assign("/auth/oauth/google");`,
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={302} label="Browser redirect" />
           <StatusBadge status={200} label="JSON / Bearer (no-store)" />
-          <StatusBadge status={400} label="OAUTH_CODE_INVALID / EMAIL_UNVERIFIED / EMAIL_REQUIRED" />
-          <StatusBadge status={403} label="OAUTH_STATE_INVALID / TENANT_INVALID" />
+          <StatusBadge status={400} label="OAUTH_CODE_INVALID / EMAIL_UNVERIFIED / EMAIL_REQUIRED / TENANT_INVALID" />
+          <StatusBadge status={403} label="OAUTH_STATE_INVALID" />
           <StatusBadge status={409} label="OAUTH_ACCOUNT_LINK_CONFLICT" />
           <StatusBadge status={429} label="OAUTH_RATE_LIMIT_EXCEEDED" />
           <StatusBadge status={502} label="OAUTH_PROVIDER_ERROR" />
@@ -179,7 +179,7 @@ const data = await res.json();`,
           statusLabel="OK"
           data={{
             secret: "JBSWY3DPEHPK3PXP",
-            otp_uri: "otpauth://totp/App:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=App",
+            otp_uri: "otpauth://totp/App:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=App&algorithm=SHA1&digits=6&period=30",
             qr_code: "data:image/png;base64,...",
           }}
         />
@@ -228,7 +228,7 @@ const { otp_uri, qr_code } = await res.json();`,
           statusLabel="OK"
           data={{
             confirmed: true,
-            backup_codes: ["a1b2-c3d4", "e5f6-g7h8"],
+            backup_codes: ["A1B2C3D4", "E5F6G7H8"],
           }}
         />
         <Code
@@ -438,7 +438,7 @@ const { enabled }: { enabled: boolean } = await res.json();`,
         </div>
         <JsonDrawer
           title="Request body"
-          data={{ challenge_token: "<challenge-token>", backup_code: "a1b2-c3d4" }}
+          data={{ challenge_token: "<challenge-token>", backup_code: "A1B2C3D4" }}
         />
         <Code
           syncKey="endpoint-client"
@@ -450,7 +450,7 @@ const { enabled }: { enabled: boolean } = await res.json();`,
   -b cookies.txt -c cookies.txt \\
   -H "Content-Type: application/json" \\
   -H "X-CSRF-Token: $CSRF_TOKEN" \\
-  -d '{"challenge_token":"'"$CHALLENGE_TOKEN"'","backup_code":"a1b2-c3d4"}'`,
+  -d '{"challenge_token":"'"$CHALLENGE_TOKEN"'","backup_code":"A1B2C3D4"}'`,
             },
             {
               label: "React",
