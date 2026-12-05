@@ -7,7 +7,7 @@ import {
 
 interface PageEnrichment {
   keywords: string[];
-  sections?: { title: string; blurb?: string; keywords?: string[] }[];
+  sections?: { title: string; id?: string; blurb?: string; keywords?: string[] }[];
 }
 
 const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
@@ -131,7 +131,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     keywords: ["google", "oauth", "oidc", "userinfo", "pkce", "409 OAUTH_ACCOUNT_LINK_CONFLICT"],
     sections: [
       { title: "Console setup & endpoints", blurb: "Google Cloud OAuth client and redirect URIs." },
-      { title: "Configuration", blurb: "GoogleConfig client ID, secret, and scopes." },
+      { title: "Configuration", blurb: "ProviderConfig client ID, secret, and scopes." },
       { title: "UserInfo payload", blurb: "Normalized claims from Google UserInfo." },
     ],
   },
@@ -139,7 +139,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     keywords: ["github", "oauth", "hidden email", "emails api", "pkce"],
     sections: [
       { title: "Console setup & endpoints", blurb: "GitHub OAuth App setup and callback URL." },
-      { title: "Configuration", blurb: "GitHubConfig client ID, secret, and user:email scope." },
+      { title: "Configuration", blurb: "ProviderConfig client ID, secret, and user:email scope." },
       { title: "Security & hidden-email resolution", blurb: "Resolve primary verified private emails." },
     ],
   },
@@ -147,7 +147,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     keywords: ["apple", "sign in with apple", "es256", "id_token", "form_post", "private relay"],
     sections: [
       { title: "Console setup & endpoints", blurb: "Apple Services ID, key ID, and team ID." },
-      { title: "Configuration", blurb: "AppleConfig private key and form_post callback." },
+      { title: "Configuration", blurb: "ProviderConfig private key and form_post callback." },
       { title: "ID token claims", blurb: "Verify Apple RS256 ID token and relay emails." },
     ],
   },
@@ -321,19 +321,19 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     sections: [
       { title: "Route summary", blurb: "Complete table of core auth and session endpoints." },
       { title: "CSRF & wire error contracts", blurb: "Required CSRF headers and JSON error envelope." },
-      { title: "POST /auth/signup", blurb: "Create account and trigger email verification." },
-      { title: "POST /auth/login", blurb: "Authenticate credentials or return TOTP challenge." },
-      { title: "GET /auth/session", blurb: "Inspect active authenticated session." },
+      { title: "POST /auth/signup", id: "signup", blurb: "Create account and trigger email verification." },
+      { title: "POST /auth/login", id: "login", blurb: "Authenticate credentials or return TOTP challenge." },
+      { title: "GET /auth/session", id: "get-session", blurb: "Inspect active authenticated session." },
     ],
   },
   "/docs/endpoints/oauth-totp": {
     keywords: ["oauth", "callback", "totp", "enroll", "confirm", "verify", "backup", "2fa"],
     sections: [
       { title: "Route summary", blurb: "OAuth initiation, callback, and TOTP endpoints." },
-      { title: "GET /auth/oauth/{provider}", blurb: "Start PKCE and state-protected OAuth redirect." },
-      { title: "GET/POST /auth/oauth/{provider}/callback", blurb: "Exchange code and mint session." },
-      { title: "POST /auth/totp/enroll", blurb: "Generate TOTP secret and otpauth URI." },
-      { title: "POST /auth/totp/verify", blurb: "Complete pending TOTP login challenge." },
+      { title: "GET /auth/oauth/{provider}", id: "oauth-start", blurb: "Start PKCE and state-protected OAuth redirect." },
+      { title: "GET/POST /auth/oauth/{provider}/callback", id: "oauth-callback", blurb: "Exchange code and mint session." },
+      { title: "POST /auth/totp/enroll", id: "totp-enroll", blurb: "Generate TOTP secret and otpauth URI." },
+      { title: "POST /auth/totp/verify", id: "totp-verify", blurb: "Complete pending TOTP login challenge." },
     ],
   },
   "/docs/error-reference": {
@@ -530,7 +530,7 @@ function buildSearchIndex(): SearchLink[] {
       if (extra?.sections) {
         for (const sub of extra.sections) {
           entries.push({
-            href: `${link.href}#${slugifySectionTitle(sub.title)}`,
+            href: `${link.href}#${sub.id ?? slugifySectionTitle(sub.title)}`,
             label: sub.title,
             section: group.title,
             parentLabel: link.label,
