@@ -27,15 +27,16 @@ export default function EmailClaims() {
 
       <Section title="Email Hooks & Payloads">
         <p>
-          Configure delivery callbacks via <code>email.Hooks</code> for simple
-          token hooks or <code>email.DispatcherConfig</code> when using the
-          structured payload callbacks.
+          Email delivery is unified on <code>auth.EmailDispatcher</code>. Use{" "}
+          <code>email.NewAsyncDispatcher</code> with{" "}
+          <code>email.DispatcherConfig</code> and pass it to{" "}
+          <code>auth.NewWithStore(cfg, store, dispatcher)</code>.
         </p>
         <KeyTable
           rows={[
             [
-              "email.Hooks",
-              "Simple hook pair: SendVerificationEmail and SendPasswordResetEmail (SimpleSendVerificationEmailFunc: func(ctx context.Context, recipient, token string) error).",
+              "auth.EmailDispatcher",
+              "Interface with DispatchVerification(ctx, payload) and DispatchPasswordReset(ctx, payload), passed to auth.NewWithStore(cfg, store, dispatcher).",
             ],
             [
               "VerificationEmailPayload",
@@ -58,7 +59,7 @@ export default function EmailClaims() {
         <Code
           lang="go"
           filename="email_setup.go"
-          code={`cfg := email.DispatcherConfig{
+          code={`dispCfg := email.DispatcherConfig{
     BaseURL:              "https://app.example.com",
     EmailDispatchTimeout: 10 * time.Second,
     SendVerificationEmail: func(ctx context.Context, p email.VerificationEmailPayload) error {
@@ -70,7 +71,8 @@ export default function EmailClaims() {
     },
 }
 
-dispatcher := email.NewAsyncDispatcher(cfg, logger)`}
+dispatcher := email.NewAsyncDispatcher(dispCfg, logger)
+authSvc, err := auth.NewWithStore(cfg, store, dispatcher)`}
         />
       </Section>
 
@@ -91,12 +93,24 @@ dispatcher := email.NewAsyncDispatcher(cfg, logger)`}
               "Concurrent in-flight dispatches are bounded by emailDispatchSemaphoreSize = 128.",
             ],
             [
+              "Pending queue",
+              "Waiting dispatches are bounded by a non-blocking queue of emailDispatchPendingSize = 256.",
+            ],
+            [
+              "Overflow drop",
+              "When the pending queue is full, the dispatcher logs autherr.CodeEmailDispatchFailed and returns nil.",
+            ],
+            [
+              "Pending waiter timeout",
+              "Queued waiters expire after d.dispatchTimeout() (default 10s), logging autherr.CodeEmailDispatchTimeout.",
+            ],
+            [
               "Control-char rejection",
-              "ASCII control characters in To are rejected with CodeInvalidEmail before invoking hooks.",
+              "ASCII control characters in To are rejected with autherr.CodeInvalidEmail before invoking hooks.",
             ],
             [
               "Nil hook handling",
-              "If SendVerificationEmail or SendPasswordResetEmail is nil, the dispatcher logs EMAIL_HOOK_NIL.",
+              "If SendVerificationEmail or SendPasswordResetEmail is nil, the dispatcher logs an error instead of dropping silently.",
             ],
             [
               "Shutdown(ctx)",
@@ -118,7 +132,7 @@ if err := dispatcher.Shutdown(shutdownCtx); err != nil {
           <p>
             Always call <code>dispatcher.Shutdown(ctx)</code> during server
             teardown so in-flight verification and reset emails are not dropped
-            mid-send. Leaving hooks nil logs <code>EMAIL_HOOK_NIL</code> instead
+            mid-send. Leaving hooks nil logs an error instead
             of delivering mail.
           </p>
         </Callout>
@@ -150,8 +164,8 @@ if err := dispatcher.Shutdown(shutdownCtx); err != nil {
               "Methods: Claim(ctx, email, ownerID, verified), Get(ctx, email), Release(ctx, email, ownerID), ReleaseByUserID(ctx, ownerID).",
             ],
             [
-              "errors.ErrEmailClaimed",
-              'Maps to CodeEmailAlreadyExists ("email address is claimed by another account").',
+              "autherr.ErrEmailClaimed",
+              'Maps to autherr.CodeEmailAlreadyExists ("email address is claimed by another account").',
             ],
           ]}
         />
@@ -170,7 +184,7 @@ if err := dispatcher.Shutdown(shutdownCtx); err != nil {
             [
               "POST",
               "/auth/signup",
-              "On errors.ErrEmailClaimed, runs a dummy crypto.HashPassword for timing parity and returns 200.",
+              "On autherr.ErrEmailClaimed, runs a dummy crypto.HashPassword for timing parity and returns 200.",
             ],
             [
               "POST",
@@ -323,7 +337,7 @@ export function PasswordResetRequestForm({ csrfToken }: { csrfToken: string }) {
           <Link href="/docs/errors" className="text-emerald-300 hover:underline">
             error handling
           </Link>{" "}
-          for the full <code>errors.Response</code> contract.
+          for the full <code>autherr.Response</code> contract.
         </p>
       </Section>
     </div>

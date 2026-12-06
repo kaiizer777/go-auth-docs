@@ -49,7 +49,7 @@ export default function GoogleOAuthPage() {
             ["ClientSecret", "Google OAuth 2.0 client secret (redacted via slog.LogValuer)."],
             ["RedirectURL", "Exact registered callback URL (/auth/oauth/google/callback)."],
             ["Scopes", "Optional override; defaults to openid, email, profile."],
-            ["Enabled", "Optional *bool; absent means enabled."],
+            ["Enabled", "bool; set true to enable the provider."],
           ]}
         />
       </Section>
@@ -57,10 +57,12 @@ export default function GoogleOAuthPage() {
       <Section title="Security & edge cases">
         <Callout variant="security" title="Subject and verified-email enforcement">
           <p>
-            <code>go-auth</code> requires both a non-empty <code>sub</code>{" "}
-            claim and <code>email_verified: true</code> from the Google userinfo
-            response. If Google returns <code>email_verified: false</code>, the
-            callback fails closed with <code>400 OAUTH_EMAIL_UNVERIFIED</code>.
+            <code>go-auth</code> requires a non-empty <code>sub</code> claim and
+            maps <code>email_verified</code> from the Google userinfo response
+            to <code>EmailVerified</code>. If Google returns{" "}
+            <code>email_verified: false</code>, the account is registered with{" "}
+            <code>EmailVerified: false</code> and cannot auto-link to existing
+            accounts (<code>409 OAUTH_ACCOUNT_LINK_CONFLICT</code> on collision).
           </p>
         </Callout>
         <Callout variant="info" title="Offline refresh & account picker">
@@ -105,7 +107,7 @@ import (
 	"github.com/kaiizer777/go-auth/oauth"
 )
 
-func registerGoogle(registry oauth.Registry) error {
+func registerGoogle(registry *oauth.ProviderRegistry) error {
 	provider := oauth.NewGoogleProvider(config.ProviderConfig{
 		ClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
 		ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),

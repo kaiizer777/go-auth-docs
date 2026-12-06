@@ -7,7 +7,7 @@ import {
 
 interface PageEnrichment {
   keywords: string[];
-  sections?: { title: string; blurb?: string; keywords?: string[] }[];
+  sections?: { title: string; id?: string; blurb?: string; keywords?: string[] }[];
 }
 
 const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
@@ -89,6 +89,10 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       "password reset",
       "anti-enumeration",
       "dispatcher",
+      "EmailDispatcher",
+      "NewAsyncDispatcher",
+      "CodeEmailDispatchFailed",
+      "CodeEmailDispatchTimeout",
       "normalization",
       "backfill",
     ],
@@ -127,7 +131,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     keywords: ["google", "oauth", "oidc", "userinfo", "pkce", "409 OAUTH_ACCOUNT_LINK_CONFLICT"],
     sections: [
       { title: "Console setup & endpoints", blurb: "Google Cloud OAuth client and redirect URIs." },
-      { title: "Configuration", blurb: "GoogleConfig client ID, secret, and scopes." },
+      { title: "Configuration", blurb: "ProviderConfig client ID, secret, and scopes." },
       { title: "UserInfo payload", blurb: "Normalized claims from Google UserInfo." },
     ],
   },
@@ -135,7 +139,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     keywords: ["github", "oauth", "hidden email", "emails api", "pkce"],
     sections: [
       { title: "Console setup & endpoints", blurb: "GitHub OAuth App setup and callback URL." },
-      { title: "Configuration", blurb: "GitHubConfig client ID, secret, and user:email scope." },
+      { title: "Configuration", blurb: "ProviderConfig client ID, secret, and user:email scope." },
       { title: "Security & hidden-email resolution", blurb: "Resolve primary verified private emails." },
     ],
   },
@@ -143,7 +147,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     keywords: ["apple", "sign in with apple", "es256", "id_token", "form_post", "private relay"],
     sections: [
       { title: "Console setup & endpoints", blurb: "Apple Services ID, key ID, and team ID." },
-      { title: "Configuration", blurb: "AppleConfig private key and form_post callback." },
+      { title: "Configuration", blurb: "ProviderConfig private key and form_post callback." },
       { title: "ID token claims", blurb: "Verify Apple RS256 ID token and relay emails." },
     ],
   },
@@ -257,6 +261,11 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
   "/docs/database": {
     keywords: [
       "db.Store",
+      "TOTPStore",
+      "TOTPSecret",
+      "TOTPSecretStore",
+      "OAuthLinkStore",
+      "OAuthTokenGrantStore",
       "postgresql",
       "postgres",
       "mysql",
@@ -312,23 +321,24 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     sections: [
       { title: "Route summary", blurb: "Complete table of core auth and session endpoints." },
       { title: "CSRF & wire error contracts", blurb: "Required CSRF headers and JSON error envelope." },
-      { title: "POST /auth/signup", blurb: "Create account and trigger email verification." },
-      { title: "POST /auth/login", blurb: "Authenticate credentials or return TOTP challenge." },
-      { title: "GET /auth/session", blurb: "Inspect active authenticated session." },
+      { title: "POST /auth/signup", id: "signup", blurb: "Create account and trigger email verification." },
+      { title: "POST /auth/login", id: "login", blurb: "Authenticate credentials or return TOTP challenge." },
+      { title: "GET /auth/session", id: "get-session", blurb: "Inspect active authenticated session." },
     ],
   },
   "/docs/endpoints/oauth-totp": {
     keywords: ["oauth", "callback", "totp", "enroll", "confirm", "verify", "backup", "2fa"],
     sections: [
       { title: "Route summary", blurb: "OAuth initiation, callback, and TOTP endpoints." },
-      { title: "GET /auth/oauth/{provider}", blurb: "Start PKCE and state-protected OAuth redirect." },
-      { title: "GET/POST /auth/oauth/{provider}/callback", blurb: "Exchange code and mint session." },
-      { title: "POST /auth/totp/enroll", blurb: "Generate TOTP secret and otpauth URI." },
-      { title: "POST /auth/totp/verify", blurb: "Complete pending TOTP login challenge." },
+      { title: "GET /auth/oauth/{provider}", id: "oauth-start", blurb: "Start PKCE and state-protected OAuth redirect." },
+      { title: "GET/POST /auth/oauth/{provider}/callback", id: "oauth-callback", blurb: "Exchange code and mint session." },
+      { title: "POST /auth/totp/enroll", id: "totp-enroll", blurb: "Generate TOTP secret and otpauth URI." },
+      { title: "POST /auth/totp/verify", id: "totp-verify", blurb: "Complete pending TOTP login challenge." },
     ],
   },
   "/docs/error-reference": {
     keywords: [
+      "autherr",
       "ErrCode",
       "status",
       "401",
@@ -353,20 +363,30 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     ],
   },
   "/docs/api-reference/core": {
-    keywords: ["goauth.NewWithStore", "goauth", "config", "handler", "errors", "DefaultConfig", "godoc"],
+    keywords: [
+      "goauth.NewWithStore",
+      "goauth",
+      "config",
+      "ValidateForExternalStore",
+      "handler",
+      "WithPinger",
+      "autherr",
+      "DefaultConfig",
+      "godoc",
+    ],
     sections: [
       {
         title: "goauth — Root facade",
         blurb: "goauth.NewWithStore constructor, Handler, and lifecycle methods.",
         keywords: ["goauth.NewWithStore", "facade", "handler"],
       },
-      { title: "config — Configuration & redaction", blurb: "DefaultConfig and secret redaction." },
-      { title: "handler — Router, options & middleware", blurb: "ServeMux mounting and handler options." },
-      { title: "errors — Typed errors & HTTP mapping", blurb: "ErrCode constants and HTTP status mapping." },
+      { title: "config — Configuration & redaction", blurb: "DefaultConfig, ValidateForExternalStore, and secret redaction." },
+      { title: "handler — Router, options & middleware", blurb: "Pure-assembler handler.New, WithPinger, and middleware." },
+      { title: "autherr — Typed errors & HTTP mapping", blurb: "autherr.Code constants, stdlib errors.Is/As/Unwrap, and HTTP mapping." },
     ],
   },
   "/docs/api-reference/identity": {
-    keywords: ["auth", "session", "oauth", "totp", "email", "godoc"],
+    keywords: ["auth", "EmailDispatcher", "session", "oauth", "OAuthUser", "ProviderRegistry", "totp", "email", "godoc"],
     sections: [
       { title: "auth — Core authentication", blurb: "Signup, login, verification, and password reset." },
       { title: "session — Sessions, cookies & bearer", blurb: "Session manager and context helpers." },
@@ -381,6 +401,12 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       "ratelimit",
       "crypto",
       "db.Store",
+      "GormStore",
+      "TOTPStore",
+      "TOTPSecret",
+      "TOTPSecretStore",
+      "OAuthLinkStore",
+      "OAuthTokenGrantStore",
       "SecretSealer",
       "TokenSealer",
       "RewrapSecrets",
@@ -401,12 +427,22 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     keywords: [
       "questions",
       "troubleshoot",
+      "v0.3.0",
+      "upgrade",
+      "migration",
+      "autherr",
       "429",
       "404",
       "501 TRANSACTION_UNSUPPORTED",
       "csrf",
       "bearer",
       "mongodb",
+    ],
+    sections: [
+      {
+        title: "What changed when upgrading from v0.2.0 to v0.3.0?",
+        blurb: "autherr rename, EmailDispatcher, (Service, error) constructors, and pure-assembler handlers.",
+      },
     ],
   },
   "/docs/testing": {
@@ -419,7 +455,27 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     ],
   },
   "/docs/core-auth": {
-    keywords: ["argon2id", "password", "hash", "reset", "verification", "enumeration"],
+    keywords: [
+      "argon2id",
+      "password",
+      "hash",
+      "reset",
+      "verification",
+      "enumeration",
+      "goauth.Auth",
+      "NewWithStore",
+      "OAuthService",
+      "TOTPService",
+      "WithOAuthProvider",
+      "WithOAuthRegistry",
+      "ValidateForExternalStore",
+    ],
+    sections: [
+      {
+        title: "Facade (goauth.Auth)",
+        blurb: "Top-level facade with OAuthService(), TOTPService(), and goauth.Option.",
+      },
+    ],
   },
   "/docs/security": {
     keywords: ["threat model", "csrf", "rate limit", "hsts", "constant time", "headers"],
@@ -428,10 +484,21 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     keywords: ["pool", "postgres", "mysql", "mongodb", "facade", "handler"],
   },
   "/docs/email": {
-    keywords: ["smtp", "callback", "mailer", "verification", "reset", "dispatcher"],
+    keywords: [
+      "smtp",
+      "callback",
+      "mailer",
+      "verification",
+      "reset",
+      "dispatcher",
+      "EmailDispatcher",
+      "NewAsyncDispatcher",
+      "CodeEmailDispatchFailed",
+      "CodeEmailDispatchTimeout",
+    ],
   },
   "/docs/errors": {
-    keywords: ["errors.Is", "wrap", "leak", "wire format", "status code"],
+    keywords: ["autherr", "autherr.WriteHTTP", "errors.Is", "wrap", "leak", "wire format", "status code"],
   },
 };
 
@@ -463,7 +530,7 @@ function buildSearchIndex(): SearchLink[] {
       if (extra?.sections) {
         for (const sub of extra.sections) {
           entries.push({
-            href: `${link.href}#${slugifySectionTitle(sub.title)}`,
+            href: `${link.href}#${sub.id ?? slugifySectionTitle(sub.title)}`,
             label: sub.title,
             section: group.title,
             parentLabel: link.label,

@@ -22,17 +22,18 @@ export default function Installation() {
       </Section>
       <Section title="Install">
         <Code
-          code={`go get github.com/kaiizer777/go-auth
+          code={`go get github.com/kaiizer777/go-auth@v0.3.0
 # Plus your storage adapter submodule:
-go get github.com/kaiizer777/go-auth/db/gorm   # PostgreSQL / MySQL
+go get github.com/kaiizer777/go-auth/db/gorm@v0.3.0   # PostgreSQL / MySQL
 # or:
-go get github.com/kaiizer777/go-auth/db/mongo  # MongoDB`}
+go get github.com/kaiizer777/go-auth/db/mongo@v0.3.0  # MongoDB`}
           lang="sh"
         />
       </Section>
       <Section title="Point at a database">
         <p>
-          One environment variable selects the engine; credentials never live
+          <code>DatabaseType</code> selects the engine and <code>DATABASE_URL</code>{" "}
+          supplies the connection string; credentials never live
           in committed config. The adapter comparison lives on the{" "}
           <Link href="/docs/database" className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60">
             database page
@@ -72,9 +73,11 @@ go run ./...`,
       </Section>
       <Section title="Verify the install">
         <Code
-          code={`cfg := config.DefaultConfig() // validated, secure-by-default values
+          code={`cfg := config.DefaultConfig()
+cfg.DatabaseURL = os.Getenv("DATABASE_URL") // required
+cfg.BaseURL = "https://app.example.com"       // required
 if err := cfg.Validate(); err != nil {
-    log.Fatalf("invalid config: %v", err) // INVALID_CONFIG → fix before serving
+    log.Fatalf("invalid config: %v", err) // autherr.CodeInvalidConfig → fix before serving
 }`}
         />
       </Section>

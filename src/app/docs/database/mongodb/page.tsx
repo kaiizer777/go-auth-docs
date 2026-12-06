@@ -69,7 +69,11 @@ gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
 }
-auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
+store, err := gormstore.New(gormDB)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)`,
             },
             {
               label: "MySQL",
@@ -83,12 +87,16 @@ gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
 }
-auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)`,
+store, err := gormstore.New(gormDB)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)`,
             },
             {
               label: "MongoDB",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/mongo (separate Go submodule)
+              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.3.0 (separate Go submodule)
 cfg := config.DefaultConfig()
 cfg.BaseURL = "https://app.example.com"
 cfg.DatabaseType = "mongodb"
@@ -114,7 +122,7 @@ if err != nil {
         />
         <KeyTable
           rows={[
-            ["Database / DatabaseName", "Pre-bound *mongo.Database handle or target database name when connecting via DatabaseURL."],
+            ["Database / DatabaseName", "Target database name string when connecting via DatabaseURL."],
             ["ConnectTimeout", "TCP/TLS handshake timeout for mongo-driver/v2 client connections."],
             ["ServerSelectionTimeout", "Maximum time waiting for a primary/replica-set node selection."],
             ["MaxConnIdleTime", "Maximum idle duration for pooled MongoDB sockets."],
@@ -206,12 +214,12 @@ if err != nil {
         </p>
         <Code
           lang="go"
-          code={`res, err := mongostore.BackfillClaimedEmails(ctx, mongoDB)
+          code={`err := mongostore.BackfillClaimedEmails(ctx, mongoDB)
 if err != nil {
     // Aborts on multi-owner normalized email conflicts
     log.Fatalf("mongo claimed_emails backfill failed: %v", err)
 }
-log.Printf("mongo claimed_emails backfilled: %+v", res)`}
+log.Println("mongo claimed_emails backfill completed")`}
         />
         <p>
           <code className="font-mono text-[13px] text-zinc-200">

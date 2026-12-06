@@ -49,7 +49,7 @@ export default function GitHubOAuthPage() {
             ["ClientSecret", "GitHub OAuth App Client Secret (redacted via slog.LogValuer)."],
             ["RedirectURL", "Exact registered callback URL (/auth/oauth/github/callback)."],
             ["Scopes", "Optional override; defaults to read:user, user:email."],
-            ["Enabled", "Optional *bool; absent means enabled."],
+            ["Enabled", "bool; set true to enable the provider."],
           ]}
         />
       </Section>
@@ -64,8 +64,9 @@ export default function GitHubOAuthPage() {
             <code>EmailVerified: true</code> for an address that is both{" "}
             <code>primary</code> and <code>verified</code> (or a public email
             confirmed as <code>verified</code> in <code>/user/emails</code>).
-            Unverified addresses fail closed with{" "}
-            <code>400 OAUTH_EMAIL_UNVERIFIED</code>.
+            Unverified addresses are registered with{" "}
+            <code>EmailVerified: false</code> and cannot auto-link to existing
+            accounts (<code>409 OAUTH_ACCOUNT_LINK_CONFLICT</code> on collision).
           </p>
         </Callout>
       </Section>
@@ -108,7 +109,7 @@ import (
 	"github.com/kaiizer777/go-auth/oauth"
 )
 
-func registerGitHub(registry oauth.Registry) error {
+func registerGitHub(registry *oauth.ProviderRegistry) error {
 	provider := oauth.NewGitHubProvider(config.ProviderConfig{
 		ClientID:     os.Getenv("GITHUB_CLIENT_ID"),
 		ClientSecret: os.Getenv("GITHUB_CLIENT_SECRET"),

@@ -27,7 +27,8 @@ export default function Faq() {
       <Section title="Why do I get 429 on TOTP verification?">
         <p>
           Code verification is bounded by TOTP.MaxAttemptsPerWindow per window.
-          Excess attempts get 429 with a Retry-After wait; backup codes draw
+          Excess attempts are rejected via autherr.WriteHTTP without a
+          Retry-After header (unlike WriteRateLimitError); backup codes draw
           from the same budget.
         </p>
       </Section>
@@ -35,7 +36,8 @@ export default function Faq() {
         <p>
           The exemption needs a non-empty Bearer token, and declaring
           X-Auth-Type: bearer while a session cookie is present is rejected as
-          ambiguous. On pre-auth routes there is no bearer exemption at all.
+          ambiguous. On pre-auth routes, X-Auth-Type: bearer exempts the
+          request when no session cookie is present.
         </p>
       </Section>
       <Section title="Where do secrets belong?">
@@ -75,6 +77,91 @@ export default function Faq() {
         <p>
           PostgreSQL 16+ is the canonical reference. MySQL 8.0+ and MongoDB 6.0+
           implement the same db.Store; the database page compares adapters.
+        </p>
+      </Section>
+      <Section title="What changed when upgrading from v0.2.0 to v0.3.0?">
+        <p>
+          v0.3.0 is an API cleanup and fail-fast release with no breaking wire
+          changes: rename{" "}
+          <code className="font-mono text-[13px] text-zinc-200">errors</code>{" "}
+          imports to{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            github.com/kaiizer777/go-auth/autherr
+          </code>{" "}
+          and use stdlib{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            errors.Is
+          </code>
+          /
+          <code className="font-mono text-[13px] text-zinc-200">As</code>/
+          <code className="font-mono text-[13px] text-zinc-200">Unwrap</code>{" "}
+          with CamelCase sentinels (such as{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.ErrBackupCodeInvalid
+          </code>
+          ). Access OAuth/TOTP on{" "}
+          <code className="font-mono text-[13px] text-zinc-200">*goauth.Auth</code>{" "}
+          via{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            OAuthService()
+          </code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            TOTPService()
+          </code>{" "}
+          (which fail closed with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.CodeInvalidConfig
+          </code>{" "}
+          when unconfigured), pass{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            auth.EmailDispatcher
+          </code>{" "}
+          to{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            auth.NewWithStore
+          </code>
+          , handle{" "}
+          <code className="font-mono text-[13px] text-zinc-200">error</code>{" "}
+          returns from{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            session.NewServiceWithStore
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            totp.NewServiceWithStore
+          </code>
+          , and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            oauth.NewServiceWithRegistry
+          </code>
+          , pass{" "}
+          <code className="font-mono text-[13px] text-zinc-200">uuid.UUID</code>{" "}
+          to{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            totp.Service
+          </code>{" "}
+          methods, and wire{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            handler.New
+          </code>{" "}
+          as a pure assembler using{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            handler.WithPinger
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            WithTOTPService
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            WithTOTPLimiter
+          </code>
+          , and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            NewSessionHandler
+          </code>
+          .
         </p>
       </Section>
     </div>

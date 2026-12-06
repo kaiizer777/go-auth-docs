@@ -169,8 +169,8 @@ func (l *Limiter) Close()`}
         <Code
           filename="crypto/keyring.go"
           code={`var (
-    ErrKeyringMissing   = errors.New(errors.CodeInvalidConfig, "token keyring is not configured", nil)
-    ErrKeyringMalformed = errors.New(errors.CodeInvalidConfig, "token keyring is malformed", nil)
+    ErrKeyringMissing   = autherr.New(autherr.CodeInvalidConfig, "token keyring is not configured", nil)
+    ErrKeyringMalformed = autherr.New(autherr.CodeInvalidConfig, "token keyring is malformed", nil)
 )
 
 func ParseKeyring(spec string) (*Keyring, error)
@@ -179,9 +179,13 @@ func NewSecretSealer(ring *Keyring) *SecretSealer
 func DefaultHashParams() HashParams
 func HashPassword(password string, params HashParams) (string, error)
 func HashPasswordBytes(pwdBytes []byte, params HashParams) (string, error)
+func VerifyPassword(password, phcHash string) (bool, error)
+func GenerateDummyHash(params HashParams) (string, error)
 func ValidatePassword(password string, minLen, maxLen uint, extraBlocked ...string) error
 func AddBlockedPasswords(passwords ...string)
-func IsCommonPassword(password string) bool`}
+func IsCommonPassword(password string) bool
+func GenerateToken() (rawHex string, hash [32]byte, err error)
+func HashToken(rawHex string) ([32]byte, error)`}
         />
 
         <KeyTable
@@ -205,6 +209,18 @@ func IsCommonPassword(password string) bool`}
             [
               "HashPassword / HashPasswordBytes",
               "Hashes passwords with Argon2id into standard PHC-formatted strings and wipes temporary byte slices.",
+            ],
+            [
+              "VerifyPassword(password, phcHash)",
+              "Verifies a plaintext password against an Argon2id PHC-formatted hash in constant time.",
+            ],
+            [
+              "GenerateDummyHash(params)",
+              "Generates a valid Argon2id PHC string with a random 32-byte secret for anti-enumeration timing parity.",
+            ],
+            [
+              "GenerateToken / HashToken",
+              "GenerateToken() returns a 64-char hex token and its raw-byte SHA-256 digest; HashToken(rawHex) decodes and hashes a 64-char hex token.",
             ],
             [
               "ValidatePassword(password, minLen, maxLen, extraBlocked...)",
@@ -270,7 +286,7 @@ func IsCommonPassword(password string) bool`}
     VerificationTokens() VerificationTokenStore
     PasswordResetTokens() PasswordResetTokenStore
     OAuthAccounts() OAuthAccountStore
-    Totp() TotpStore
+    TOTP() TOTPStore
     ClaimedEmails() ClaimedEmailStore
 
     Transaction(ctx context.Context, fn func(txStore Store) error) error
@@ -279,9 +295,9 @@ func IsCommonPassword(password string) bool`}
 }
 
 // Adapters & operator utilities (standalone submodules)
-// gormstore: func New(database *gorm.DB) db.Store
+// gormstore: func New(database *gorm.DB) (*GormStore, error)
 // gormstore: func BackfillClaimedEmails(ctx context.Context, database *gorm.DB) (ClaimBackfillResult, error)
-// mongostore: func New(client *mongo.Client, database *mongo.Database, allowNonTransactional bool) *MongoStore
+// mongostore: func New(client *mongo.Client, database *mongo.Database, allowNonTransactional bool) (*MongoStore, error)
 // mongostore: func Connect(cfg config.Config) (*MongoStore, error)
 // mongostore: func BackfillClaimedEmails(ctx context.Context, database *mongo.Database) error`}
         />
@@ -306,23 +322,27 @@ func IsCommonPassword(password string) bool`}
             ],
             [
               "OAuthAccountStore",
-              "Provider links and CAS-guarded token persistence (SaveOAuthTokens, SaveOAuthTokensCAS, SaveOAuthTokensIfUnset, SaveOAuthAccess, ClearOAuthRefresh, SaveOAuthRefreshIfUnset, SaveOAuthAccessCAS).",
+              "Composes OAuthLinkStore (provider links) and OAuthTokenGrantStore (CAS-guarded token persistence: SaveOAuthTokens, SaveOAuthTokensCAS, SaveOAuthTokensIfUnset, SaveOAuthAccess, ClearOAuthRefresh, SaveOAuthRefreshIfUnset, SaveOAuthAccessCAS).",
             ],
             [
-              "TotpStore",
-              "TOTP secrets, backup-code CAS updates, ListSecretsForRewrap, UpdateSecretForRewrap, replay-code tracking, and two-factor challenge tokens.",
+              "TOTPStore",
+              "Composes TOTPSecretStore, TOTPBackupCodeStore (UpdateBackupCodesCAS), TOTPRewrapStore (ListSecretsForRewrap, UpdateSecretForRewrap), TOTPReplayStore, and TOTPChallengeStore.",
+            ],
+            [
+              "db.TOTPSecret",
+              "Persisted TOTP record (TableName() -> \"totp_secrets\") with fields ID, UserID, EncryptedSecret (json:\"-\"), BackupCodes (json:\"-\"), Enabled, CreatedAt, UpdatedAt; LogValue() redacts encrypted_secret and backup_codes as [REDACTED].",
             ],
             [
               "ClaimedEmailStore",
               "Cross-table email ownership serialization: Claim, Get, Release, ReleaseByUserID.",
             ],
             [
-              "gormstore.New(database)",
-              "PostgreSQL 16+ / MySQL 8.0+ db.Store adapter over *gorm.DB.",
+              "gormstore.GormStore / New(database)",
+              "PostgreSQL 16+ / MySQL 8.0+ db.Store adapter over *gorm.DB; returns (*GormStore, error).",
             ],
             [
-              "mongostore.New / Connect",
-              "MongoDB 6.0+ db.Store adapter; set allowNonTransactional only for standalone dev instances.",
+              "mongostore.MongoStore / New / Connect",
+              "MongoDB 6.0+ db.Store adapter; returns (*MongoStore, error); set allowNonTransactional only for standalone dev instances.",
             ],
           ]}
         />

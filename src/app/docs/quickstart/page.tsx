@@ -11,14 +11,15 @@ export default function Quickstart() {
       />
       <Section title="Install">
         <Code
-          code={`go get github.com/kaiizer777/go-auth
-go get github.com/kaiizer777/go-auth/db/gorm`}
+          code={`go get github.com/kaiizer777/go-auth@v0.3.0
+go get github.com/kaiizer777/go-auth/db/gorm@v0.3.0`}
           lang="sh"
         />
       </Section>
       <Section title="Minimal setup">
         <Code
           code={`cfg := config.DefaultConfig()
+cfg.DatabaseURL = os.Getenv("DATABASE_URL")
 cfg.BaseURL = "https://app.example.com"
 cfg.SendVerificationEmail = func(ctx context.Context, p email.VerificationEmailPayload) error {
     // deliver p.URL to p.To with your mail provider
@@ -29,7 +30,11 @@ gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
 }
-auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)
+store, err := gormstore.New(gormDB)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)
 if err != nil {
     log.Fatal(err)
 }
@@ -51,15 +56,17 @@ http.ListenAndServe(":8080", auth.Handler)`}
             {
               label: "Shell",
               lang: "sh",
-              code: `curl -s -X POST localhost:8080/auth/signup \\
+              code: `curl -s -c cookies.txt localhost:8080/auth/csrf
+curl -s -b cookies.txt -X POST localhost:8080/auth/signup \\
   -H 'Content-Type: application/json' \\
+  -H 'X-CSRF-Token: <token-from-csrf-response>' \\
   -d '{"email":"you@example.com","password":"correct horse staple long enough"}'`,
             },
             {
               label: "Go",
               code: `// Signup dispatches the verification email off the request path.
-if err := svc.SignUp(ctx, "you@example.com", "correct horse staple long enough"); err != nil {
-    errors.WriteHTTP(w, err) // INVALID_EMAIL, PASSWORD_TOO_* → 400
+if _, _, err := svc.Signup(ctx, db.SignupRequest{Email: "you@example.com", Password: "correct horse staple long enough"}); err != nil {
+    autherr.WriteHTTP(w, err) // e.g. autherr.CodeInvalidEmail → 400
     return
 }`,
             },
@@ -68,18 +75,19 @@ if err := svc.SignUp(ctx, "you@example.com", "correct horse staple long enough")
       </Section>
       <Section title="When it fails">
         <p>
-          Missing mailer hooks surface EMAIL_HOOK_NIL at dispatch; an invalid
-          BaseURL fails config validation before serving. Error shapes are
-          stable — see{" "}
+          Nil hooks on <code>EmailDispatcher</code> (constructed via{" "}
+          <code>email.NewAsyncDispatcher</code>) log <code>CodeEmailHookNil</code> and return nothing; an
+          invalid BaseURL fails config validation (autherr.CodeInvalidConfig)
+          before serving. Error shapes are stable — see{" "}
           <Link href="/docs/errors" className="text-emerald-300 hover:underline">
             error handling
           </Link>
           .
         </p>
-        <Callout variant="warning" title="Nil hooks fail loudly">
+        <Callout variant="warning" title="Nil hooks log and skip dispatch">
           <p>
             Leave SendVerificationEmail unset and signup-related dispatch
-            returns EMAIL_HOOK_NIL instead of silently dropping the email.
+            logs CodeEmailHookNil and returns nothing instead of failing with an error.
             Wire a real provider — even a logging stub in development — before
             exposing signup.
           </p>

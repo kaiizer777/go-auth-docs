@@ -109,7 +109,7 @@ import (
 	"github.com/kaiizer777/go-auth/oauth"
 )
 
-func registerApple(registry oauth.Registry) error {
+func registerApple(registry *oauth.ProviderRegistry) error {
 	provider := oauth.NewAppleProvider(config.ProviderConfig{
 		ClientID:    os.Getenv("APPLE_SERVICES_ID"),
 		TeamID:      os.Getenv("APPLE_TEAM_ID"),

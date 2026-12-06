@@ -21,14 +21,24 @@ cfg.BaseURL = "https://app.example.com" // required: builds email URLs, checked 
 cfg.DatabaseType = "postgres"           // postgres | mysql | mongodb
 
 if err := cfg.Validate(); err != nil {
-    log.Fatalf("invalid config: %v", err) // INVALID_CONFIG → fix before serving
+    log.Fatalf("invalid config: %v", err) // autherr.CodeInvalidConfig → fix before serving
+}
+
+// When supplying an external db.Store (e.g. goauth.NewWithStore or auth.NewWithStore),
+// ValidateForExternalStore() validates and normalizes config while skipping DatabaseURL:
+if err := cfg.ValidateForExternalStore(); err != nil {
+    log.Fatalf("invalid config: %v", err)
 }
 
 gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
 }
-auth, err := goauth.NewWithStore(gormstore.New(gormDB), cfg)
+store, err := gormstore.New(gormDB)
+if err != nil {
+    log.Fatal(err)
+}
+auth, err := goauth.NewWithStore(store, cfg)
 if err != nil {
     log.Fatal(err)
 }`}
@@ -53,17 +63,15 @@ cfg.ConnMaxIdleTime = 30 * time.Minute`}
       <Section title="CORS">
         <KeyTable
           rows={[
-            ["AllowedOrigins", "Explicit allowlist; wildcards are rejected."],
+            ["AllowedOrigins", "Explicit origin allowlist; \"*\" is accepted."],
             ["AllowedMethods", "Methods accepted on preflight responses."],
             ["AllowedHeaders", "Includes X-Auth-Type for bearer-mode clients."],
-            ["AllowCredentials", "Enables credentialed cross-origin calls."],
           ]}
         />
         <Code
-          code={`// Fail-closed CORS: exact origins only, no "*" with credentials.
+          code={`// Configure allowed CORS origins and methods.
 cfg.AllowedOrigins = []string{"https://app.example.com"}
-cfg.AllowedMethods = []string{"GET", "POST", "DELETE", "OPTIONS"}
-cfg.AllowCredentials = true`}
+cfg.AllowedMethods = []string{"GET", "POST", "DELETE", "OPTIONS"}`}
         />
       </Section>
       <Section title="Sessions & CSRF">
@@ -93,10 +101,21 @@ cfg.SessionAbsoluteMaxAge = 12 * time.Hour`}
       </Section>
       <Section title="Invalid values">
         <p>
-          Zero BaseURL, unknown DatabaseType, negative pool sizes, and
-          wildcard origins are rejected by Validate. Every rejection maps to{" "}
-          <code className="font-mono text-[13px] text-zinc-200">INVALID_CONFIG</code>{" "}
-          — see{" "}
+          Zero BaseURL and negative pool sizes are rejected by{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Validate</code>{" "}
+          (and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">ValidateForExternalStore</code>{" "}
+          when using an external{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.Store</code>
+          ), mapping to{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>.
+          Unknown{" "}
+          <code className="font-mono text-[13px] text-zinc-200">DatabaseType</code>{" "}
+          values return{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr.ErrDatabaseUnsupported</code>{" "}
+          (
+          <code className="font-mono text-[13px] text-zinc-200">DATABASE_UNSUPPORTED</code>
+          ) — see{" "}
           <Link href="/docs/error-reference" className="text-emerald-300 hover:underline">
             error reference
           </Link>

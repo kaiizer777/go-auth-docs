@@ -54,7 +54,7 @@ export default function MicrosoftOAuthPage() {
             ["RedirectURI", "Exact registered callback URL (/auth/oauth/microsoft/callback)."],
             ["Scopes", "Optional override; defaults to openid, profile, email, offline_access."],
             ["JWKSCacheTTL", "JWKS cache duration (defaults to 24h)."],
-            ["Enabled", "Optional *bool; absent means enabled."],
+            ["Enabled", "bool; set true to enable the provider."],
           ]}
         />
       </Section>
@@ -63,11 +63,11 @@ export default function MicrosoftOAuthPage() {
         <Callout variant="security" title="xms_edov & preferred_username rules">
           <p>
             To prevent <strong>nOauth</strong> cross-tenant email spoofing,{" "}
-            <code>go-auth</code> only treats an Entra ID email as verified when:
-            (1) the token comes from your configured single tenant, (2) the
-            token comes from the consumer tenant (
-            <code>9188040d-6c67-4c5b-b112-36a304b66dad</code>), or (3) the
-            tenant is in <code>TrustedTenants</code> or carries{" "}
+            <code>TrustedTenants</code> only allows multi-tenant authentication
+            from listed tenant GUIDs and does not attest email verification.{" "}
+            <code>go-auth</code> treats an Entra ID email as verified only when
+            the token comes from the consumer tenant (
+            <code>9188040d-6c67-4c5b-b112-36a304b66dad</code>) or carries{" "}
             <code>xms_edov</code> (<code>true</code> / <code>&quot;1&quot;</code>{" "}
             / <code>1</code>). Untrusted tenants fail with{" "}
             <code>400 OAUTH_TENANT_INVALID</code>, and{" "}
@@ -110,7 +110,7 @@ import (
 	"github.com/kaiizer777/go-auth/oauth"
 )
 
-func registerMicrosoft(registry oauth.Registry) error {
+func registerMicrosoft(registry *oauth.ProviderRegistry) error {
 	provider := oauth.NewMicrosoftProvider(config.MicrosoftConfig{
 		ClientID:       os.Getenv("MICROSOFT_CLIENT_ID"),
 		ClientSecret:   os.Getenv("MICROSOFT_CLIENT_SECRET"),

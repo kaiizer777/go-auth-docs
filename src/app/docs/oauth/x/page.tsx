@@ -108,7 +108,7 @@ import (
 	"github.com/kaiizer777/go-auth/oauth"
 )
 
-func registerX(registry oauth.Registry) error {
+func registerX(registry *oauth.ProviderRegistry) error {
 	provider := oauth.NewXProvider(config.XConfig{
 		ClientID:     os.Getenv("X_CLIENT_ID"),
 		ClientSecret: os.Getenv("X_CLIENT_SECRET"),
