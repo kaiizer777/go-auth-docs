@@ -199,11 +199,14 @@ const { csrf_token }: { csrf_token: string } = await res.json();`,
         <p>
           Authenticates credentials and returns one of three{" "}
           <code className="text-zinc-200">200</code> shapes depending on{" "}
-          <code className="text-zinc-200">X-Auth-Type: bearer</code> (or{" "}
-          <code className="text-zinc-200">?type=bearer</code>) and whether 2FA
+          <code className="text-zinc-200">X-Auth-Type: bearer</code> header and whether 2FA
           is enabled. Protected by{" "}
           <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
-          <code className="text-zinc-200">POST /api/auth/login</code>.
+          <code className="text-zinc-200">POST /api/auth/login</code>. Email
+          verification is required by default: a correct password on an
+          unverified account yields no session (
+          <code className="text-zinc-200">403 EMAIL_NOT_VERIFIED</code>) —
+          verify first, then log in.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Cookie / Bearer / 2FA" />

@@ -91,7 +91,11 @@ defer func() {
             ["TOTPUserKey(userID)", 'Formats "totp:user:" + userID for TOTP user buckets.'],
             [
               "ClientIP(r *http.Request)",
-              "Extracts the host from r.RemoteAddr, stripping port and IPv6 brackets.",
+              "Legacy helper: extracts the host from r.RemoteAddr, stripping port and IPv6 brackets. Prefer IPResolver behind trusted proxies (below).",
+            ],
+            [
+              "IPResolver / NewIPResolver / NewIPResolverWithHeader",
+              "Proxy-aware client-IP resolution: NewIPResolver(cfg.TrustedProxies) (plus a header-aware variant) trusts TrustedProxyHeader only from configured CIDR/IP ranges. Wired into the HTTP handler, OAuth service, CSRF, and goauth routing so X-Forwarded-For cannot be spoofed by untrusted clients.",
             ],
           ]}
         />
@@ -100,10 +104,23 @@ defer func() {
             <code>ratelimit.ClientIP(r)</code> intentionally ignores{" "}
             <code>X-Forwarded-For</code> and <code>X-Real-IP</code> to prevent
             header spoofing. If your service runs behind a trusted reverse
-            proxy, normalize <code>r.RemoteAddr</code> in trusted proxy
-            middleware before passing requests to <code>go-auth</code>.
+            proxy, configure{" "}
+            <code>cfg.TrustedProxies</code> (CIDR/IP allowlist) and{" "}
+            <code>cfg.TrustedProxyHeader</code> and resolve client IPs with{" "}
+            <code>ratelimit.NewIPResolver</code> (or{" "}
+            <code>NewIPResolverWithHeader</code>), which the handler, OAuth
+            service, and CSRF layers already use — never trust proxy headers
+            from unlisted sources.
           </p>
         </Callout>
+        <Code
+          lang="go"
+          code={`resolver, err := ratelimit.NewIPResolver(cfg.TrustedProxies)
+if err != nil {
+    log.Fatal(err) // bad CIDR/IP entry in config
+}
+ip := resolver.Resolve(r) // socket peer unless it is a trusted proxy`}
+        />
       </Section>
 
       <Section title="Handler Wiring & Custom Backends">

@@ -146,7 +146,7 @@ func (l *Limiter) Close()`}
             ],
             [
               "ClientIP(r) string",
-              "Extracts the remote IP from r.RemoteAddr, stripping port and IPv6 brackets.",
+              "Legacy helper: extracts the remote IP from r.RemoteAddr, stripping port and IPv6 brackets. Prefer ratelimit.NewIPResolver(cfg.TrustedProxies).",
             ],
             [
               "WriteRateLimitError(w, retryAfter)",
@@ -306,7 +306,7 @@ func HashToken(rawHex string) ([32]byte, error)`}
           rows={[
             [
               "UserStore",
-              "User lifecycle: Create, GetByID, GetByIDForUpdate, GetByEmail, Update, UpdatePassword, IncrementCredentialVersion, SetEmailVerified, Delete.",
+              "User lifecycle: Create, GetByID, GetByIDExclusive, GetByEmail, Update (full replacement — callers set UpdatedAt, implementations persist as-is; mongo returns CodeUserNotFound on MatchedCount==0), UpdatePassword, IncrementCredentialVersion, SetEmailVerified, Delete. CredentialVersion is uint32.",
             ],
             [
               "SessionStore",
@@ -314,11 +314,11 @@ func HashToken(rawHex string) ([32]byte, error)`}
             ],
             [
               "VerificationTokenStore",
-              "Email verification tokens: Create, GetByTokenHash, Delete, DeleteByUserID.",
+              "Email verification tokens: Create, GetByTokenHash, Delete, DeleteByUserID, DeleteExpired.",
             ],
             [
               "PasswordResetTokenStore",
-              "Password reset tokens with atomic ConsumeToken(ctx, tokenHash, now).",
+              "Password reset tokens with atomic ConsumeToken(ctx, tokenHash, now) plus DeleteExpired.",
             ],
             [
               "OAuthAccountStore",
@@ -326,7 +326,7 @@ func HashToken(rawHex string) ([32]byte, error)`}
             ],
             [
               "TOTPStore",
-              "Composes TOTPSecretStore, TOTPBackupCodeStore (UpdateBackupCodesCAS), TOTPRewrapStore (ListSecretsForRewrap, UpdateSecretForRewrap), TOTPReplayStore, and TOTPChallengeStore.",
+              "Composes TOTPSecretStore (GetSecretByUserIDExclusive, persisting db.TOTPSecret in totp_secrets with secret_kid), TOTPBackupCodeStore (UpdateBackupCodesCAS), TOTPRewrapStore (ListSecretsForRewrap, UpdateSecretForRewrap), TOTPReplayStore, and TOTPChallengeStore (DeleteExpiredTwoFactorTokens).",
             ],
             [
               "db.TOTPSecret",

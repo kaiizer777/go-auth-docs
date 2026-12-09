@@ -240,7 +240,7 @@ _ = backupCodes
 
 // Login challenge flow: CreateChallengeToken → ValidateChallengeToken → VerifyCode / VerifyBackupCode
 // (RecordTokenAttempt on failure) → ConsumeChallengeToken.
-ip := ratelimit.ClientIP(r)
+ip := ratelimit.ClientIP(r) // direct connections; behind a trusted proxy use ratelimit.NewIPResolver(cfg.TrustedProxies)
 if !totpLimiter.Allow(ratelimit.TOTPIPKey(ip)) {
     ratelimit.WriteRateLimitError(w, totpLimiter.RetryAfter(ratelimit.TOTPIPKey(ip)))
     return

@@ -48,11 +48,11 @@ export default function EmailClaims() {
             ],
             [
               "BuildVerificationURL",
-              'Builds baseURL + "/auth/verify/email?token=" + url.QueryEscape(token).',
+              'Builds baseURL + "/auth/verify/email#token=" + escaped token for /auth/email-link.js.',
             ],
             [
               "BuildResetURL",
-              'Builds baseURL + "/auth/password/reset?token=" + url.QueryEscape(token).',
+              'Builds baseURL + "/auth/password/reset#token=" + escaped token for /auth/email-link.js.',
             ],
           ]}
         />
@@ -184,12 +184,12 @@ if err := dispatcher.Shutdown(shutdownCtx); err != nil {
             [
               "POST",
               "/auth/signup",
-              "On autherr.ErrEmailClaimed, runs a dummy crypto.HashPassword for timing parity and returns 200.",
+              "On autherr.ErrEmailClaimed, runs a dummy crypto.HashPassword for timing parity and returns the generic 200 new-registration response without mutating the account (100 ms minimum floor).",
             ],
             [
               "POST",
               "/auth/password/reset-request",
-              "Returns 200 regardless of whether the normalized email exists or is claimed.",
+              "Returns 200 regardless of whether the normalized email exists or is claimed; the unknown-email branch performs equal transaction work to blunt enumeration timing.",
             ],
           ]}
         />

@@ -28,7 +28,7 @@ export default function PostgresDatabase() {
           </code>{" "}
           from{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            github.com/kaiizer777/go-auth/db/gorm@v0.3.0
+            github.com/kaiizer777/go-auth/db/gorm@v0.4.0
           </code>{" "}
           with{" "}
           <code className="font-mono text-[13px] text-zinc-200">
@@ -150,7 +150,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
         </p>
         <KeyTable
           rows={[
-            ["GetByIDForUpdate", "Locks the target user row before credential or profile updates."],
+            ["GetByIDExclusive", "Locks the target user row before credential or profile updates (exclusive-read; replaces GetByIDForUpdate)."],
             ["IncrementCredentialVersion", "Atomically bumps credential_version under row lock to invalidate older tokens."],
             ["ClaimWithin", "Serializes claimed_emails insert/verify checks inside the active transaction."],
             ["ReleaseLinkClaim", "Safely releases an email claim when unlinking or cleaning up a user."],
@@ -210,6 +210,10 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             [
               "000014",
               "Creates the claimed_emails table enforcing canonical normalized email uniqueness.",
+            ],
+            [
+              "0.4.0 token GC",
+              "Adds expires_at purge indexes for verification_tokens and password_reset_tokens (session stores already purge via DeleteExpired); managed-Postgres boots without CREATE EXTENSION (uuid-ossp dropped from 000001). gormstore.Connect returns CodeInvalidConfig for mongo or unsupported DatabaseType values.",
             ],
           ]}
         />

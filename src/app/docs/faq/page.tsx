@@ -64,9 +64,9 @@ export default function Faq() {
       </Section>
       <Section title="Why does standalone MongoDB return 501?">
         <p>
-          Multi-document transactions need a replica set. Either run MongoDB
-          with one, or opt into non-transactional dev mode with
-          AllowNonTransactionalMongo — never in production. See{" "}
+          Multi-document transactions need a replica set. Run MongoDB with
+          one: standalone nodes fail closed, and the former
+          AllowNonTransactionalMongo opt-in was removed in 0.4.0. See{" "}
           <Link href="/docs/database" className="text-emerald-300 hover:underline">
             database adapters
           </Link>

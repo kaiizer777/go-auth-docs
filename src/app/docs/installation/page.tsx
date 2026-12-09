@@ -22,11 +22,11 @@ export default function Installation() {
       </Section>
       <Section title="Install">
         <Code
-          code={`go get github.com/kaiizer777/go-auth@v0.3.0
+          code={`go get github.com/kaiizer777/go-auth@v0.4.0
 # Plus your storage adapter submodule:
-go get github.com/kaiizer777/go-auth/db/gorm@v0.3.0   # PostgreSQL / MySQL
+go get github.com/kaiizer777/go-auth/db/gorm@v0.4.0   # PostgreSQL / MySQL
 # or:
-go get github.com/kaiizer777/go-auth/db/mongo@v0.3.0  # MongoDB`}
+go get github.com/kaiizer777/go-auth/db/mongo@v0.4.0  # MongoDB`}
           lang="sh"
         />
       </Section>

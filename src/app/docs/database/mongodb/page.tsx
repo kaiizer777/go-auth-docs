@@ -96,7 +96,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             {
               label: "MongoDB",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.3.0 (separate Go submodule)
+              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.4.0 (separate Go submodule)
 cfg := config.DefaultConfig()
 cfg.BaseURL = "https://app.example.com"
 cfg.DatabaseType = "mongodb"
@@ -106,7 +106,8 @@ cfg.MongoDB = config.MongoDBConfig{
     ConnectTimeout:           10 * time.Second,
     ServerSelectionTimeout:   10 * time.Second,
     MaxConnIdleTime:          30 * time.Minute,
-    AllowNonTransactionalMongo: false, // fail closed on standalone nodes
+    // AllowNonTransactionalMongo was removed in 0.4.0: standalone nodes fail
+    // closed and the former opt-in is rejected with autherr.ErrInvalidConfig.
 }
 
 store, err := mongostore.Connect(cfg)
@@ -126,7 +127,7 @@ if err != nil {
             ["ConnectTimeout", "TCP/TLS handshake timeout for mongo-driver/v2 client connections."],
             ["ServerSelectionTimeout", "Maximum time waiting for a primary/replica-set node selection."],
             ["MaxConnIdleTime", "Maximum idle duration for pooled MongoDB sockets."],
-            ["AllowNonTransactionalMongo", "Dev-only opt-in that logs a warning and runs without session isolation on standalone nodes."],
+            ["AllowNonTransactionalMongo", "Removed in 0.4.0: setting it true is rejected with autherr.ErrInvalidConfig. Deploy a replica set instead."],
           ]}
         />
       </Section>
@@ -145,12 +146,16 @@ if err != nil {
             CommandNotSupportedOnStandalone
           </code>
           ), the adapter fails closed with{" "}
-          <StatusBadge status={501} label="TRANSACTION_UNSUPPORTED" /> unless{" "}
+          <StatusBadge status={501} label="TRANSACTION_UNSUPPORTED" />. The
+          former non-transactional dev opt-in is rejected in 0.4.0 with{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            cfg.MongoDB.AllowNonTransactionalMongo
+            autherr.ErrInvalidConfig
+          </code>
+          . Mongo read paths no longer issue{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            updated_at
           </code>{" "}
-          is{" "}
-          <code className="font-mono text-[13px] text-zinc-200">true</code>.
+          mutations on exclusive reads.
         </p>
         <Callout variant="warning" title="Do not enable AllowNonTransactionalMongo in production">
           <p>

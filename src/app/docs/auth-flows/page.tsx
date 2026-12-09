@@ -76,7 +76,7 @@ export default function AuthFlows() {
           </code>{" "}
           takes a{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            db.LoginRequest
+            auth.LoginRequest
           </code>{" "}
           and returns the user); the TOTP challenge is emitted by the HTTP
           handler when the account has TOTP enrolled.
@@ -113,7 +113,7 @@ curl -s -X POST localhost:8080/auth/totp/verify \\
               lang: "go",
               code: `// Password check first — the handler emits the challenge
 // only when the account has TOTP enrolled.
-user, err := svc.Login(ctx, db.LoginRequest{Email: email, Password: password})
+user, err := svc.Login(ctx, auth.LoginRequest{Email: email, Password: password})
 if err != nil {
     autherr.WriteHTTP(w, err)
     return
@@ -171,9 +171,10 @@ if err != nil {
         <Code
           lang="go"
           code={`// 1. POST /auth/password/reset-request {"email": ...} → always 200.
-// 2. User clicks {BaseURL}/auth/password/reset?token={token}.
+// 2. User clicks {BaseURL}/auth/password/reset#token={token}; the bundled
+//    /auth/email-link.js completes the fragment exchange.
 // 3. POST /auth/password/reset consumes it and sets the new password.
-user, err := svc.ResetPassword(ctx, db.PasswordResetConfirmRequest{
+user, err := svc.ResetPassword(ctx, auth.PasswordResetConfirmRequest{
     Token:       token,
     NewPassword: newPassword,
 })

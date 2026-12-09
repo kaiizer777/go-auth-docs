@@ -28,12 +28,12 @@ export default function IdentityApiReferencePage() {
         <Code
           filename="auth/service.go"
           code={`type Service interface {
-    Signup(ctx context.Context, req db.SignupRequest) (*db.User, string, error)
-    Login(ctx context.Context, req db.LoginRequest) (*db.User, error)
+    Signup(ctx context.Context, req auth.SignupRequest) (*db.UserView, error)
+    Login(ctx context.Context, req auth.LoginRequest) (*db.UserView, error)
     Logout(ctx context.Context, sessionID string) error
-    VerifyEmail(ctx context.Context, req db.VerifyEmailRequest) (*db.User, error)
-    RequestPasswordReset(ctx context.Context, req db.PasswordResetRequest) (string, error)
-    ResetPassword(ctx context.Context, req db.PasswordResetConfirmRequest) (*db.User, error)
+    VerifyEmail(ctx context.Context, req auth.VerifyEmailRequest) (*db.UserView, error)
+    RequestPasswordReset(ctx context.Context, req auth.PasswordResetRequest) error
+    ResetPassword(ctx context.Context, req auth.PasswordResetConfirmRequest) (*db.UserView, error)
 }
 
 type EmailDispatcher interface {
@@ -52,7 +52,7 @@ func NewWithStore(cfg config.Config, store db.Store, dispatcher EmailDispatcher)
             ],
             [
               "Signup(ctx, req)",
-              "Registers a user, hashes password with Argon2id, mints verification token, and dispatches email. Executes dummy parity on duplicate email.",
+              "Registers a user, hashes password with Argon2id, and dispatches verification exclusively via the configured email dispatcher — no token is returned to the caller. Executes dummy parity on duplicate email.",
             ],
             [
               "Login(ctx, req)",
@@ -68,11 +68,15 @@ func NewWithStore(cfg config.Config, store db.Store, dispatcher EmailDispatcher)
             ],
             [
               "RequestPasswordReset(ctx, req)",
-              "Mints a password reset token and dispatches reset email.",
+              "Delivers the reset link exclusively via the configured email dispatcher and returns only an error — no token is returned to the caller.",
             ],
             [
               "ResetPassword(ctx, req)",
               "Consumes the reset token, updates the password hash, and increments credential version.",
+            ],
+            [
+              "*db.UserView projection",
+              "Signup, Login, VerifyEmail, and ResetPassword return *db.UserView (ID, Email, CredentialVersion uint32, EmailVerified, CreatedAt, UpdatedAt via User.View()) — PasswordHash never leaves the store. Persistence models live in db/gorm; request/response DTOs live in auth and handler.",
             ],
           ]}
         />
@@ -248,7 +252,7 @@ func RetryAfterFromError(err error) (int, bool)`}
     RecordTokenAttempt(ctx context.Context, rawToken string) (int, error)
     VerifyCode(ctx context.Context, userID uuid.UUID, code, clientIP string) error
     VerifyBackupCode(ctx context.Context, userID uuid.UUID, backupCode, clientIP string) error
-    ConsumeChallengeToken(ctx context.Context, rawToken string) (*db.User, error)
+    ConsumeChallengeToken(ctx context.Context, rawToken string) (*db.UserView, error)
     DisableTOTP(ctx context.Context, userID uuid.UUID, password, code string) error
     Status(ctx context.Context, userID uuid.UUID) (bool, error)
 }
@@ -335,11 +339,11 @@ func NewServiceWithStore(store db.Store, cfg config.TOTPConfig, limiter Limiter,
             ],
             [
               "BuildVerificationURL(baseURL, token)",
-              "Builds <baseURL>/auth/verify/email?token=<escaped>.",
+              "Builds <baseURL>/auth/verify/email#token=<fragment> for /auth/email-link.js.",
             ],
             [
               "BuildResetURL(baseURL, token)",
-              "Builds <baseURL>/auth/password/reset?token=<escaped>.",
+              "Builds <baseURL>/auth/password/reset#token=<fragment> for /auth/email-link.js.",
             ],
           ]}
         />

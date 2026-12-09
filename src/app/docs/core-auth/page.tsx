@@ -25,20 +25,27 @@ export default function CoreAuth() {
           lowercase hex characters; only the SHA-256 digest is stored. Tokens
           are single-use — consumed with a DELETE on the digest hash — and a
           password change wipes all outstanding reset tokens for the user.
+          Delivery is exclusively via the configured email dispatcher: service
+          methods return no token. Email links carry the token in the URL
+          fragment and the bundled{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth/email-link.js</code>{" "}
+          completes the exchange; pre-upgrade query-param links are no longer
+          read and old tokens expire within their lifetime (default 30
+          minutes).
         </p>
       </Section>
       <Section title="Verifying and resetting">
         <Code
           code={`// POST /auth/verify — single-use: the token is consumed
 // with a DELETE on its SHA-256 digest, so replay fails.
-if _, err := svc.VerifyEmail(ctx, db.VerifyEmailRequest{Token: token}); err != nil {
+if _, err := svc.VerifyEmail(ctx, auth.VerifyEmailRequest{Token: token}); err != nil {
     autherr.WriteHTTP(w, err) // invalid or expired token → 400
     return
 }
 
 // POST /auth/password/reset — consumes the token, sets the new
 // password, and purges every other outstanding reset token.
-if _, err := svc.ResetPassword(ctx, db.PasswordResetConfirmRequest{Token: token, NewPassword: newPassword}); err != nil {
+if _, err := svc.ResetPassword(ctx, auth.PasswordResetConfirmRequest{Token: token, NewPassword: newPassword}); err != nil {
     autherr.WriteHTTP(w, err) // invalid token or password policy failure → 400
     return
 }`}
@@ -50,14 +57,33 @@ if _, err := svc.ResetPassword(ctx, db.PasswordResetConfirmRequest{Token: token,
           shapes whether or not the account exists, with dummy Argon2id work
           equalizing timing.{" "}
           <code className="font-mono text-[13px] text-zinc-200">autherr.CodeEmailAlreadyExists</code>{" "}
-          stays an internal discriminant and is never leaked.
+          stays an internal discriminant and is never leaked. Registering an
+          existing address is a silent no-op returning the generic
+          new-registration response — it never mutates the account — and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Signup</code>{" "}
+          enforces a 100 ms minimum response floor (unless the context is
+          cancelled).{" "}
+          <code className="font-mono text-[13px] text-zinc-200">RequestPasswordReset</code>{" "}
+          performs equal transaction work (row lock, token delete/generate,
+          index lookup) on the unknown-email branch to blunt enumeration
+          timing.
+        </p>
+        <p>
+          Email verification is required for password login by default:{" "}
+          <code className="font-mono text-[13px] text-zinc-200">DefaultConfig()</code>{" "}
+          sets{" "}
+          <code className="font-mono text-[13px] text-zinc-200">RequireEmailVerification: true</code>
+          , so a correct password on an unverified account still yields no
+          session. Setting it to{" "}
+          <code className="font-mono text-[13px] text-zinc-200">false</code>{" "}
+          opts out and is honored, but logs a warning at startup.
         </p>
       </Section>
       <Section title="Requesting a reset">
         <Code
           code={`// POST /auth/password/reset-request — always 200, even for unknown
 // addresses. Dispatch happens only when the account exists.
-if _, err := svc.RequestPasswordReset(ctx, db.PasswordResetRequest{Email: email}); err != nil {
+if err := svc.RequestPasswordReset(ctx, auth.PasswordResetRequest{Email: email}); err != nil {
     autherr.WriteHTTP(w, err) // transport failure only; unknown email still 200
     return
 }
@@ -66,13 +92,14 @@ if _, err := svc.RequestPasswordReset(ctx, db.PasswordResetRequest{Email: email}
       </Section>
       <Section title="Signing up and logging in">
         <Code
-          code={`// Signup dispatches the verification email asynchronously.
-if _, _, err := svc.Signup(ctx, db.SignupRequest{Email: email, Password: password}); err != nil {
+          code={`// Signup dispatches the verification email asynchronously via the
+// configured dispatcher and returns the created profile view.
+if _, err := svc.Signup(ctx, auth.SignupRequest{Email: email, Password: password}); err != nil {
     autherr.WriteHTTP(w, err) // e.g. autherr.CodeInvalidEmail, blocklist hits → 400
 }
 
 // Login verifies credentials; the handler emits a 2FA challenge for TOTP users.
-user, err := svc.Login(ctx, db.LoginRequest{Email: email, Password: password})
+user, err := svc.Login(ctx, auth.LoginRequest{Email: email, Password: password})
 if err != nil {
     autherr.WriteHTTP(w, err) // invalid credentials → 401, timing-equalized
     return

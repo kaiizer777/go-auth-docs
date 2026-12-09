@@ -168,8 +168,8 @@ func buildOAuthRegistry(oCfg config.OAuthConfig) (*oauth.ProviderRegistry, error
         <p>
           Initiate login or explicit account linking (<code>?link=true</code>)
           via browser redirect. On callback, cookie mode sets session cookies
-          and redirects, while bearer mode (<code>X-Auth-Type: bearer</code> or{" "}
-          <code>type=bearer</code>) returns <code>200</code> JSON with{" "}
+          and redirects, while bearer mode (<code>X-Auth-Type: bearer</code>{" "}
+          header) returns <code>200</code> JSON with{" "}
           <code>Cache-Control: no-store</code>.
         </p>
         <Code
@@ -315,7 +315,7 @@ export function OAuthButtons({ linkMode = false }: { linkMode?: boolean }) {
           rows={[
             [
               "Tenant modes",
-              "common, organizations, consumers (9188040d-6c67-4c5b-b112-36a304b66dad), or specific tenant GUID/domain.",
+              "common, organizations, consumers (9188040d-6c67-4c5b-b112-36a304b66dad), or specific tenant GUID/domain. Tenant is mandatory when the provider is enabled — empty fails validation.",
             ],
             [
               "nOauth defense",
@@ -423,8 +423,8 @@ export function OAuthButtons({ linkMode = false }: { linkMode?: boolean }) {
         />
         <p>
           Every route is also mounted under <code>/api/auth/oauth/*</code>.
-          Requests carrying <code>X-Auth-Type: bearer</code> or{" "}
-          <code>type=bearer</code> receive a bearer token JSON payload with{" "}
+          Requests carrying the <code>X-Auth-Type: bearer</code> header
+          receive a bearer token JSON payload with{" "}
           <code>Cache-Control: no-store</code>.
         </p>
         <JsonDrawer

@@ -24,16 +24,20 @@ type SendPasswordResetEmailFunc func(ctx context.Context, p PasswordResetEmailPa
           <code className="font-mono text-[13px] text-zinc-200">auth.EmailDispatcher</code>{" "}
           and is passed directly to{" "}
           <code className="font-mono text-[13px] text-zinc-200">auth.NewWithStore(cfg, store, dispatcher)</code>
-          . Payloads carry UserID, To, Token, URL, and ExpiresAt. URLs are
-          built from your BaseURL:{" "}
+          . Payloads carry UserID, To, Token, URL, and ExpiresAt. Token links
+          carry the token in the URL fragment — never the query string — and
+          the bundled{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth/email-link.js</code>{" "}
+          completes the exchange:{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            {"{BaseURL}/auth/verify/email?token={token}"}
+            {"{BaseURL}/auth/verify/email#token={token}"}
           </code>{" "}
           and{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            {"{BaseURL}/auth/password/reset?token={token}"}
+            {"{BaseURL}/auth/password/reset#token={token}"}
           </code>
-          .
+          . Pre-upgrade query-param links are no longer read; tokens expire
+          within their lifetime (default 30 minutes).
         </p>
       </Section>
       <Section title="Wiring the hooks">
@@ -42,7 +46,7 @@ type SendPasswordResetEmailFunc func(ctx context.Context, p PasswordResetEmailPa
     BaseURL:              "https://app.example.com",
     EmailDispatchTimeout: 10 * time.Second,
     SendVerificationEmail: func(ctx context.Context, p email.VerificationEmailPayload) error {
-        // p.To, p.Token, p.URL ({BaseURL}/auth/verify/email?token=...), p.ExpiresAt
+        // p.To, p.Token, p.URL ({BaseURL}/auth/verify/email#token=...), p.ExpiresAt
         return mailer.Send(p.To, "Verify your email", p.URL)
     },
 }, logger)
@@ -58,7 +62,7 @@ if err != nil {
       <Section title="Reset hook and shutdown">
         <Code
           code={`SendPasswordResetEmail: func(ctx context.Context, p email.PasswordResetEmailPayload) error {
-    // p.To, p.Token, p.URL ({BaseURL}/auth/password/reset?token=...), p.ExpiresAt
+    // p.To, p.Token, p.URL ({BaseURL}/auth/password/reset#token=...), p.ExpiresAt
     // Never log p.Token or p.URL: zero-leak logs are enforced by test.
     return mailer.Send(p.To, "Reset your password", p.URL)
 }
