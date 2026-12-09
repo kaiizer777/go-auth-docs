@@ -883,7 +883,7 @@ function SidebarNav({
 
 export function Sidebar() {
   return (
-    <aside className="sticky top-0 hidden h-[100dvh] w-[14.25rem] shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#09090b] lg:ml-[min(0px,calc(48rem_-_50vw))] lg:block lg:w-[calc(14.25rem_+_max(0px,50vw_-_48rem))]">
+    <aside className="sticky top-0 hidden h-[100dvh] w-[14.25rem] shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#09090b] lg:block">
       <SidebarNav />
     </aside>
   );
