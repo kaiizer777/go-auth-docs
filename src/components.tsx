@@ -49,7 +49,7 @@ export function PageHeader({
   lede: string;
 }) {
   return (
-    <div className="mb-6">
+    <div className="mb-10 border-b border-zinc-800/70 pb-8">
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-400">
         {kicker}
       </p>
@@ -74,11 +74,11 @@ export function Section({
 }) {
   const sectionId = id ?? slugifySectionTitle(title);
   return (
-    <section id={sectionId} className="mb-6 scroll-mt-20">
-      <h2 className="mb-3 text-lg font-semibold tracking-tight text-zinc-100">
+    <section id={sectionId} className="mb-10 scroll-mt-20">
+      <h2 className="mb-4 text-lg font-semibold tracking-tight text-zinc-100">
         {title}
       </h2>
-      <div className="space-y-3 text-[15px] leading-relaxed text-zinc-400">
+      <div className="space-y-4 text-[15px] leading-relaxed text-zinc-400">
         {children}
       </div>
     </section>
@@ -368,15 +368,15 @@ export function Code({
 
 export function KeyTable({ rows }: { rows: [string, string][] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-zinc-800">
+    <div className="overflow-x-auto rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)]">
       <table className="w-full text-left text-sm">
         <tbody>
           {rows.map(([key, value]) => (
             <tr key={key} className="border-b border-zinc-800/70 last:border-0">
-              <td className="w-56 shrink-0 px-4 py-2 align-top font-mono text-[13px] text-emerald-300">
+              <td className="w-56 shrink-0 px-4 py-2.5 align-top font-mono text-[12px] text-emerald-300">
                 {key}
               </td>
-              <td className="px-4 py-2 text-zinc-400">{value}</td>
+              <td className="px-4 py-2.5 text-[13px] text-zinc-400">{value}</td>
             </tr>
           ))}
         </tbody>
@@ -391,7 +391,7 @@ export function EndpointTable({
   rows: [method: string, path: string, notes: string][];
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-zinc-800">
+    <div className="overflow-x-auto rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)]">
       <table className="w-full text-left text-sm">
         <tbody>
           {rows.map(([method, path, notes]) => (
@@ -399,13 +399,15 @@ export function EndpointTable({
               key={`${method} ${path}`}
               className="border-b border-zinc-800/70 last:border-0"
             >
-              <td className="whitespace-nowrap px-4 py-2 align-top font-mono text-[13px] font-semibold text-emerald-300">
-                {method}
+              <td className="whitespace-nowrap px-4 py-2.5 align-top font-mono">
+                <span className="inline-flex rounded border border-emerald-500/25 border-t-emerald-400/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                  {method}
+                </span>
               </td>
-              <td className="whitespace-nowrap px-4 py-2 align-top font-mono text-[13px] text-zinc-200">
+              <td className="whitespace-nowrap px-4 py-2.5 align-top font-mono text-[12px] text-zinc-200">
                 {path}
               </td>
-              <td className="px-4 py-2 text-zinc-400">{notes}</td>
+              <td className="px-4 py-2.5 text-[13px] text-zinc-400">{notes}</td>
             </tr>
           ))}
         </tbody>
@@ -496,7 +498,7 @@ export function Callout({
       role="note"
       aria-label={title}
       data-variant={variant}
-      className={`rounded-lg border px-4 py-3 text-sm leading-relaxed ${CALLOUT_STYLES[variant]}`}
+      className={`rounded-lg border px-4 py-3.5 text-sm leading-relaxed shadow-[0_1px_2px_rgba(0,0,0,0.35),0_4px_10px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.06)] ${CALLOUT_STYLES[variant]}`}
     >
       <div className="mb-1 flex items-center gap-2">
         <CalloutIcon variant={variant} />
@@ -589,9 +591,9 @@ export function JsonDrawer({
   return (
     <div
       data-json-drawer={drawerKey}
-      className="docs-snippet overflow-hidden rounded-lg border border-zinc-800 border-t-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
+      className="docs-snippet overflow-hidden rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900 to-zinc-900/90 shadow-[0_1px_2px_rgba(0,0,0,0.5),0_6px_16px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]"
     >
-      <div className="flex items-center justify-between gap-2 px-4 py-2">
+      <div className="flex items-center justify-between gap-2 bg-zinc-900/75 px-4 py-1.5">
         <button
           type="button"
           aria-expanded={open}
@@ -626,10 +628,10 @@ export function JsonDrawer({
           onClick={copy}
           aria-label={`Copy ${title} JSON`}
           aria-live="polite"
-          className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px ${
+          className={`shrink-0 rounded-md border px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] ${
             copyState === "copied"
-              ? "bg-emerald-500/15 text-emerald-300"
-              : "text-zinc-500 hover:bg-zinc-800 hover:text-emerald-300"
+              ? "border-emerald-500/30 border-t-emerald-400/40 bg-emerald-500/15 text-emerald-300 shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+              : "border-zinc-800/80 border-t-zinc-700/60 bg-zinc-900/80 text-zinc-400 shadow-[0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.05)] hover:bg-zinc-800 hover:text-emerald-300"
           }`}
         >
           {snippetCopyLabel(copyState)}
@@ -641,7 +643,7 @@ export function JsonDrawer({
         hidden={!open}
         className="border-t border-zinc-800/70"
       >
-        <pre className="overflow-x-auto p-4 text-[13px] leading-[1.55] text-zinc-200">
+        <pre className="max-h-[70vh] overflow-auto bg-zinc-950/60 px-4 py-3.5 text-[12px] leading-[1.55] text-zinc-200 shadow-[inset_0_2px_4px_rgba(0,0,0,0.35)]">
           <code>
             {tokens.map((tok, i) =>
               tok.kind === "plain" ? (
