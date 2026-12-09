@@ -222,7 +222,7 @@ if err != nil {
           lang="go"
           code={`// Multi-write domain operations cross one atomic boundary.
 // Standalone MongoDB without a replica set returns
-// 501 TRANSACTION_UNSUPPORTED here unless dev mode is opted in.
+// 501 TRANSACTION_UNSUPPORTED here (fail-closed; no opt-in).
 if err := store.Transaction(ctx, func(tx db.Store) error {
     if err := tx.Users().Create(ctx, user); err != nil {
         return err // SQL 23505/1062 or Mongo 11000 → domain sentinels
@@ -237,14 +237,14 @@ if err := store.Transaction(ctx, func(tx db.Store) error {
 
       <Section title="Errors">
         <div className="flex flex-wrap gap-2 pb-1">
-          <StatusBadge status={400} label="DATABASE_UNSUPPORTED" />
+          <StatusBadge status={500} label="DATABASE_UNSUPPORTED" />
           <StatusBadge status={501} label="TRANSACTION_UNSUPPORTED" />
           <StatusBadge status={500} label="DATABASE_ADAPTER_FAILED" />
         </div>
         <EndpointTable
           rows={[
-            ["400", "DATABASE_UNSUPPORTED", "Unknown cfg.DatabaseType value."],
-            ["501", "TRANSACTION_UNSUPPORTED", "Standalone MongoDB without the AllowNonTransactionalMongo dev opt-in."],
+            ["500", "DATABASE_UNSUPPORTED", "Unknown cfg.DatabaseType value."],
+            ["501", "TRANSACTION_UNSUPPORTED", "Standalone MongoDB always fails closed; the former AllowNonTransactionalMongo opt-in is rejected with autherr.ErrInvalidConfig."],
             ["500", "DATABASE_ADAPTER_FAILED", "Wired as INTERNAL_ERROR; check server logs, not the HTTP response."],
           ]}
         />
