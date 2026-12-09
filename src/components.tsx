@@ -343,7 +343,7 @@ export function Code({
               data-tab-label={tab.label}
               hidden={!isActive}
               tabIndex={isActive ? 0 : -1}
-              className="overflow-x-auto py-3.5 text-[13px] leading-[1.55] text-zinc-200"
+              className="max-h-[70vh] overflow-auto py-3.5 text-[12px] leading-[1.55] text-zinc-200"
             >
               <CodeLines
                 text={resolveSnippetText(tab.code, code)}
@@ -354,7 +354,7 @@ export function Code({
           );
         })
       ) : (
-        <pre className="overflow-x-auto py-3.5 text-[13px] leading-[1.55] text-zinc-200">
+        <pre className="max-h-[70vh] overflow-auto py-3.5 text-[12px] leading-[1.55] text-zinc-200">
           <CodeLines
             text={text}
             lang={shownLang}
