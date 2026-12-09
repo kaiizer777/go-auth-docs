@@ -883,7 +883,7 @@ function SidebarNav({
 
 export function Sidebar() {
   return (
-    <aside className="sticky top-0 hidden h-[100dvh] w-[14.25rem] shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#09090b] lg:ml-[min(0px,calc(48rem_-_50vw))] lg:block lg:w-[calc(14.25rem_+_max(0px,50vw_-_48rem))]">
+    <aside className="sticky top-0 hidden h-[100dvh] w-[14.25rem] shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#09090b] lg:ml-[max(-6rem,min(0px,calc(48rem_-_50vw)))] lg:block lg:w-[calc(14.25rem_+_min(6rem,max(0px,50vw_-_48rem)))]">
       <SidebarNav />
     </aside>
   );
@@ -1074,7 +1074,7 @@ export function Pager() {
         {prev && (
           <Link
             href={prev.href}
-            className="group block rounded-lg border border-zinc-800 px-4 py-3 hover:border-emerald-400/40"
+            className="group block rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-emerald-400/40 hover:border-t-emerald-300/40 active:translate-y-px"
           >
             <span className="block text-[11px] uppercase tracking-wide text-zinc-600">
               Previous
@@ -1089,7 +1089,7 @@ export function Pager() {
         {next && (
           <Link
             href={next.href}
-            className="group block rounded-lg border border-zinc-800 px-4 py-3 hover:border-emerald-400/40"
+            className="group block rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-emerald-400/40 hover:border-t-emerald-300/40 active:translate-y-px"
           >
             <span className="block text-[11px] uppercase tracking-wide text-zinc-600">
               Next

@@ -75,7 +75,7 @@ export function Section({
   const sectionId = id ?? slugifySectionTitle(title);
   return (
     <section id={sectionId} className="mb-10 scroll-mt-20">
-      <h2 className="mb-4 text-lg font-semibold tracking-tight text-zinc-100">
+      <h2 className="mb-4 text-[19px] font-semibold tracking-tight text-zinc-50">
         {title}
       </h2>
       <div className="space-y-4 text-[15px] leading-relaxed text-zinc-400">
