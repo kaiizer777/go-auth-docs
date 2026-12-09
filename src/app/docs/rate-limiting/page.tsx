@@ -113,6 +113,14 @@ defer func() {
             from unlisted sources.
           </p>
         </Callout>
+        <Code
+          lang="go"
+          code={`resolver, err := ratelimit.NewIPResolver(cfg.TrustedProxies)
+if err != nil {
+    log.Fatal(err) // bad CIDR/IP entry in config
+}
+ip := resolver.Resolve(r) // socket peer unless it is a trusted proxy`}
+        />
       </Section>
 
       <Section title="Handler Wiring & Custom Backends">
