@@ -47,7 +47,7 @@ export default function RootLayout({
               </header>
               <div className="flex min-w-0 flex-1">
                 <main className="min-w-0 flex-1 px-5 py-10 sm:px-8">
-                  <div className="mx-auto w-full max-w-[920px]">
+                  <div className="mx-auto w-full max-w-[57.5rem]">
                     <Breadcrumbs />
                     {children}
                     <Pager />
