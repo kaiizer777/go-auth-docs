@@ -1042,7 +1042,7 @@ export function Breadcrumbs() {
   );
   if (!trail) return null;
   return (
-    <nav aria-label="Breadcrumb" className="mb-6 text-xs text-zinc-500">
+    <nav aria-label="Breadcrumb" className="mb-5 text-xs text-zinc-500">
       <Link href="/docs/installation" className="hover:text-emerald-300">
         Documentation
       </Link>
