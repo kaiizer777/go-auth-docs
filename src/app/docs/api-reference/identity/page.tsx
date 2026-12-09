@@ -28,12 +28,12 @@ export default function IdentityApiReferencePage() {
         <Code
           filename="auth/service.go"
           code={`type Service interface {
-    Signup(ctx context.Context, req db.SignupRequest) (*db.UserView, error)
-    Login(ctx context.Context, req db.LoginRequest) (*db.UserView, error)
+    Signup(ctx context.Context, req auth.SignupRequest) (*db.UserView, error)
+    Login(ctx context.Context, req auth.LoginRequest) (*db.UserView, error)
     Logout(ctx context.Context, sessionID string) error
-    VerifyEmail(ctx context.Context, req db.VerifyEmailRequest) (*db.UserView, error)
-    RequestPasswordReset(ctx context.Context, req db.PasswordResetRequest) error
-    ResetPassword(ctx context.Context, req db.PasswordResetConfirmRequest) (*db.UserView, error)
+    VerifyEmail(ctx context.Context, req auth.VerifyEmailRequest) (*db.UserView, error)
+    RequestPasswordReset(ctx context.Context, req auth.PasswordResetRequest) error
+    ResetPassword(ctx context.Context, req auth.PasswordResetConfirmRequest) (*db.UserView, error)
 }
 
 type EmailDispatcher interface {
