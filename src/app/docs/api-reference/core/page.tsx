@@ -126,7 +126,7 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
             ],
             [
               "ProviderConfig",
-              "Per-provider OAuth credentials (ClientID, ClientSecret, RedirectURL, Scopes, Enabled), Apple keys (TeamID, KeyID, PrivateKey), Entra Tenant/TrustedTenants/JWKSCacheTTL, and Facebook GraphVersion/AssertEmailVerified.",
+              "Per-provider OAuth credentials (ClientID, ClientSecret, RedirectURL, Scopes, Enabled), Apple keys (TeamID, KeyID, PrivateKey), Entra Tenant (mandatory when enabled)/TrustedTenants/JWKSCacheTTL, and Facebook GraphVersion/AssertEmailVerified.",
             ],
             [
               "OAuthConfig",

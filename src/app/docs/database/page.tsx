@@ -36,7 +36,7 @@ export default function Database() {
         </p>
         <KeyTable
           rows={[
-            ["Users() UserStore", "User accounts, credential versions, and email/ID lookups including FOR UPDATE row locking."],
+            ["Users() UserStore", "User accounts, credential versions (uint32), and email/ID lookups including exclusive-read row locking."],
             ["Sessions() SessionStore", "Session persistence, refresh token rotation, and idle/absolute expiry queries."],
             ["VerificationTokens() VerificationTokenStore", "Single-use email verification tokens with hash lookup and expiry cleanup."],
             ["PasswordResetTokens() PasswordResetTokenStore", "Single-use password reset tokens scoped to user accounts."],
@@ -51,7 +51,7 @@ export default function Database() {
             {
               label: "PostgreSQL",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.3.0 (standalone submodule)
+              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.4.0 (standalone submodule)
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "postgres"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // postgres://...
@@ -69,7 +69,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             {
               label: "MySQL",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.3.0 (standalone submodule)
+              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.4.0 (standalone submodule)
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "mysql"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // requires parseTime=true
@@ -87,7 +87,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             {
               label: "MongoDB",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.3.0 (standalone submodule)
+              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.4.0 (standalone submodule)
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "mongodb"
 cfg.DatabaseURL = os.Getenv("MONGODB_URI")
@@ -184,9 +184,12 @@ if err != nil {
         <Callout variant="warning" title="Standalone MongoDB is fail-closed">
           <p>
             Multi-document transactions require a replica set. Standalone nodes
-            return <StatusBadge status={501} label="TRANSACTION_UNSUPPORTED" />{" "}
-            unless you explicitly opt into non-transactional dev mode with{" "}
-            <code>cfg.MongoDB.AllowNonTransactionalMongo = true</code>.
+            return <StatusBadge status={501} label="TRANSACTION_UNSUPPORTED" />.
+            The former{" "}
+            <code>cfg.MongoDB.AllowNonTransactionalMongo = true</code> dev
+            opt-in is rejected in 0.4.0 with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.ErrInvalidConfig</code>{" "}
+            — deploy a replica set instead.
           </p>
         </Callout>
       </Section>

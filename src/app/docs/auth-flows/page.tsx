@@ -171,7 +171,8 @@ if err != nil {
         <Code
           lang="go"
           code={`// 1. POST /auth/password/reset-request {"email": ...} → always 200.
-// 2. User clicks {BaseURL}/auth/password/reset?token={token}.
+// 2. User clicks {BaseURL}/auth/password/reset#token={token}; the bundled
+//    /auth/email-link.js completes the fragment exchange.
 // 3. POST /auth/password/reset consumes it and sets the new password.
 user, err := svc.ResetPassword(ctx, db.PasswordResetConfirmRequest{
     Token:       token,

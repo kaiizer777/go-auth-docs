@@ -26,7 +26,7 @@ export default function MicrosoftOAuthPage() {
           rows={[
             [
               "Tenant modes",
-              "common, organizations, consumers (9188040d-6c67-4c5b-b112-36a304b66dad), or a specific tenant GUID/domain.",
+              "common, organizations, consumers (9188040d-6c67-4c5b-b112-36a304b66dad), or a specific tenant GUID/domain. Tenant is mandatory when the provider is enabled — empty fails validation (no silent common default).",
             ],
             ["Default scopes", "openid profile email offline_access"],
             ["JWKS cache TTL", "24h default with singleflight refresh on unknown kid."],
@@ -49,8 +49,8 @@ export default function MicrosoftOAuthPage() {
           rows={[
             ["ClientID", "Entra ID Application (client) ID."],
             ["ClientSecret", "Entra ID client secret value (redacted via slog.LogValuer)."],
-            ["Tenant", 'Tenant mode: "common", "organizations", "consumers", or specific tenant GUID.'],
-            ["TrustedTenants", "Allowlist of tenant GUIDs permitted for multi-tenant account linking."],
+            ["Tenant", 'Tenant mode: "common", "organizations", "consumers", or specific tenant GUID. Required when the provider is enabled; empty is rejected. common/organizations with empty TrustedTenants trusts every admitted tenant (including personal accounts for common).'],
+            ["TrustedTenants", "Allowlist of tenant GUIDs permitted for multi-tenant account linking. Empty with common/organizations trusts every admitted tenant."],
             ["RedirectURI", "Exact registered callback URL (/auth/oauth/microsoft/callback)."],
             ["Scopes", "Optional override; defaults to openid, profile, email, offline_access."],
             ["JWKSCacheTTL", "JWKS cache duration (defaults to 24h)."],

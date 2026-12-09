@@ -400,7 +400,7 @@ export async function apiFetch<T>(
           lang="go"
           filename="rate_limit.go"
           code={`lim := ratelimit.NewLimiter(window, max)
-ip := ratelimit.ClientIP(r)
+ip := ratelimit.ClientIP(r) // direct connections; behind a trusted proxy use ratelimit.NewIPResolver(cfg.TrustedProxies)
 
 // Dual-dimension check: IP and account budgets are independent.
 if !lim.Allow(ratelimit.IPKey(ip)) || !lim.Allow(ratelimit.AccountKey(userID)) {

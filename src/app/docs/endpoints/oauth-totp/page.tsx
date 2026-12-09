@@ -77,7 +77,7 @@ window.location.assign("/auth/oauth/google");`,
           provider. Supports three response modes: browser redirect, JSON cookie
           session (<code className="text-zinc-200">Accept: application/json</code>),
           or bearer token (<code className="text-zinc-200">X-Auth-Type: bearer</code>{" "}
-          or <code className="text-zinc-200">?type=bearer</code>). Alias:{" "}
+          header). Alias:{" "}
           <code className="text-zinc-200">GET/POST /api/auth/oauth/&#123;provider&#125;/callback</code>.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -101,7 +101,7 @@ window.location.assign("/auth/oauth/google");`,
             ],
             [
               "Bearer (200)",
-              "Triggered by X-Auth-Type: bearer or ?type=bearer. Returns Cache-Control: no-store with user_id, token, and expires_at.",
+              "Triggered by the X-Auth-Type: bearer header. Returns Cache-Control: no-store with user_id, token, and expires_at.",
             ],
           ]}
         />

@@ -66,6 +66,8 @@ cfg.ConnMaxIdleTime = 30 * time.Minute`}
             ["AllowedOrigins", "Explicit origin allowlist; \"*\" is accepted."],
             ["AllowedMethods", "Methods accepted on preflight responses."],
             ["AllowedHeaders", "Includes X-Auth-Type for bearer-mode clients."],
+            ["TrustedProxies", "CIDR/IP allowlist of reverse proxies whose forwarding headers are trusted."],
+            ["TrustedProxyHeader", "Header (e.g. X-Forwarded-For) honored only from TrustedProxies; consumed by ratelimit.IPResolver across handler, OAuth, and CSRF."],
           ]}
         />
         <Code
@@ -79,8 +81,9 @@ cfg.AllowedMethods = []string{"GET", "POST", "DELETE", "OPTIONS"}`}
           rows={[
             ["SessionIdleTimeout (30m)", "Sliding window refreshed on activity."],
             ["SessionAbsoluteMaxAge (24h)", "Hard lifetime cap regardless of activity."],
-            ["SessionCookieSecure (true)", "Cookies require HTTPS by default."],
+            ["SessionCookieSecure (true)", "Cookies require HTTPS by default; false is supported for plain-HTTP localhost only — unsafe anywhere else."],
             ["CSRFCookieMaxAge (24h)", "Lifetime of the Double Submit CSRF cookie."],
+            ["RequireEmailVerification (true)", "DefaultConfig requires verified email for password login; unverified credentials yield no session. Set false to opt out (honored, logs a warning)."],
           ]}
         />
         <Code

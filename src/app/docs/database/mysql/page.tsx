@@ -127,7 +127,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             ],
             [
               "FOR UPDATE under REPEATABLE READ",
-              "lockForUpdate applies clause.Locking{Strength: \"UPDATE\"} in GetByIDForUpdate, IncrementCredentialVersion, ClaimWithin, and ReleaseLinkClaim — essential to prevent phantom-read races under MySQL's default REPEATABLE READ isolation.",
+              "lockForUpdate applies clause.Locking{Strength: \"UPDATE\"} in GetByIDExclusive, IncrementCredentialVersion, ClaimWithin, and ReleaseLinkClaim — essential to prevent phantom-read races under MySQL's default REPEATABLE READ isolation.",
             ],
             [
               "Pool defaults",
