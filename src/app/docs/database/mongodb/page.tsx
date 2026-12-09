@@ -106,7 +106,8 @@ cfg.MongoDB = config.MongoDBConfig{
     ConnectTimeout:           10 * time.Second,
     ServerSelectionTimeout:   10 * time.Second,
     MaxConnIdleTime:          30 * time.Minute,
-    AllowNonTransactionalMongo: false, // fail closed on standalone nodes
+    // AllowNonTransactionalMongo was removed in 0.4.0: standalone nodes fail
+    // closed and the former opt-in is rejected with autherr.ErrInvalidConfig.
 }
 
 store, err := mongostore.Connect(cfg)
