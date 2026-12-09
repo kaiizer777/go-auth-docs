@@ -233,9 +233,9 @@ export function Code({
       data-snippet
       data-lang={shownLang}
       data-code-sync={effectiveSyncKey}
-      className="docs-snippet overflow-hidden rounded-lg border border-zinc-800 border-t-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
+      className="docs-snippet overflow-hidden rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900 to-zinc-900/90 shadow-[0_1px_2px_rgba(0,0,0,0.5),0_6px_16px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-800/70 px-4 py-1.5">
+      <div className="flex items-center justify-between gap-2 border-b border-black/40 bg-zinc-900/75 px-4 py-1.5 shadow-[inset_0_-1px_0_rgba(255,255,255,0.03)]">
         {list !== undefined ? (
           <div
             role="tablist"
@@ -256,8 +256,8 @@ export function Code({
                 onClick={() => selectTab(i)}
                 className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px ${
                   i === clamped
-                    ? "bg-zinc-800 text-emerald-300"
-                    : "text-zinc-500 hover:bg-zinc-800/60 hover:text-zinc-300"
+                    ? "border border-zinc-700/80 border-t-white/15 bg-gradient-to-b from-zinc-700/80 to-zinc-800 text-emerald-300 shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)]"
+                    : "border border-transparent text-zinc-500 hover:bg-zinc-800/60 hover:text-zinc-300"
                 }`}
               >
                 {tab.label}
@@ -320,10 +320,10 @@ export function Code({
             onClick={copy}
             aria-label="Copy code to clipboard"
             aria-live="polite"
-            className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px ${
+            className={`shrink-0 rounded-md border px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] ${
               copyState === "copied"
-                ? "bg-emerald-500/15 text-emerald-300"
-                : "text-zinc-500 hover:bg-zinc-800 hover:text-emerald-300"
+                ? "border-emerald-500/30 border-t-emerald-400/40 bg-emerald-500/15 text-emerald-300 shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+                : "border-zinc-800/80 border-t-zinc-700/60 bg-zinc-900/80 text-zinc-400 shadow-[0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.05)] hover:bg-zinc-800 hover:text-emerald-300"
             }`}
           >
             {snippetCopyLabel(copyState)}
@@ -343,7 +343,7 @@ export function Code({
               data-tab-label={tab.label}
               hidden={!isActive}
               tabIndex={isActive ? 0 : -1}
-              className="max-h-[70vh] overflow-auto py-3.5 text-[12px] leading-[1.55] text-zinc-200"
+              className="max-h-[70vh] overflow-auto bg-zinc-950/60 py-3.5 text-[12px] leading-[1.55] text-zinc-200 shadow-[inset_0_2px_4px_rgba(0,0,0,0.35)]"
             >
               <CodeLines
                 text={resolveSnippetText(tab.code, code)}
@@ -354,7 +354,7 @@ export function Code({
           );
         })
       ) : (
-        <pre className="max-h-[70vh] overflow-auto py-3.5 text-[12px] leading-[1.55] text-zinc-200">
+        <pre className="max-h-[70vh] overflow-auto bg-zinc-950/60 py-3.5 text-[12px] leading-[1.55] text-zinc-200 shadow-[inset_0_2px_4px_rgba(0,0,0,0.35)]">
           <CodeLines
             text={text}
             lang={shownLang}
