@@ -53,7 +53,7 @@ export function PageHeader({
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-400">
         {kicker}
       </p>
-      <h1 className="text-3xl font-bold tracking-tight text-zinc-50">
+      <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-zinc-50 sm:text-[36px]">
         {title}
       </h1>
       <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-400">
@@ -74,7 +74,7 @@ export function Section({
 }) {
   const sectionId = id ?? slugifySectionTitle(title);
   return (
-    <section id={sectionId} className="mb-10 scroll-mt-20">
+    <section id={sectionId} className="mb-10 scroll-mt-20 [section+&]:border-t [section+&]:border-zinc-800/50 [section+&]:pt-8">
       <h2 className="mb-4 text-[19px] font-semibold tracking-tight text-zinc-50">
         {title}
       </h2>
