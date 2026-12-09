@@ -41,8 +41,8 @@ if err := store.CreateUser(ctx, u); err != nil {
         <EndpointTable
           rows={[
             ["503", "DATABASE_UNAVAILABLE", "Pool exhausted or database unreachable."],
-            ["400", "DATABASE_UNSUPPORTED", "Unknown DatabaseType value."],
-            ["501", "TRANSACTION_UNSUPPORTED", "Standalone MongoDB without the dev opt-in."],
+            ["500", "DATABASE_UNSUPPORTED", "Unknown cfg.DatabaseType value."],
+            ["501", "TRANSACTION_UNSUPPORTED", "Standalone MongoDB always fails closed; the former AllowNonTransactionalMongo opt-in is rejected with autherr.ErrInvalidConfig."],
             ["500", "DATABASE_ADAPTER_FAILED", "Sanitized to INTERNAL_ERROR on the wire."],
             ["500", "INTERNAL_ERROR", "Generic fallback; details stay server-side."],
             ["500", "DATABASE_ERROR / MIGRATION_FAILED", "Internal storage/migration codes; sanitized to INTERNAL_ERROR on the wire."],
