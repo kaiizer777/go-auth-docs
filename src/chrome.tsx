@@ -1040,7 +1040,7 @@ export function MobileNav() {
             <SidebarNav
               onNavigate={() => setOpen(false)}
               searchSlot={
-                <SiteSearch className="relative mx-2 min-w-0 flex-1" />
+                <SiteSearch className="relative mx-2 min-w-0 flex-1 md:hidden" />
               }
               headerAction={
                 <button
