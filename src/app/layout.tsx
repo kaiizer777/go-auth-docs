@@ -41,12 +41,14 @@ export default function RootLayout({
                   className="pointer-events-none absolute inset-0 -z-10 border-b border-white/[0.08] bg-[#09090b]/85 shadow-[0_1px_0_rgba(255,255,255,0.04),0_4px_16px_rgba(0,0,0,0.45)] backdrop-blur-md"
                 />
                 <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-                  <MobileNav />
                   <div className="flex min-w-0 shrink-0 items-center lg:hidden">
                     <BrandLogo />
                   </div>
                   <SiteSearch />
                   <HeaderActions />
+                  <div className="ml-auto shrink-0 lg:hidden">
+                    <MobileNav />
+                  </div>
                 </div>
               </header>
               <div className="flex min-w-0 flex-1">
