@@ -927,7 +927,7 @@ export function HeaderActions() {
   const pathname = usePathname() ?? "";
 
   return (
-    <div className="hidden items-center gap-1 md:flex">
+    <div className="hidden items-center gap-1 lg:flex">
       <nav
         aria-label="Quick navigation"
         className="flex items-center gap-0.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-0.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)]"
