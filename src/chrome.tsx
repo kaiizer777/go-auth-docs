@@ -62,7 +62,11 @@ function HighlightedText({
   return <>{parts}</>;
 }
 
-export function SiteSearch() {
+export function SiteSearch({
+  className = "relative ml-auto min-w-0 w-full max-w-[17rem] sm:max-w-[26rem] md:max-w-[31rem] lg:ml-0 lg:max-w-xl",
+}: {
+  className?: string;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const [query, setQuery] = useState("");
@@ -248,7 +252,7 @@ export function SiteSearch() {
           setIsOpen(false);
         }
       }}
-      className="relative ml-auto min-w-0 w-full max-w-[17rem] sm:max-w-[26rem] md:max-w-[31rem] lg:ml-0 lg:max-w-xl"
+      className={className}
     >
       <div className="group relative flex items-center">
         <svg
@@ -735,9 +739,11 @@ export function BrandLogo({ onClick }: { onClick?: () => void }) {
 function SidebarNav({
   onNavigate,
   headerAction,
+  searchSlot,
 }: {
   onNavigate?: () => void;
   headerAction?: ReactNode;
+  searchSlot?: ReactNode;
 }) {
   const pathname = usePathname();
   const { sidebarToggles, setSidebarToggle } = useDocsUI();
@@ -794,6 +800,7 @@ function SidebarNav({
         <BrandLogo onClick={onNavigate} />
         {headerAction}
       </div>
+      {searchSlot}
 
       {/* Scrollable Accordion Navigation */}
       <nav aria-label="Documentation sections" className="relative flex-1 overflow-y-auto overscroll-contain px-2.5 py-3 lg:pl-4">
@@ -1032,6 +1039,11 @@ export function MobileNav() {
           <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-white/[0.08] bg-[#09090b] shadow-2xl shadow-black max-md:w-[100vw] max-md:max-w-none">
             <SidebarNav
               onNavigate={() => setOpen(false)}
+              searchSlot={
+                <div className="shrink-0 border-b border-white/[0.08] px-2.5 py-2.5">
+                  <SiteSearch className="relative min-w-0 w-full" />
+                </div>
+              }
               headerAction={
                 <button
                   type="button"
