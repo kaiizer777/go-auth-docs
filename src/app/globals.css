@@ -33,22 +33,31 @@ pre {
   scrollbar-color: #3f3f46 transparent;
 }
 
-aside {
+aside,
+#mobile-docs-drawer nav {
   scrollbar-width: thin;
   scrollbar-color: #27272a transparent;
 }
 
-aside::-webkit-scrollbar {
+aside::-webkit-scrollbar,
+#mobile-docs-drawer nav::-webkit-scrollbar {
   width: 8px;
 }
 
-aside::-webkit-scrollbar-track {
+aside::-webkit-scrollbar-track,
+#mobile-docs-drawer nav::-webkit-scrollbar-track {
   background: transparent;
 }
 
-aside::-webkit-scrollbar-thumb {
+aside::-webkit-scrollbar-thumb,
+#mobile-docs-drawer nav::-webkit-scrollbar-thumb {
   background: #27272a;
   border-radius: 8px;
+}
+
+/* Touch-driven: native momentum swipe inside the mobile drawer. */
+#mobile-docs-drawer nav {
+  -webkit-overflow-scrolling: touch;
 }
 
 ::selection {
