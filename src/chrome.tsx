@@ -869,7 +869,7 @@ function SidebarNav({
                               }}
                               className={`group/item relative flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-[13px] transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
                                 active
-                                  ? "border-white/[0.07] bg-white/[0.04] text-white hover:bg-white/[0.06]"
+                                  ? "border-white/[0.08] bg-gradient-to-b from-white/[0.07] to-white/[0.03] text-white shadow-[0_1px_2px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-white/[0.06]"
                                   : "border-transparent text-zinc-400 hover:border-white/[0.07] hover:bg-white/[0.04] hover:text-zinc-100"
                               }`}
                             >
