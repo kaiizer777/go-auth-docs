@@ -709,7 +709,7 @@ export function BrandLogo({ onClick }: { onClick?: () => void }) {
     <Link
       href="/docs/installation"
       onClick={onClick}
-      className="group flex shrink-0 items-center gap-2.5 rounded-md py-1 pr-1.5 transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+      className="group flex shrink-0 items-center gap-2.5 rounded-md py-1 pr-1.5 transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 max-md:gap-1.5 max-md:pr-1"
     >
       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-emerald-400/25 border-t-emerald-300/40 bg-gradient-to-b from-emerald-500/15 to-emerald-500/5 text-emerald-300 shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.10)] transition-colors group-hover:border-emerald-400/40 group-hover:from-emerald-500/20 group-hover:to-emerald-500/10">
         <svg
@@ -728,7 +728,7 @@ export function BrandLogo({ onClick }: { onClick?: () => void }) {
       </span>
       <span className="flex items-center gap-2 text-sm font-semibold leading-none tracking-tight text-zinc-100">
         <span>GO-Auth</span>
-        <span className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400 transition-colors group-hover:border-white/[0.14] group-hover:text-zinc-200 max-md:hidden">
+        <span className="shrink-0 rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400 transition-colors group-hover:border-white/[0.14] group-hover:text-zinc-200">
           Docs
         </span>
       </span>
