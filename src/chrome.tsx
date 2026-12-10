@@ -248,7 +248,7 @@ export function SiteSearch() {
           setIsOpen(false);
         }
       }}
-      className="relative ml-auto min-w-0 w-full max-w-[17rem] sm:max-w-[26rem] md:max-w-[31rem] lg:ml-0 lg:max-w-xl max-md:order-3 max-md:basis-full max-md:max-w-none"
+      className="relative ml-auto min-w-0 w-full max-w-[17rem] sm:max-w-[26rem] md:max-w-[31rem] lg:ml-0 lg:max-w-xl"
     >
       <div className="group relative flex items-center">
         <svg
@@ -724,7 +724,7 @@ export function BrandLogo({ onClick }: { onClick?: () => void }) {
       </span>
       <span className="flex items-center gap-2 text-sm font-semibold leading-none tracking-tight text-zinc-100">
         <span>GO-Auth</span>
-        <span className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400 transition-colors group-hover:border-white/[0.14] group-hover:text-zinc-200">
+        <span className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400 transition-colors group-hover:border-white/[0.14] group-hover:text-zinc-200 max-md:hidden">
           Docs
         </span>
       </span>
