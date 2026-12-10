@@ -294,7 +294,7 @@ export function SiteSearch() {
           aria-activedescendant={activeDescendant}
           aria-label="Search documentation"
           placeholder="Search docs, endpoints, errors…"
-          className="w-full rounded-md border border-white/[0.09] bg-zinc-900/75 py-1.5 pl-8 pr-14 text-[13px] text-zinc-200 shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)] transition-colors placeholder:text-zinc-500 hover:border-white/[0.16] focus:border-emerald-400/50 focus:bg-zinc-900 focus:outline-none focus-visible:outline-none focus:ring-0"
+          className="w-full rounded-md border border-white/[0.12] bg-zinc-900/75 py-1.5 pl-8 pr-14 text-[13px] text-zinc-200 shadow-[inset_0_1px_2px_rgba(0,0,0,0.55),0_1px_0_rgba(255,255,255,0.03)] transition-colors placeholder:text-zinc-500 hover:border-white/[0.2] focus:border-white/30 focus:bg-zinc-900/95 focus:shadow-[inset_0_1px_2px_rgba(0,0,0,0.55),0_0_0_2px_rgba(255,255,255,0.10)] focus:outline-none focus-visible:outline-none"
         />
         {hasQuery ? (
           <button
@@ -315,7 +315,7 @@ export function SiteSearch() {
             aria-hidden="true"
             className="pointer-events-none absolute right-2 hidden items-center gap-1 sm:flex"
           >
-            <kbd className="rounded border border-white/[0.12] border-b-white/[0.06] bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] leading-none text-zinc-400 shadow-[0_1px_0_rgba(0,0,0,0.4)]">
+            <kbd className="rounded border border-white/[0.12] border-b-white/[0.05] bg-zinc-800/80 px-1.5 py-0.5 font-mono text-[10px] leading-none text-zinc-400 shadow-[0_1px_0_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.06)]">
               ⌘K
             </kbd>
           </span>
@@ -331,7 +331,7 @@ export function SiteSearch() {
       </div>
 
       {isOpen && (
-        <div className="z-30 overflow-hidden rounded-lg border border-white/10 bg-[#0a0a0c] opacity-100 shadow-2xl shadow-black/80 max-sm:fixed max-sm:inset-x-4 max-sm:top-16 sm:absolute sm:left-0 sm:right-0 sm:top-full sm:mt-2 sm:w-full">
+        <div className="z-30 overflow-hidden rounded-lg border border-white/[0.11] border-t-white/[0.18] bg-[#0a0a0c]/95 opacity-100 shadow-[0_16px_40px_rgba(0,0,0,0.75),0_2px_6px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md max-sm:fixed max-sm:inset-x-4 max-sm:top-16 sm:absolute sm:left-0 sm:right-0 sm:top-full sm:mt-2 sm:w-full">
           <ul
             id={listboxId}
             role="listbox"
@@ -379,10 +379,10 @@ export function SiteSearch() {
                           e.preventDefault();
                           navigateTo(item.href);
                         }}
-                        className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
+                        className={`flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm transition-colors active:translate-y-px ${
                           selected
-                            ? "bg-white/[0.07] text-zinc-100 ring-1 ring-inset ring-emerald-400/25"
-                            : "text-zinc-300 hover:bg-white/[0.04]"
+                            ? "border-white/[0.12] border-t-white/[0.18] bg-white/[0.08] text-zinc-100 shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.06)]"
+                            : "border-transparent text-zinc-300 hover:border-white/[0.06] hover:bg-white/[0.04]"
                         }`}
                       >
                         <span className="truncate font-medium">
@@ -419,10 +419,10 @@ export function SiteSearch() {
                         e.preventDefault();
                         navigateTo(item.href);
                       }}
-                      className={`block rounded-md px-3 py-2 text-sm transition-colors ${
+                      className={`block rounded-md border px-3 py-2 text-sm transition-colors active:translate-y-px ${
                         selected
-                          ? "bg-white/[0.07] text-zinc-100 ring-1 ring-inset ring-emerald-400/25"
-                          : "text-zinc-300 hover:bg-white/[0.04]"
+                          ? "border-white/[0.12] border-t-white/[0.18] bg-white/[0.08] text-zinc-100 shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.06)]"
+                          : "border-transparent text-zinc-300 hover:border-white/[0.06] hover:bg-white/[0.04]"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -430,13 +430,13 @@ export function SiteSearch() {
                           <HighlightedText
                             text={item.label}
                             ranges={labelMatches}
-                            highlightClassName="font-semibold text-emerald-300"
+                            highlightClassName="font-semibold text-white underline decoration-white/35 underline-offset-2"
                           />
                         </span>
                         <span
                           className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
                             selected
-                              ? "border-emerald-400/25 bg-emerald-400/[0.08] text-emerald-300"
+                              ? "border-white/[0.16] bg-white/[0.09] text-zinc-200"
                               : "border-white/8 bg-white/[0.04] text-zinc-400"
                           }`}
                         >
@@ -448,7 +448,7 @@ export function SiteSearch() {
                           <HighlightedText
                             text={item.blurb}
                             ranges={blurbMatches}
-                            highlightClassName="font-medium text-zinc-200 underline decoration-emerald-400/50 underline-offset-2"
+                            highlightClassName="font-medium text-zinc-200 underline decoration-white/35 underline-offset-2"
                           />
                         </span>
                       )}
@@ -705,9 +705,9 @@ function BrandLogo({ onClick }: { onClick?: () => void }) {
     <Link
       href="/docs/installation"
       onClick={onClick}
-      className="group flex shrink-0 items-center gap-2.5 rounded-md py-1 pr-1 transition-colors"
+      className="group flex shrink-0 items-center gap-2.5 rounded-md py-1 pr-1.5 transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
     >
-      <span className="flex h-7 w-7 items-center justify-center rounded-md border border-emerald-400/25 border-t-emerald-300/40 bg-emerald-500/10 text-emerald-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors group-hover:border-emerald-400/40 group-hover:bg-emerald-500/15">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-emerald-400/25 border-t-emerald-300/40 bg-gradient-to-b from-emerald-500/15 to-emerald-500/5 text-emerald-300 shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.10)] transition-colors group-hover:border-emerald-400/40 group-hover:from-emerald-500/20 group-hover:to-emerald-500/10">
         <svg
           aria-hidden="true"
           viewBox="0 0 16 16"
@@ -722,8 +722,11 @@ function BrandLogo({ onClick }: { onClick?: () => void }) {
           <path d="M6.25 8.1 7.5 9.35l2.5-2.6" />
         </svg>
       </span>
-      <span className="text-sm font-semibold tracking-tight text-zinc-100">
-        GO-Auth <span className="font-normal text-zinc-500">Docs</span>
+      <span className="flex items-center gap-2 text-sm font-semibold leading-none tracking-tight text-zinc-100">
+        <span>GO-Auth</span>
+        <span className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400 transition-colors group-hover:border-white/[0.14] group-hover:text-zinc-200">
+          Docs
+        </span>
       </span>
     </Link>
   );
@@ -787,33 +790,45 @@ function SidebarNav({
 
   return (
     <div className="flex h-full flex-col bg-[#09090b] text-zinc-100">
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] px-4 lg:pl-7">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] bg-gradient-to-b from-white/[0.02] to-transparent px-4 lg:pl-9">
         <BrandLogo onClick={onNavigate} />
         {headerAction}
       </div>
 
       {/* Scrollable Accordion Navigation */}
-      <nav aria-label="Documentation sections" className="flex-1 overflow-y-auto overscroll-contain lg:pl-3">
-        <div className="divide-y divide-white/[0.08]">
+      <nav aria-label="Documentation sections" className="relative flex-1 overflow-y-auto overscroll-contain px-2.5 py-3 lg:pl-4">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none sticky top-0 z-10 -mx-2.5 -mt-3 mb-1 h-3 bg-gradient-to-b from-[#09090b] to-transparent"
+        />
+        <div className="space-y-1.5">
           {NAV_SECTIONS.map((section) => {
             const isOpen = isSectionOpen(section.title, section.defaultOpen);
+            const isRouteActive = section.title === routeActiveSection;
             return (
               <div
                 key={section.title}
                 data-sidebar-section={section.title}
-                data-route-active={section.title === routeActiveSection ? "true" : undefined}
-                className="py-1.5"
+                data-route-active={isRouteActive ? "true" : undefined}
               >
                 <button
                   type="button"
                   onClick={() => toggleSection(section.title, isOpen)}
                   aria-expanded={isOpen}
-                  className="group flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-[13px] font-medium text-zinc-200 transition-colors hover:bg-white/[0.04] hover:text-white"
+                  className={`group flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-[13px] font-semibold tracking-tight transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
+                    isRouteActive
+                      ? "border-white/[0.07] bg-white/[0.04] text-white hover:bg-white/[0.06]"
+                      : "border-transparent text-zinc-200 hover:border-white/[0.07] hover:bg-white/[0.04] hover:text-white"
+                  }`}
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
                     <NavIcon
                       id={section.icon}
-                      className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-200"
+                      className={`h-4 w-4 shrink-0 transition-colors ${
+                        isRouteActive
+                          ? "text-zinc-100"
+                          : "text-zinc-400 group-hover:text-zinc-200"
+                      }`}
                     />
                     <span className="truncate">{section.title}</span>
                   </span>
@@ -833,7 +848,11 @@ function SidebarNav({
 
                 <div className="sidebar-accordion-panel" data-open={isOpen ? "true" : "false"}>
                   <div className="sidebar-accordion-inner">
-                    <ul className="ml-5 mr-2.5 mt-0.5 space-y-0.5 border-l border-white/[0.08] pb-1.5 pl-2.5">
+                    <ul
+                      className={`my-1.5 ml-[1.125rem] mr-1.5 space-y-0.5 border-l pl-2.5 transition-colors ${
+                        isRouteActive ? "border-white/[0.14]" : "border-white/[0.08]"
+                      }`}
+                    >
                       {section.links.map((link) => {
                         const itemKey = `${section.title}::${link.label}`;
                         const active = activeItemKey === itemKey;
@@ -852,16 +871,18 @@ function SidebarNav({
                                 }
                                 onNavigate?.();
                               }}
-                              className={`flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors ${
+                              className={`group/item relative flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-[13px] transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
                                 active
-                                  ? "bg-white/[0.08] font-medium text-white"
-                                  : "text-[#a1a1aa] hover:bg-white/[0.04] hover:text-zinc-100"
+                                  ? "border-white/[0.10] bg-gradient-to-b from-white/[0.10] to-white/[0.06] font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.10)] before:absolute before:-left-[11px] before:bottom-1.5 before:top-1.5 before:w-0.5 before:rounded-full before:bg-zinc-100"
+                                  : "border-transparent text-zinc-400 hover:border-white/[0.07] hover:bg-white/[0.04] hover:text-zinc-100"
                               }`}
                             >
                               <NavIcon
                                 id={link.icon}
-                                className={`h-3.5 w-3.5 shrink-0 ${
-                                  active ? "text-white" : "text-zinc-500"
+                                className={`h-3.5 w-3.5 shrink-0 transition-colors ${
+                                  active
+                                    ? "text-zinc-100"
+                                    : "text-zinc-400 group-hover/item:text-zinc-200"
                                 }`}
                               />
                               <span className="truncate">{link.label}</span>
@@ -876,6 +897,10 @@ function SidebarNav({
             );
           })}
         </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none sticky bottom-0 -mx-2.5 h-6 bg-gradient-to-t from-[#09090b] to-transparent"
+        />
       </nav>
     </div>
   );
@@ -900,7 +925,10 @@ export function HeaderActions() {
 
   return (
     <div className="hidden items-center gap-1 md:flex">
-      <nav aria-label="Quick navigation" className="flex items-center gap-0.5">
+      <nav
+        aria-label="Quick navigation"
+        className="flex items-center gap-0.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-0.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)]"
+      >
         {HEADER_QUICK_LINKS.map((item) => {
           const active =
             pathname === item.prefix || pathname.startsWith(`${item.prefix}/`);
@@ -909,10 +937,10 @@ export function HeaderActions() {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors ${
+              className={`rounded-md border px-2.5 py-1 text-[13px] font-medium transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 ${
                 active
-                  ? "bg-white/[0.08] text-zinc-100"
-                  : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
+                  ? "border-white/[0.1] border-t-white/[0.16] bg-white/[0.08] text-zinc-100 shadow-[0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]"
+                  : "border-transparent text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
               }`}
             >
               {item.label}
@@ -926,7 +954,8 @@ export function HeaderActions() {
         className="mx-2 h-4 w-px bg-white/[0.08]"
       />
 
-      <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] text-zinc-400">
+      <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] text-zinc-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-zinc-200/90" />
         v0.4.0
       </span>
 
@@ -936,7 +965,7 @@ export function HeaderActions() {
         rel="noopener noreferrer"
         aria-label="GO-Auth GitHub repository"
         title="GitHub repository"
-        className="ml-0.5 inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100 active:translate-y-px"
+        className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/[0.08] border-t-white/[0.13] bg-white/[0.03] text-zinc-400 shadow-[0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors hover:border-white/[0.14] hover:bg-white/[0.07] hover:text-zinc-100 active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
       >
         <svg
           aria-hidden="true"
@@ -976,7 +1005,7 @@ export function MobileNav() {
         aria-expanded={open}
         aria-controls="mobile-docs-drawer"
         aria-label="Open navigation menu"
-        className="inline-flex items-center gap-2 rounded-md border border-white/[0.09] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.15] hover:bg-white/[0.07] active:translate-y-px"
+        className="inline-flex items-center gap-2 rounded-md border border-white/[0.09] border-t-white/[0.14] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 shadow-[0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-white/[0.15] hover:bg-white/[0.07] active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
       >
         <svg
           aria-hidden="true"
@@ -1074,12 +1103,12 @@ export function Pager() {
         {prev && (
           <Link
             href={prev.href}
-            className="group block rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-emerald-400/40 hover:border-t-emerald-300/40 active:translate-y-px"
+            className="group block rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-white/25 hover:border-t-white/35 active:translate-y-px"
           >
             <span className="block text-[11px] uppercase tracking-wide text-zinc-600">
               Previous
             </span>
-            <span className="block truncate text-sm font-medium text-zinc-200 group-hover:text-emerald-300">
+            <span className="block truncate text-sm font-medium text-zinc-200 group-hover:text-white">
               ← {prev.label}
             </span>
           </Link>
@@ -1089,12 +1118,12 @@ export function Pager() {
         {next && (
           <Link
             href={next.href}
-            className="group block rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-emerald-400/40 hover:border-t-emerald-300/40 active:translate-y-px"
+            className="group block rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-white/25 hover:border-t-white/35 active:translate-y-px"
           >
             <span className="block text-[11px] uppercase tracking-wide text-zinc-600">
               Next
             </span>
-            <span className="block truncate text-sm font-medium text-zinc-200 group-hover:text-emerald-300">
+            <span className="block truncate text-sm font-medium text-zinc-200 group-hover:text-white">
               {next.label} →
             </span>
           </Link>
@@ -1526,9 +1555,9 @@ function OnThisPageInner({
             <div
               aria-hidden="true"
               data-toc-indicator=""
-              className={`pointer-events-none absolute left-0 top-0 w-[2px] rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)] ${
+              className={`pointer-events-none absolute left-0 top-0 w-[2.5px] rounded-full bg-gradient-to-b from-emerald-300 via-emerald-400 to-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.55),0_0_4px_rgba(52,211,153,0.8)] will-change-[transform,height,opacity] ${
                 indicator.animate && transitionsEnabled
-                  ? "transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  ? "transition-[transform,height,opacity] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)]"
                   : ""
               }`}
               style={{
@@ -1558,15 +1587,15 @@ function OnThisPageInner({
                       data-toc-id={heading.id}
                       aria-current={isActive ? "location" : undefined}
                       onClick={() => engageClickLock(heading.id)}
-                      className={`docs-toc-link block rounded-r-md pr-2.5 leading-snug ${
+                      className={`docs-toc-link block rounded-r-md pr-2.5 leading-snug focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400/50 ${
                         transitionsEnabled
-                          ? "transition-[color,background-color,transform] duration-200 ease-out"
+                          ? "transition-[color,background-color,transform] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]"
                           : ""
                       } ${
                         isSub ? "py-1.5 pl-6 text-[12px]" : "py-1.5 pl-3.5 text-[13px]"
                       } ${
                         isActive
-                          ? "docs-toc-link-active translate-x-0.5 bg-emerald-500/[0.06] font-medium text-emerald-300"
+                          ? "docs-toc-link-active translate-x-0.5 bg-gradient-to-r from-emerald-500/[0.10] via-emerald-500/[0.04] to-transparent font-medium text-emerald-300 shadow-[inset_0_1px_0_rgba(52,211,153,0.12)]"
                           : isSub
                             ? "text-zinc-500 hover:bg-white/[0.025] hover:text-zinc-300"
                             : "font-medium text-zinc-400 hover:bg-white/[0.03] hover:text-zinc-100"
@@ -1586,7 +1615,7 @@ function OnThisPageInner({
           aria-hidden={!showBackToTop}
           className={`mt-auto shrink-0 border-t border-white/[0.06] pt-3 ${
             transitionsEnabled
-              ? "transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              ? "transition-[opacity,transform] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)]"
               : ""
           } ${
             showBackToTop
@@ -1599,7 +1628,7 @@ function OnThisPageInner({
             disabled={!showBackToTop}
             tabIndex={showBackToTop ? 0 : -1}
             onClick={scrollToTop}
-            className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11.5px] font-medium text-zinc-400 transition-colors duration-150 hover:bg-white/[0.04] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060607] active:translate-y-px"
+            className="group inline-flex items-center gap-1.5 rounded-sm py-1 text-[11.5px] font-medium text-zinc-400 transition-colors duration-150 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060607]"
           >
             <svg
               aria-hidden="true"

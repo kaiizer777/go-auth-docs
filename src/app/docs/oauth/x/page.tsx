@@ -1,7 +1,6 @@
 import {
   Callout,
   Code,
-  EndpointTable,
   JsonDrawer,
   KeyTable,
   PageHeader,
@@ -30,15 +29,11 @@ export default function XOAuthPage() {
             ["Default scopes", "tweet.read users.read offline.access (both users.read and tweet.read required for /2/users/me)"],
           ]}
         />
-        <EndpointTable
-          rows={[
-            [
-              "GET",
-              "/auth/oauth/x/callback",
-              "Canonical callback URL (also mounted at /api/auth/oauth/x/callback).",
-            ],
-          ]}
-        />
+        <p>
+          The canonical callback endpoint is{" "}
+          <code>GET /auth/oauth/x/callback</code> (also mounted at{" "}
+          <code>/api/auth/oauth/x/callback</code>).
+        </p>
       </Section>
 
       <Section title="Configuration (config.XConfig)">

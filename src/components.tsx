@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { usePathname } from "next/navigation";
 import { useDocsUI } from "@/docs-ui-context";
@@ -175,6 +175,7 @@ export function Code({
   const { getCodeTabLabel, setCodeTabLabel } = useDocsUI();
   const [localActive, setLocalActive] = useState(0);
   const { copyState, triggerCopy } = useCopyFeedback();
+  const preRef = useRef<HTMLPreElement | null>(null);
   const tablistId = useId();
   const tabId = (i: number) => `${tablistId}-tab-${i}`;
   const panelId = (i: number) => `${tablistId}-panel-${i}`;
@@ -222,6 +223,35 @@ export function Code({
     rawFilename !== undefined && rawFilename.trim() !== ""
       ? rawFilename
       : undefined;
+
+  const scrollStorageKey = `go-auth-docs:snippet-scroll:${pathname}:${effectiveSyncKey ?? shownFilename ?? shownLang}:${clamped}`;
+
+  useLayoutEffect(() => {
+    const el = preRef.current;
+    if (!el || typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem(scrollStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { top?: number; left?: number };
+      if (typeof parsed.top === "number") el.scrollTop = parsed.top;
+      if (typeof parsed.left === "number") el.scrollLeft = parsed.left;
+    } catch {
+      // Ignore storage errors
+    }
+  }, [scrollStorageKey]);
+
+  function handlePreScroll(e: React.UIEvent<HTMLPreElement>) {
+    if (typeof window === "undefined") return;
+    const el = e.currentTarget;
+    try {
+      window.sessionStorage.setItem(
+        scrollStorageKey,
+        JSON.stringify({ top: el.scrollTop, left: el.scrollLeft }),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   function copy() {
     // Clipboard API missing or denied: ask the user to copy manually.
@@ -336,6 +366,8 @@ export function Code({
           return (
             <pre
               key={`${tab.label}-${i}-panel`}
+              ref={isActive ? preRef : undefined}
+              onScroll={isActive ? handlePreScroll : undefined}
               role="tabpanel"
               id={panelId(i)}
               aria-labelledby={tabId(i)}
@@ -354,7 +386,11 @@ export function Code({
           );
         })
       ) : (
-        <pre className="max-h-[70vh] overflow-auto bg-zinc-950/60 py-3.5 text-[12px] leading-[1.55] text-zinc-200 shadow-[inset_0_2px_4px_rgba(0,0,0,0.35)]">
+        <pre
+          ref={preRef}
+          onScroll={handlePreScroll}
+          className="max-h-[70vh] overflow-auto bg-zinc-950/60 py-3.5 text-[12px] leading-[1.55] text-zinc-200 shadow-[inset_0_2px_4px_rgba(0,0,0,0.35)]"
+        >
           <CodeLines
             text={text}
             lang={shownLang}
@@ -368,15 +404,20 @@ export function Code({
 
 export function KeyTable({ rows }: { rows: [string, string][] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)]">
+    <div className="overflow-x-auto rounded-lg border border-white/[0.10] border-t-white/[0.16] bg-[#0c0c0e] pt-1 shadow-[0_2px_8px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)]">
       <table className="w-full text-left text-sm">
         <tbody>
           {rows.map(([key, value]) => (
-            <tr key={key} className="border-b border-zinc-800/70 last:border-0">
-              <td className="w-56 shrink-0 px-4 py-2.5 align-top font-mono text-[12px] text-emerald-300">
+            <tr
+              key={key}
+              className="border-b border-white/[0.06] transition-colors hover:bg-white/[0.025] last:border-0"
+            >
+              <td className="w-56 shrink-0 border-r border-white/[0.05] px-4 py-3 align-top font-mono text-[12px] font-medium text-emerald-300/95">
                 {key}
               </td>
-              <td className="px-4 py-2.5 text-[13px] text-zinc-400">{value}</td>
+              <td className="px-4 py-3 text-[13px] leading-relaxed text-zinc-200">
+                {value}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -578,6 +619,7 @@ export function JsonDrawer({
   const pathname = usePathname();
   const { jsonDrawers, setJsonDrawer } = useDocsUI();
   const { copyState, triggerCopy } = useCopyFeedback();
+  const preRef = useRef<HTMLPreElement | null>(null);
   const panelId = useId();
   const formatted = formatJsonPayload(data);
   const drawerKey = `drawer-${hashKey(`${pathname}|${title}|${status ?? ""}|${formatted}`)}`;
