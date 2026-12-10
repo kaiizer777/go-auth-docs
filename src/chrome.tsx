@@ -811,7 +811,7 @@ function SidebarNav({
                   type="button"
                   onClick={() => toggleSection(section.title, isOpen)}
                   aria-expanded={isOpen}
-                  className={`group relative flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-[13px] font-semibold tracking-tight transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
+                  className={`group relative flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-[13px] font-semibold tracking-tight transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 max-md:min-h-[40px] ${
                     isRouteActive
                       ? "border-white/[0.10] bg-gradient-to-b from-white/[0.10] to-white/[0.06] font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.10)] before:absolute before:-left-[11px] before:bottom-1.5 before:top-1.5 before:w-0.5 before:rounded-full before:bg-zinc-100"
                       : "border-transparent text-zinc-200 hover:border-white/[0.07] hover:bg-white/[0.04] hover:text-white"
@@ -867,7 +867,7 @@ function SidebarNav({
                                 }
                                 onNavigate?.();
                               }}
-                              className={`group/item relative flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-[13px] transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
+                              className={`group/item relative flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-[13px] transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 max-md:min-h-[40px] ${
                                 active
                                   ? "border-white/[0.08] bg-gradient-to-b from-white/[0.07] to-white/[0.03] text-white shadow-[0_1px_2px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-white/[0.06]"
                                   : "border-transparent text-zinc-400 hover:border-white/[0.07] hover:bg-white/[0.04] hover:text-zinc-100"
@@ -1001,7 +1001,7 @@ export function MobileNav() {
         aria-expanded={open}
         aria-controls="mobile-docs-drawer"
         aria-label="Open navigation menu"
-        className="inline-flex items-center gap-2 rounded-md border border-white/[0.09] border-t-white/[0.14] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 shadow-[0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-white/[0.15] hover:bg-white/[0.07] active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+        className="inline-flex items-center gap-2 rounded-md border border-white/[0.09] border-t-white/[0.14] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 shadow-[0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-white/[0.15] hover:bg-white/[0.07] active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 max-md:min-h-[40px]"
       >
         <svg
           aria-hidden="true"
@@ -1029,7 +1029,7 @@ export function MobileNav() {
             onClick={() => setOpen(false)}
             className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
           />
-          <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-white/[0.08] bg-[#09090b] shadow-2xl shadow-black">
+          <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-white/[0.08] bg-[#09090b] shadow-2xl shadow-black max-md:w-[100vw] max-md:max-w-none">
             <SidebarNav
               onNavigate={() => setOpen(false)}
               headerAction={
@@ -1037,7 +1037,7 @@ export function MobileNav() {
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close navigation menu"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.04] text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-zinc-100"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.04] text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-zinc-100 max-md:h-10 max-md:w-10"
                 >
                   <svg
                     aria-hidden="true"
