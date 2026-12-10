@@ -53,7 +53,7 @@ export function PageHeader({
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-400">
         {kicker}
       </p>
-      <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-zinc-50 sm:text-[36px]">
+      <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.025em] text-zinc-50 sm:text-[36px]">
         {title}
       </h1>
       <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-400">
@@ -284,7 +284,7 @@ export function Code({
                 aria-controls={panelId(i)}
                 tabIndex={i === clamped ? 0 : -1}
                 onClick={() => selectTab(i)}
-                className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px ${
+                className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px max-md:min-h-[40px] max-md:px-3 ${
                   i === clamped
                     ? "border border-zinc-700/80 border-t-white/15 bg-gradient-to-b from-zinc-700/80 to-zinc-800 text-emerald-300 shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)]"
                     : "border border-transparent text-zinc-500 hover:bg-zinc-800/60 hover:text-zinc-300"
@@ -350,7 +350,7 @@ export function Code({
             onClick={copy}
             aria-label="Copy code to clipboard"
             aria-live="polite"
-            className={`shrink-0 rounded-md border px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] ${
+            className={`shrink-0 rounded-md border px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] max-md:min-h-[40px] ${
               copyState === "copied"
                 ? "border-emerald-500/30 border-t-emerald-400/40 bg-emerald-500/15 text-emerald-300 shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
                 : "border-zinc-800/80 border-t-zinc-700/60 bg-zinc-900/80 text-zinc-400 shadow-[0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.05)] hover:bg-zinc-800 hover:text-emerald-300"
@@ -412,10 +412,10 @@ export function KeyTable({ rows }: { rows: [string, string][] }) {
               key={key}
               className="border-b border-white/[0.06] transition-colors hover:bg-white/[0.025] last:border-0"
             >
-              <td className="w-56 shrink-0 border-r border-white/[0.05] px-4 py-3 align-top font-mono text-[12px] font-medium text-emerald-300/95">
+              <td className="w-56 shrink-0 border-r border-white/[0.05] px-4 py-3 align-top font-mono text-[12px] font-medium text-emerald-300/95 max-md:w-32 max-md:px-3">
                 {key}
               </td>
-              <td className="px-4 py-3 text-[13px] leading-relaxed text-zinc-200">
+              <td className="px-4 py-3 text-[13px] leading-relaxed text-zinc-200 max-md:px-3">
                 {value}
               </td>
             </tr>

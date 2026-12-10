@@ -62,7 +62,11 @@ function HighlightedText({
   return <>{parts}</>;
 }
 
-export function SiteSearch() {
+export function SiteSearch({
+  className = "relative ml-auto min-w-0 w-full max-w-[17rem] sm:max-w-[26rem] md:max-w-[31rem] lg:ml-0 lg:max-w-xl",
+}: {
+  className?: string;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const [query, setQuery] = useState("");
@@ -248,7 +252,7 @@ export function SiteSearch() {
           setIsOpen(false);
         }
       }}
-      className="relative ml-auto min-w-0 w-full max-w-[17rem] sm:max-w-[26rem] md:max-w-[31rem] lg:ml-0 lg:max-w-xl"
+      className={className}
     >
       <div className="group relative flex items-center">
         <svg
@@ -294,7 +298,7 @@ export function SiteSearch() {
           aria-activedescendant={activeDescendant}
           aria-label="Search documentation"
           placeholder="Search docs, endpoints, errors…"
-          className="w-full rounded-md border border-white/[0.12] bg-zinc-900/75 py-1.5 pl-8 pr-14 text-[13px] text-zinc-200 shadow-[inset_0_1px_2px_rgba(0,0,0,0.55),0_1px_0_rgba(255,255,255,0.03)] transition-colors placeholder:text-zinc-500 hover:border-white/[0.2] focus:border-white/30 focus:bg-zinc-900/95 focus:shadow-[inset_0_1px_2px_rgba(0,0,0,0.55),0_0_0_2px_rgba(255,255,255,0.10)] focus:outline-none focus-visible:outline-none"
+          className="w-full rounded-md border border-white/[0.12] bg-zinc-900/75 py-1.5 pl-8 pr-14 text-[13px] text-zinc-200 shadow-[inset_0_1px_2px_rgba(0,0,0,0.55),0_1px_0_rgba(255,255,255,0.03)] transition-colors placeholder:text-zinc-500 hover:border-white/[0.2] focus:border-white/30 focus:bg-zinc-900/95 focus:shadow-[inset_0_1px_2px_rgba(0,0,0,0.55),0_0_0_2px_rgba(255,255,255,0.10)] focus:outline-none focus-visible:outline-none max-md:min-h-[40px]"
         />
         {hasQuery ? (
           <button
@@ -705,7 +709,7 @@ export function BrandLogo({ onClick }: { onClick?: () => void }) {
     <Link
       href="/docs/installation"
       onClick={onClick}
-      className="group flex shrink-0 items-center gap-2.5 rounded-md py-1 pr-1.5 transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+      className="group flex shrink-0 items-center gap-2.5 rounded-md py-1 pr-1.5 transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 max-md:gap-1.5 max-md:pr-1"
     >
       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-emerald-400/25 border-t-emerald-300/40 bg-gradient-to-b from-emerald-500/15 to-emerald-500/5 text-emerald-300 shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.10)] transition-colors group-hover:border-emerald-400/40 group-hover:from-emerald-500/20 group-hover:to-emerald-500/10">
         <svg
@@ -724,7 +728,7 @@ export function BrandLogo({ onClick }: { onClick?: () => void }) {
       </span>
       <span className="flex items-center gap-2 text-sm font-semibold leading-none tracking-tight text-zinc-100">
         <span>GO-Auth</span>
-        <span className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400 transition-colors group-hover:border-white/[0.14] group-hover:text-zinc-200">
+        <span className="shrink-0 rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400 transition-colors group-hover:border-white/[0.14] group-hover:text-zinc-200">
           Docs
         </span>
       </span>
@@ -735,9 +739,11 @@ export function BrandLogo({ onClick }: { onClick?: () => void }) {
 function SidebarNav({
   onNavigate,
   headerAction,
+  searchSlot,
 }: {
   onNavigate?: () => void;
   headerAction?: ReactNode;
+  searchSlot?: ReactNode;
 }) {
   const pathname = usePathname();
   const { sidebarToggles, setSidebarToggle } = useDocsUI();
@@ -792,6 +798,7 @@ function SidebarNav({
     <div className="flex h-full flex-col bg-[#09090b] text-zinc-100">
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] bg-gradient-to-b from-white/[0.02] to-transparent px-4 lg:pl-9">
         <BrandLogo onClick={onNavigate} />
+        {searchSlot}
         {headerAction}
       </div>
 
@@ -811,7 +818,7 @@ function SidebarNav({
                   type="button"
                   onClick={() => toggleSection(section.title, isOpen)}
                   aria-expanded={isOpen}
-                  className={`group relative flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-[13px] font-semibold tracking-tight transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
+                  className={`group relative flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-[13px] font-semibold tracking-tight transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 max-md:min-h-[40px] ${
                     isRouteActive
                       ? "border-white/[0.10] bg-gradient-to-b from-white/[0.10] to-white/[0.06] font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.10)] before:absolute before:-left-[11px] before:bottom-1.5 before:top-1.5 before:w-0.5 before:rounded-full before:bg-zinc-100"
                       : "border-transparent text-zinc-200 hover:border-white/[0.07] hover:bg-white/[0.04] hover:text-white"
@@ -867,7 +874,7 @@ function SidebarNav({
                                 }
                                 onNavigate?.();
                               }}
-                              className={`group/item relative flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-[13px] transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
+                              className={`group/item relative flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-[13px] transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 max-md:min-h-[40px] ${
                                 active
                                   ? "border-white/[0.08] bg-gradient-to-b from-white/[0.07] to-white/[0.03] text-white shadow-[0_1px_2px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-white/[0.06]"
                                   : "border-transparent text-zinc-400 hover:border-white/[0.07] hover:bg-white/[0.04] hover:text-zinc-100"
@@ -920,7 +927,7 @@ export function HeaderActions() {
   const pathname = usePathname() ?? "";
 
   return (
-    <div className="hidden items-center gap-1 md:flex">
+    <div className="hidden items-center gap-1 lg:flex">
       <nav
         aria-label="Quick navigation"
         className="flex items-center gap-0.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-0.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)]"
@@ -1001,7 +1008,7 @@ export function MobileNav() {
         aria-expanded={open}
         aria-controls="mobile-docs-drawer"
         aria-label="Open navigation menu"
-        className="inline-flex items-center gap-2 rounded-md border border-white/[0.09] border-t-white/[0.14] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 shadow-[0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-white/[0.15] hover:bg-white/[0.07] active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+        className="inline-flex items-center gap-2 rounded-md border border-white/[0.09] border-t-white/[0.14] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 shadow-[0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-white/[0.15] hover:bg-white/[0.07] active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 max-md:min-h-[40px]"
       >
         <svg
           aria-hidden="true"
@@ -1013,7 +1020,7 @@ export function MobileNav() {
         >
           <path d="M2.5 4h11M2.5 8h11M2.5 12h11" strokeLinecap="round" />
         </svg>
-        <span>Menu</span>
+        <span className="hidden md:inline">Menu</span>
       </button>
 
       {open && (
@@ -1029,15 +1036,18 @@ export function MobileNav() {
             onClick={() => setOpen(false)}
             className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
           />
-          <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-white/[0.08] bg-[#09090b] shadow-2xl shadow-black">
+          <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-white/[0.08] bg-[#09090b] shadow-2xl shadow-black max-md:w-[100vw] max-md:max-w-none">
             <SidebarNav
               onNavigate={() => setOpen(false)}
+              searchSlot={
+                <SiteSearch className="relative mx-2 min-w-0 flex-1 md:hidden" />
+              }
               headerAction={
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close navigation menu"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.04] text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-zinc-100"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.04] text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-zinc-100 max-md:h-10 max-md:w-10"
                 >
                   <svg
                     aria-hidden="true"
@@ -1093,13 +1103,13 @@ export function Pager() {
   return (
     <nav
       aria-label="Page navigation"
-      className="mt-12 flex items-center justify-between gap-4 border-t border-zinc-800/80 pt-6"
+      className="mt-12 flex items-center justify-between gap-4 border-t border-zinc-800/80 pt-6 max-md:gap-2"
     >
       <div className="min-w-0 flex-1">
         {prev && (
           <Link
             href={prev.href}
-            className="group block rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-white/25 hover:border-t-white/35 active:translate-y-px"
+            className="group block rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-white/25 hover:border-t-white/35 active:translate-y-px max-md:px-3"
           >
             <span className="block text-[11px] uppercase tracking-wide text-zinc-600">
               Previous
@@ -1114,7 +1124,7 @@ export function Pager() {
         {next && (
           <Link
             href={next.href}
-            className="group block rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-white/25 hover:border-t-white/35 active:translate-y-px"
+            className="group block rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:border-white/25 hover:border-t-white/35 active:translate-y-px max-md:px-3"
           >
             <span className="block text-[11px] uppercase tracking-wide text-zinc-600">
               Next
