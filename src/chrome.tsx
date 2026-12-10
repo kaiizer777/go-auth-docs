@@ -700,7 +700,7 @@ function findActiveSectionTitle(pathname: string | null, currentHash: string): s
   return null;
 }
 
-function BrandLogo({ onClick }: { onClick?: () => void }) {
+export function BrandLogo({ onClick }: { onClick?: () => void }) {
   return (
     <Link
       href="/docs/installation"

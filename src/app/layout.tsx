@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import {
+  BrandLogo,
   Breadcrumbs,
   HeaderActions,
   MobileNav,
@@ -41,6 +42,9 @@ export default function RootLayout({
                 />
                 <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
                   <MobileNav />
+                  <div className="flex min-w-0 shrink-0 items-center lg:hidden">
+                    <BrandLogo />
+                  </div>
                   <SiteSearch />
                   <HeaderActions />
                 </div>
