@@ -1027,7 +1027,7 @@ export function MobileNav() {
           <div
             aria-hidden="true"
             onClick={() => setOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
           />
           <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-white/[0.08] bg-[#09090b] shadow-2xl shadow-black">
             <SidebarNav
