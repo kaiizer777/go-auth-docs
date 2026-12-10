@@ -811,9 +811,9 @@ function SidebarNav({
                   type="button"
                   onClick={() => toggleSection(section.title, isOpen)}
                   aria-expanded={isOpen}
-                  className={`group flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-[13px] font-semibold tracking-tight transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
+                  className={`group relative flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-[13px] font-semibold tracking-tight transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
                     isRouteActive
-                      ? "border-white/[0.07] bg-white/[0.04] text-white hover:bg-white/[0.06]"
+                      ? "border-white/[0.10] bg-gradient-to-b from-white/[0.10] to-white/[0.06] font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.10)] before:absolute before:-left-[11px] before:bottom-1.5 before:top-1.5 before:w-0.5 before:rounded-full before:bg-zinc-100"
                       : "border-transparent text-zinc-200 hover:border-white/[0.07] hover:bg-white/[0.04] hover:text-white"
                   }`}
                 >
@@ -869,7 +869,7 @@ function SidebarNav({
                               }}
                               className={`group/item relative flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-[13px] transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
                                 active
-                                  ? "border-white/[0.10] bg-gradient-to-b from-white/[0.10] to-white/[0.06] font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.10)] before:absolute before:-left-[11px] before:bottom-1.5 before:top-1.5 before:w-0.5 before:rounded-full before:bg-zinc-100"
+                                  ? "border-white/[0.07] bg-white/[0.04] text-white hover:bg-white/[0.06]"
                                   : "border-transparent text-zinc-400 hover:border-white/[0.07] hover:bg-white/[0.04] hover:text-zinc-100"
                               }`}
                             >
