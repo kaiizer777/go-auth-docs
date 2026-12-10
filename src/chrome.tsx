@@ -798,9 +798,9 @@ function SidebarNav({
     <div className="flex h-full flex-col bg-[#09090b] text-zinc-100">
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] bg-gradient-to-b from-white/[0.02] to-transparent px-4 lg:pl-9">
         <BrandLogo onClick={onNavigate} />
+        {searchSlot}
         {headerAction}
       </div>
-      {searchSlot}
 
       {/* Scrollable Accordion Navigation */}
       <nav aria-label="Documentation sections" className="relative flex-1 overflow-y-auto overscroll-contain px-2.5 py-3 lg:pl-4">
@@ -1040,9 +1040,7 @@ export function MobileNav() {
             <SidebarNav
               onNavigate={() => setOpen(false)}
               searchSlot={
-                <div className="shrink-0 border-b border-white/[0.08] px-2.5 py-2.5">
-                  <SiteSearch className="relative min-w-0 w-full" />
-                </div>
+                <SiteSearch className="relative mx-2 min-w-0 flex-1" />
               }
               headerAction={
                 <button
