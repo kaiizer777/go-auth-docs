@@ -1013,7 +1013,7 @@ export function MobileNav() {
         >
           <path d="M2.5 4h11M2.5 8h11M2.5 12h11" strokeLinecap="round" />
         </svg>
-        <span>Menu</span>
+        <span className="hidden md:inline">Menu</span>
       </button>
 
       {open && (
