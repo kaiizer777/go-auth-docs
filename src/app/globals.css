@@ -60,6 +60,19 @@ aside::-webkit-scrollbar-thumb,
   -webkit-overflow-scrolling: touch;
 }
 
+/* Phone-only (<768px) containment net. md/lg rules below and above
+   are untouched, so tablet and desktop render exactly as before. */
+@media (max-width: 767px) {
+  main {
+    min-width: 0;
+    overflow-x: clip;
+  }
+  main pre,
+  main .overflow-x-auto {
+    max-width: 100%;
+  }
+}
+
 ::selection {
   background-color: rgba(52, 211, 153, 0.3);
 }

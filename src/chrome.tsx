@@ -248,7 +248,7 @@ export function SiteSearch() {
           setIsOpen(false);
         }
       }}
-      className="relative ml-auto min-w-0 w-full max-w-[17rem] sm:max-w-[26rem] md:max-w-[31rem] lg:ml-0 lg:max-w-xl"
+      className="relative ml-auto min-w-0 w-full max-w-[17rem] sm:max-w-[26rem] md:max-w-[31rem] lg:ml-0 lg:max-w-xl max-md:order-3 max-md:basis-full max-md:max-w-none"
     >
       <div className="group relative flex items-center">
         <svg
@@ -294,7 +294,7 @@ export function SiteSearch() {
           aria-activedescendant={activeDescendant}
           aria-label="Search documentation"
           placeholder="Search docs, endpoints, errors…"
-          className="w-full rounded-md border border-white/[0.12] bg-zinc-900/75 py-1.5 pl-8 pr-14 text-[13px] text-zinc-200 shadow-[inset_0_1px_2px_rgba(0,0,0,0.55),0_1px_0_rgba(255,255,255,0.03)] transition-colors placeholder:text-zinc-500 hover:border-white/[0.2] focus:border-white/30 focus:bg-zinc-900/95 focus:shadow-[inset_0_1px_2px_rgba(0,0,0,0.55),0_0_0_2px_rgba(255,255,255,0.10)] focus:outline-none focus-visible:outline-none"
+          className="w-full rounded-md border border-white/[0.12] bg-zinc-900/75 py-1.5 pl-8 pr-14 text-[13px] text-zinc-200 shadow-[inset_0_1px_2px_rgba(0,0,0,0.55),0_1px_0_rgba(255,255,255,0.03)] transition-colors placeholder:text-zinc-500 hover:border-white/[0.2] focus:border-white/30 focus:bg-zinc-900/95 focus:shadow-[inset_0_1px_2px_rgba(0,0,0,0.55),0_0_0_2px_rgba(255,255,255,0.10)] focus:outline-none focus-visible:outline-none max-md:min-h-[40px]"
         />
         {hasQuery ? (
           <button
@@ -1093,7 +1093,7 @@ export function Pager() {
   return (
     <nav
       aria-label="Page navigation"
-      className="mt-12 flex items-center justify-between gap-4 border-t border-zinc-800/80 pt-6"
+      className="mt-12 flex items-center justify-between gap-4 border-t border-zinc-800/80 pt-6 max-md:flex-col max-md:items-stretch"
     >
       <div className="min-w-0 flex-1">
         {prev && (
