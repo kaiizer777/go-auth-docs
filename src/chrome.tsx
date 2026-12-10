@@ -797,10 +797,6 @@ function SidebarNav({
 
       {/* Scrollable Accordion Navigation */}
       <nav aria-label="Documentation sections" className="relative flex-1 overflow-y-auto overscroll-contain px-2.5 py-3 lg:pl-4">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none sticky top-0 z-10 -mx-2.5 -mt-3 mb-1 h-3 bg-gradient-to-b from-[#09090b] to-transparent"
-        />
         <div className="space-y-1.5">
           {NAV_SECTIONS.map((section) => {
             const isOpen = isSectionOpen(section.title, section.defaultOpen);
