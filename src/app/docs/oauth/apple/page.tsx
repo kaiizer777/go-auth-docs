@@ -1,7 +1,6 @@
 import {
   Callout,
   Code,
-  EndpointTable,
   JsonDrawer,
   KeyTable,
   PageHeader,
@@ -31,15 +30,11 @@ export default function AppleOAuthPage() {
             ["Default scopes", "name email"],
           ]}
         />
-        <EndpointTable
-          rows={[
-            [
-              "POST",
-              "/auth/oauth/apple/callback",
-              "Canonical form_post callback URL (also mounted at /api/auth/oauth/apple/callback).",
-            ],
-          ]}
-        />
+        <p>
+          The canonical <code>form_post</code> callback endpoint is{" "}
+          <code>POST /auth/oauth/apple/callback</code> (also mounted at{" "}
+          <code>/api/auth/oauth/apple/callback</code>).
+        </p>
       </Section>
 
       <Section title="Configuration">

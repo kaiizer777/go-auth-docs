@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { usePathname } from "next/navigation";
 import { useDocsUI } from "@/docs-ui-context";
@@ -49,11 +49,11 @@ export function PageHeader({
   lede: string;
 }) {
   return (
-    <div className="mb-6">
+    <div className="mb-10 border-b border-zinc-800/70 pb-8">
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-400">
         {kicker}
       </p>
-      <h1 className="text-3xl font-bold tracking-tight text-zinc-50">
+      <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-zinc-50 sm:text-[36px]">
         {title}
       </h1>
       <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-400">
@@ -74,11 +74,11 @@ export function Section({
 }) {
   const sectionId = id ?? slugifySectionTitle(title);
   return (
-    <section id={sectionId} className="mb-6 scroll-mt-20">
-      <h2 className="mb-3 text-lg font-semibold tracking-tight text-zinc-100">
+    <section id={sectionId} className="mb-10 scroll-mt-20 [section+&]:border-t [section+&]:border-zinc-800/50 [section+&]:pt-8">
+      <h2 className="mb-4 text-[19px] font-semibold tracking-tight text-zinc-50">
         {title}
       </h2>
-      <div className="space-y-3 text-[15px] leading-relaxed text-zinc-400">
+      <div className="space-y-4 text-[15px] leading-relaxed text-zinc-400">
         {children}
       </div>
     </section>
@@ -175,6 +175,7 @@ export function Code({
   const { getCodeTabLabel, setCodeTabLabel } = useDocsUI();
   const [localActive, setLocalActive] = useState(0);
   const { copyState, triggerCopy } = useCopyFeedback();
+  const preRef = useRef<HTMLPreElement | null>(null);
   const tablistId = useId();
   const tabId = (i: number) => `${tablistId}-tab-${i}`;
   const panelId = (i: number) => `${tablistId}-panel-${i}`;
@@ -223,6 +224,35 @@ export function Code({
       ? rawFilename
       : undefined;
 
+  const scrollStorageKey = `go-auth-docs:snippet-scroll:${pathname}:${effectiveSyncKey ?? shownFilename ?? shownLang}:${clamped}`;
+
+  useLayoutEffect(() => {
+    const el = preRef.current;
+    if (!el || typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem(scrollStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { top?: number; left?: number };
+      if (typeof parsed.top === "number") el.scrollTop = parsed.top;
+      if (typeof parsed.left === "number") el.scrollLeft = parsed.left;
+    } catch {
+      // Ignore storage errors
+    }
+  }, [scrollStorageKey]);
+
+  function handlePreScroll(e: React.UIEvent<HTMLPreElement>) {
+    if (typeof window === "undefined") return;
+    const el = e.currentTarget;
+    try {
+      window.sessionStorage.setItem(
+        scrollStorageKey,
+        JSON.stringify({ top: el.scrollTop, left: el.scrollLeft }),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   function copy() {
     // Clipboard API missing or denied: ask the user to copy manually.
     void triggerCopy(text);
@@ -233,9 +263,9 @@ export function Code({
       data-snippet
       data-lang={shownLang}
       data-code-sync={effectiveSyncKey}
-      className="docs-snippet overflow-hidden rounded-lg border border-zinc-800 border-t-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
+      className="docs-snippet overflow-hidden rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900 to-zinc-900/90 shadow-[0_1px_2px_rgba(0,0,0,0.5),0_6px_16px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-800/70 px-4 py-1.5">
+      <div className="flex items-center justify-between gap-2 border-b border-black/40 bg-zinc-900/75 px-4 py-1.5 shadow-[inset_0_-1px_0_rgba(255,255,255,0.03)]">
         {list !== undefined ? (
           <div
             role="tablist"
@@ -256,8 +286,8 @@ export function Code({
                 onClick={() => selectTab(i)}
                 className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px ${
                   i === clamped
-                    ? "bg-zinc-800 text-emerald-300"
-                    : "text-zinc-500 hover:bg-zinc-800/60 hover:text-zinc-300"
+                    ? "border border-zinc-700/80 border-t-white/15 bg-gradient-to-b from-zinc-700/80 to-zinc-800 text-emerald-300 shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)]"
+                    : "border border-transparent text-zinc-500 hover:bg-zinc-800/60 hover:text-zinc-300"
                 }`}
               >
                 {tab.label}
@@ -320,10 +350,10 @@ export function Code({
             onClick={copy}
             aria-label="Copy code to clipboard"
             aria-live="polite"
-            className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px ${
+            className={`shrink-0 rounded-md border px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] ${
               copyState === "copied"
-                ? "bg-emerald-500/15 text-emerald-300"
-                : "text-zinc-500 hover:bg-zinc-800 hover:text-emerald-300"
+                ? "border-emerald-500/30 border-t-emerald-400/40 bg-emerald-500/15 text-emerald-300 shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+                : "border-zinc-800/80 border-t-zinc-700/60 bg-zinc-900/80 text-zinc-400 shadow-[0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.05)] hover:bg-zinc-800 hover:text-emerald-300"
             }`}
           >
             {snippetCopyLabel(copyState)}
@@ -336,6 +366,8 @@ export function Code({
           return (
             <pre
               key={`${tab.label}-${i}-panel`}
+              ref={isActive ? preRef : undefined}
+              onScroll={isActive ? handlePreScroll : undefined}
               role="tabpanel"
               id={panelId(i)}
               aria-labelledby={tabId(i)}
@@ -343,7 +375,7 @@ export function Code({
               data-tab-label={tab.label}
               hidden={!isActive}
               tabIndex={isActive ? 0 : -1}
-              className="overflow-x-auto py-3.5 text-[13px] leading-[1.55] text-zinc-200"
+              className="max-h-[70vh] overflow-auto bg-zinc-950/60 py-3.5 text-[12px] leading-[1.55] text-zinc-200 shadow-[inset_0_2px_4px_rgba(0,0,0,0.35)]"
             >
               <CodeLines
                 text={resolveSnippetText(tab.code, code)}
@@ -354,7 +386,11 @@ export function Code({
           );
         })
       ) : (
-        <pre className="overflow-x-auto py-3.5 text-[13px] leading-[1.55] text-zinc-200">
+        <pre
+          ref={preRef}
+          onScroll={handlePreScroll}
+          className="max-h-[70vh] overflow-auto bg-zinc-950/60 py-3.5 text-[12px] leading-[1.55] text-zinc-200 shadow-[inset_0_2px_4px_rgba(0,0,0,0.35)]"
+        >
           <CodeLines
             text={text}
             lang={shownLang}
@@ -368,15 +404,20 @@ export function Code({
 
 export function KeyTable({ rows }: { rows: [string, string][] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-zinc-800">
+    <div className="overflow-x-auto rounded-lg border border-white/[0.10] border-t-white/[0.16] bg-[#0c0c0e] pt-1 shadow-[0_2px_8px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)]">
       <table className="w-full text-left text-sm">
         <tbody>
           {rows.map(([key, value]) => (
-            <tr key={key} className="border-b border-zinc-800/70 last:border-0">
-              <td className="w-56 shrink-0 px-4 py-2 align-top font-mono text-[13px] text-emerald-300">
+            <tr
+              key={key}
+              className="border-b border-white/[0.06] transition-colors hover:bg-white/[0.025] last:border-0"
+            >
+              <td className="w-56 shrink-0 border-r border-white/[0.05] px-4 py-3 align-top font-mono text-[12px] font-medium text-emerald-300/95">
                 {key}
               </td>
-              <td className="px-4 py-2 text-zinc-400">{value}</td>
+              <td className="px-4 py-3 text-[13px] leading-relaxed text-zinc-200">
+                {value}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -391,7 +432,7 @@ export function EndpointTable({
   rows: [method: string, path: string, notes: string][];
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-zinc-800">
+    <div className="overflow-x-auto rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900/90 to-zinc-900/60 shadow-[0_1px_2px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)]">
       <table className="w-full text-left text-sm">
         <tbody>
           {rows.map(([method, path, notes]) => (
@@ -399,13 +440,15 @@ export function EndpointTable({
               key={`${method} ${path}`}
               className="border-b border-zinc-800/70 last:border-0"
             >
-              <td className="whitespace-nowrap px-4 py-2 align-top font-mono text-[13px] font-semibold text-emerald-300">
-                {method}
+              <td className="whitespace-nowrap px-4 py-2.5 align-top font-mono">
+                <span className="inline-flex rounded border border-emerald-500/25 border-t-emerald-400/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                  {method}
+                </span>
               </td>
-              <td className="whitespace-nowrap px-4 py-2 align-top font-mono text-[13px] text-zinc-200">
+              <td className="whitespace-nowrap px-4 py-2.5 align-top font-mono text-[12px] text-zinc-200">
                 {path}
               </td>
-              <td className="px-4 py-2 text-zinc-400">{notes}</td>
+              <td className="px-4 py-2.5 text-[13px] text-zinc-400">{notes}</td>
             </tr>
           ))}
         </tbody>
@@ -496,7 +539,7 @@ export function Callout({
       role="note"
       aria-label={title}
       data-variant={variant}
-      className={`rounded-lg border px-4 py-3 text-sm leading-relaxed ${CALLOUT_STYLES[variant]}`}
+      className={`rounded-lg border px-4 py-3.5 text-sm leading-relaxed shadow-[0_1px_2px_rgba(0,0,0,0.35),0_4px_10px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.06)] ${CALLOUT_STYLES[variant]}`}
     >
       <div className="mb-1 flex items-center gap-2">
         <CalloutIcon variant={variant} />
@@ -537,7 +580,7 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums ${statusTierClasses(status)} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.25)] ${statusTierClasses(status)} ${className}`}
     >
       <span>{status}</span>
       {label ? <span className="opacity-85">{label}</span> : null}
@@ -576,6 +619,7 @@ export function JsonDrawer({
   const pathname = usePathname();
   const { jsonDrawers, setJsonDrawer } = useDocsUI();
   const { copyState, triggerCopy } = useCopyFeedback();
+  const preRef = useRef<HTMLPreElement | null>(null);
   const panelId = useId();
   const formatted = formatJsonPayload(data);
   const drawerKey = `drawer-${hashKey(`${pathname}|${title}|${status ?? ""}|${formatted}`)}`;
@@ -589,9 +633,9 @@ export function JsonDrawer({
   return (
     <div
       data-json-drawer={drawerKey}
-      className="docs-snippet overflow-hidden rounded-lg border border-zinc-800 border-t-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
+      className="docs-snippet overflow-hidden rounded-lg border border-zinc-800/90 border-t-white/15 border-b-zinc-700/70 bg-gradient-to-b from-zinc-900 to-zinc-900/90 shadow-[0_1px_2px_rgba(0,0,0,0.5),0_6px_16px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]"
     >
-      <div className="flex items-center justify-between gap-2 px-4 py-2">
+      <div className="flex items-center justify-between gap-2 bg-zinc-900/75 px-4 py-1.5">
         <button
           type="button"
           aria-expanded={open}
@@ -626,10 +670,10 @@ export function JsonDrawer({
           onClick={copy}
           aria-label={`Copy ${title} JSON`}
           aria-live="polite"
-          className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px ${
+          className={`shrink-0 rounded-md border px-2 py-1 font-mono text-[11px] transition-colors active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] ${
             copyState === "copied"
-              ? "bg-emerald-500/15 text-emerald-300"
-              : "text-zinc-500 hover:bg-zinc-800 hover:text-emerald-300"
+              ? "border-emerald-500/30 border-t-emerald-400/40 bg-emerald-500/15 text-emerald-300 shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+              : "border-zinc-800/80 border-t-zinc-700/60 bg-zinc-900/80 text-zinc-400 shadow-[0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.05)] hover:bg-zinc-800 hover:text-emerald-300"
           }`}
         >
           {snippetCopyLabel(copyState)}
@@ -641,7 +685,7 @@ export function JsonDrawer({
         hidden={!open}
         className="border-t border-zinc-800/70"
       >
-        <pre className="overflow-x-auto p-4 text-[13px] leading-[1.55] text-zinc-200">
+        <pre className="max-h-[70vh] overflow-auto bg-zinc-950/60 px-4 py-3.5 text-[12px] leading-[1.55] text-zinc-200 shadow-[inset_0_2px_4px_rgba(0,0,0,0.35)]">
           <code>
             {tokens.map((tok, i) =>
               tok.kind === "plain" ? (

@@ -1,7 +1,6 @@
 import {
   Callout,
   Code,
-  EndpointTable,
   JsonDrawer,
   KeyTable,
   PageHeader,
@@ -29,15 +28,11 @@ export default function FacebookOAuthPage() {
             ["appsecret_proof", "HMAC-SHA256(access_token, app_secret) sent via X-AppSecret-Proof on /me and POST body on /debug_token"],
           ]}
         />
-        <EndpointTable
-          rows={[
-            [
-              "GET",
-              "/auth/oauth/facebook/callback",
-              "Canonical callback URL (also mounted at /api/auth/oauth/facebook/callback).",
-            ],
-          ]}
-        />
+        <p>
+          The canonical callback endpoint is{" "}
+          <code>GET /auth/oauth/facebook/callback</code> (also mounted at{" "}
+          <code>/api/auth/oauth/facebook/callback</code>).
+        </p>
       </Section>
 
       <Section title="Configuration (config.FacebookConfig)">

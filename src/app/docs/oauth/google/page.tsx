@@ -1,7 +1,6 @@
 import {
   Callout,
   Code,
-  EndpointTable,
   JsonDrawer,
   KeyTable,
   PageHeader,
@@ -31,15 +30,11 @@ export default function GoogleOAuthPage() {
             ["Auth parameters", "access_type=offline, prompt=select_account"],
           ]}
         />
-        <EndpointTable
-          rows={[
-            [
-              "GET",
-              "/auth/oauth/google/callback",
-              "Canonical callback URL (also mounted at /api/auth/oauth/google/callback).",
-            ],
-          ]}
-        />
+        <p>
+          The canonical callback endpoint is{" "}
+          <code>GET /auth/oauth/google/callback</code> (also mounted at{" "}
+          <code>/api/auth/oauth/google/callback</code>).
+        </p>
       </Section>
 
       <Section title="Configuration">

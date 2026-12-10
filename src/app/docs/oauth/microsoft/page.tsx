@@ -1,7 +1,6 @@
 import {
   Callout,
   Code,
-  EndpointTable,
   JsonDrawer,
   KeyTable,
   PageHeader,
@@ -33,15 +32,11 @@ export default function MicrosoftOAuthPage() {
             ["Identity key", "(provider_id, provider_tenant_id, sub) with oid fallback only if sub is absent."],
           ]}
         />
-        <EndpointTable
-          rows={[
-            [
-              "GET",
-              "/auth/oauth/microsoft/callback",
-              "Canonical callback URL (also mounted at /api/auth/oauth/microsoft/callback).",
-            ],
-          ]}
-        />
+        <p>
+          The canonical callback endpoint is{" "}
+          <code>GET /auth/oauth/microsoft/callback</code> (also mounted at{" "}
+          <code>/api/auth/oauth/microsoft/callback</code>).
+        </p>
       </Section>
 
       <Section title="Configuration (config.MicrosoftConfig)">

@@ -1,7 +1,6 @@
 import {
   Callout,
   Code,
-  EndpointTable,
   JsonDrawer,
   KeyTable,
   PageHeader,
@@ -30,15 +29,11 @@ export default function DiscordOAuthPage() {
             ["Default scopes", "identify email"],
           ]}
         />
-        <EndpointTable
-          rows={[
-            [
-              "GET",
-              "/auth/oauth/discord/callback",
-              "Canonical callback URL (also mounted at /api/auth/oauth/discord/callback).",
-            ],
-          ]}
-        />
+        <p>
+          The canonical callback endpoint is{" "}
+          <code>GET /auth/oauth/discord/callback</code> (also mounted at{" "}
+          <code>/api/auth/oauth/discord/callback</code>).
+        </p>
       </Section>
 
       <Section title="Configuration (config.DiscordConfig)">

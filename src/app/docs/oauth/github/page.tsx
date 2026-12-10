@@ -1,7 +1,6 @@
 import {
   Callout,
   Code,
-  EndpointTable,
   JsonDrawer,
   KeyTable,
   PageHeader,
@@ -31,15 +30,11 @@ export default function GitHubOAuthPage() {
             ["Default scopes", "read:user user:email"],
           ]}
         />
-        <EndpointTable
-          rows={[
-            [
-              "GET",
-              "/auth/oauth/github/callback",
-              "Canonical callback URL (also mounted at /api/auth/oauth/github/callback).",
-            ],
-          ]}
-        />
+        <p>
+          The canonical callback endpoint is{" "}
+          <code>GET /auth/oauth/github/callback</code> (also mounted at{" "}
+          <code>/api/auth/oauth/github/callback</code>).
+        </p>
       </Section>
 
       <Section title="Configuration">

@@ -37,7 +37,7 @@ export default function RootLayout({
               <header className="sticky top-0 z-20">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 -z-10 border-b border-white/[0.08] bg-[#09090b]/80 shadow-[0_1px_0_rgba(255,255,255,0.03)] backdrop-blur-md"
+                  className="pointer-events-none absolute inset-0 -z-10 border-b border-white/[0.08] bg-[#09090b]/85 shadow-[0_1px_0_rgba(255,255,255,0.04),0_4px_16px_rgba(0,0,0,0.45)] backdrop-blur-md"
                 />
                 <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
                   <MobileNav />
@@ -47,7 +47,7 @@ export default function RootLayout({
               </header>
               <div className="flex min-w-0 flex-1">
                 <main className="min-w-0 flex-1 px-5 py-10 sm:px-8">
-                  <div className="mx-auto w-full max-w-[920px]">
+                  <div className="mx-auto w-full max-w-[57.5rem]">
                     <Breadcrumbs />
                     {children}
                     <Pager />
