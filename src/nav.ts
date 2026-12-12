@@ -64,6 +64,12 @@ export const NAV_SECTIONS: NavSection[] = [
         blurb: "Every knob on DefaultConfig.",
         icon: "sliders",
       },
+      {
+        href: "/docs/changelog",
+        label: "Changelog",
+        blurb: "v0.5.0 breaking changes and migration notes.",
+        icon: "clock",
+      },
     ],
   },
   {

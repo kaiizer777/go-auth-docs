@@ -11,6 +11,29 @@ interface PageEnrichment {
 }
 
 const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
+  "/docs/changelog": {
+    keywords: [
+      "changelog",
+      "v0.5.0",
+      "breaking",
+      "migration",
+      "upgrade",
+      "resend",
+      "MongoDB",
+      "EmailHooks",
+      "DatabaseTypeMongoDB",
+      "TrustedProxies",
+      "Argon2id",
+      "TOTP",
+    ],
+    sections: [
+      { title: "v0.5.0", blurb: "v0.5.0 release overview and breaking-change warning." },
+      { title: "Breaking changes", blurb: "Eight breaking topics with old-to-new migration snippets." },
+      { title: "Added", blurb: "Resend-verification endpoints added in v0.5.0." },
+      { title: "Fixed", blurb: "Grouped fixes: duplicates, fencing, replay, rate-limit resets." },
+      { title: "Upgrading from v0.4.0", blurb: "Step-by-step checklist for moving from v0.4.0 to v0.5.0." },
+    ],
+  },
   "/docs/installation": {
     keywords: ["go get", "module", "version", "postgres", "mysql", "mongodb", "install"],
     sections: [

@@ -39,6 +39,13 @@ const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
     ["Logout and revocation"],
     ["React full-stack integration"],
   ],
+  "/docs/changelog": [
+    ["v0.5.0"],
+    ["Breaking changes"],
+    ["Added"],
+    ["Fixed"],
+    ["Upgrading from v0.4.0"],
+  ],
   "/docs/configuration": [
     ["Baseline"],
     ["Connection pool"],
