@@ -11,8 +11,8 @@ export default function Quickstart() {
       />
       <Section title="Install">
         <Code
-          code={`go get github.com/kaiizer777/go-auth@v0.4.0
-go get github.com/kaiizer777/go-auth/db/gorm@v0.4.0`}
+          code={`go get github.com/kaiizer777/go-auth@v0.5.0
+go get github.com/kaiizer777/go-auth/db/gorm@v0.5.0`}
           lang="sh"
         />
       </Section>

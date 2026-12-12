@@ -51,7 +51,7 @@ export default function Database() {
             {
               label: "PostgreSQL",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.4.0 (standalone submodule)
+              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.5.0 (standalone submodule)
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "postgres"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // postgres://...
@@ -69,7 +69,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             {
               label: "MySQL",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.4.0 (standalone submodule)
+              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.5.0 (standalone submodule)
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "mysql"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // requires parseTime=true
@@ -87,7 +87,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             {
               label: "MongoDB",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.4.0 (standalone submodule)
+              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.5.0 (standalone submodule)
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "mongodb"
 cfg.DatabaseURL = os.Getenv("MONGODB_URI")

@@ -45,7 +45,7 @@ cfg.ConnMaxIdleTime = 30 * time.Minute // idle close threshold`}
           tabs={[
             {
               label: "PostgreSQL",
-              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.4.0
+              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.5.0
 cfg.DatabaseType = "postgres" // reference adapter: pgx/v5, migrations 000001–000014
 gormDB, err := gormstore.Connect(cfg)
 if err != nil {
@@ -59,7 +59,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             },
             {
               label: "MySQL",
-              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.4.0
+              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.5.0
 cfg.DatabaseType = "mysql" // InnoDB, utf8mb4, migrations 000001–000014
 gormDB, err := gormstore.Connect(cfg)
 if err != nil {
@@ -73,7 +73,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             },
             {
               label: "MongoDB",
-              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.4.0
+              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.5.0
 cfg.DatabaseType = "mongodb" // replica set required; standalone fails closed (501)
 // (the former AllowNonTransactionalMongo opt-in is rejected in 0.4.0)
 store, err := mongostore.Connect(cfg)
@@ -90,8 +90,8 @@ auth, err := goauth.NewWithStore(store, cfg)`,
           rows={[
             ["goauth.NewWithStore(store, cfg, opts...)", "Build the Auth stack with any db.Store and optional OAuth provider/registry options."],
             ["handler.WithPinger(store)", "Wire a db.Store (or handler.Pinger) for /health database checks."],
-            ["gormstore.Connect(cfg) + gormstore.New(gormDB)", "PostgreSQL / MySQL adapter from db/gorm@v0.4.0 submodule."],
-            ["mongostore.Connect(cfg)", "MongoDB adapter from db/mongo@v0.4.0 submodule."],
+            ["gormstore.Connect(cfg) + gormstore.New(gormDB)", "PostgreSQL / MySQL adapter from db/gorm@v0.5.0 submodule."],
+            ["mongostore.Connect(cfg)", "MongoDB adapter from db/mongo@v0.5.0 submodule."],
           ]}
         />
       </Section>
