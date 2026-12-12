@@ -1,4 +1,4 @@
-import { Callout, KeyTable, PageHeader, Section } from "@/components";
+import { Callout, Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function Changelog() {
   return (
@@ -46,6 +46,208 @@ export default function Changelog() {
           old shape and the v0.5.0 replacement, and states what fails if you
           skip the migration.
         </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          1. MongoDB and email compatibility shims removed
+        </h3>
+        <p>
+          The pre-v0.5.0 compatibility shims are gone. Removed names include{" "}
+          <code>config.MongoConfig</code>, the <code>Config.Mongo</code>{" "}
+          field, the <code>DatabaseTypeMongo</code> constant, the{" "}
+          <code>&quot;mongo&quot;</code> database-type value, and the direct{" "}
+          <code>Config.SendVerificationEmail</code> /{" "}
+          <code>Config.SendPasswordResetEmail</code> fields on{" "}
+          <code>Config</code>. Code using any of them no longer compiles.
+        </p>
+        <Code
+          lang="go"
+          code={`// Before v0.5.0 (removed — no longer compiles):
+cfg.DatabaseType = config.DatabaseTypeMongo; // removed constant
+cfg.DatabaseType = "mongo"                   // removed value
+// removed type/fields:
+//   config.MongoConfig, Config.Mongo,
+//   Config.SendVerificationEmail, Config.SendPasswordResetEmail`}
+        />
+        <Code
+          lang="go"
+          filename="config_v050.go"
+          code={`// v0.5.0 — MongoDB config
+cfg.DatabaseType = config.DatabaseTypeMongoDB
+cfg.MongoDB = config.MongoDBConfig{
+    DatabaseName:           "goauth",
+    ConnectTimeout:         10 * time.Second,
+    ServerSelectionTimeout: 10 * time.Second,
+    MaxConnIdleTime:        30 * time.Minute,
+}
+
+// v0.5.0 — email hooks on the facade config.
+// Simple (ctx, recipient, token) funcs, NOT payload funcs:
+// goauth.NewWithStore wraps these into payload funcs internally
+// and builds the dispatcher only if a hook is non-nil.
+cfg.EmailHooks.SendVerificationEmail = func(ctx context.Context, recipient, token string) error {
+    // send token to recipient via your provider
+    return nil
+}
+cfg.EmailHooks.SendPasswordResetEmail = func(ctx context.Context, recipient, token string) error {
+    return nil
+}`}
+        />
+        <p>
+          Do not confuse the two hook shapes. <code>cfg.EmailHooks</code>{" "}
+          takes the simple <code>(ctx, recipient, token)</code> funcs above.
+          <code>email.DispatcherConfig</code> funcs keep the payload shape
+          (<code>email.VerificationEmailPayload</code> and{" "}
+          <code>email.PasswordResetEmailPayload</code>) when you build an{" "}
+          <code>email.NewAsyncDispatcher</code> yourself.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          2. Unverified password login returns 401, not 403
+        </h3>
+        <p>
+          A correct password on an unverified account no longer returns{" "}
+          <code>403 EMAIL_NOT_VERIFIED</code> from <code>POST /auth/login</code>.
+          Login now returns the same generic error as a wrong password or an
+          unknown account, so the response reveals nothing about verification
+          state:
+        </p>
+        <Code
+          lang="http"
+          code={`POST /auth/login
+401 INVALID_CREDENTIALS`}
+        />
+        <p>
+          This is scoped to password login. The
+          <code>EMAIL_NOT_VERIFIED</code> 403 code still exists, and TOTP
+          enrolment still returns it when the account is unverified. Do not
+          delete the code from your error handling.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          3. TrustedProxies catch-all entries rejected at startup
+        </h3>
+        <p>
+          <code>Config.Validate</code> now rejects any trusted-proxy prefix
+          with <code>Bits() == 0</code>. IPv4-in-IPv6 values are unmapped
+          first, so the mapped catch-all normalises to <code>/0</code> and is
+          rejected the same way. A rejected config fails startup; it is not a
+          warning.
+        </p>
+        <Code
+          lang="go"
+          code={`// Rejected by Config.Validate:
+cfg.TrustedProxies = []string{"0.0.0.0/0"}
+cfg.TrustedProxies = []string{"::/0"}
+cfg.TrustedProxies = []string{"::ffff:0.0.0.0/96"} // unmaps to /0
+
+// Allowed — specific proxy ranges only:
+cfg.TrustedProxies = []string{"10.0.0.0/8"}`}
+        />
+        <p>
+          In the rate limiter, when every hop in the forwarded chain is
+          trusted, resolution falls back to the socket peer instead of
+          trusting the forwarded client address.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          4. Legacy TOTP secrets rejected — affected users must re-enrol
+        </h3>
+        <p>
+          <code>SecretSealer.Open</code> now accepts the envelope format only.
+          A stored non-envelope (raw) blob fails authentication for every
+          owner; there is no raw <code>nonce||ciphertext||tag</code>{" "}
+          fallback. Non-envelope rows therefore no longer verify, confirm, or
+          rewrap. Affected users must re-enrol in TOTP. (The reserved{" "}
+          <code>&quot;legacy&quot;</code> key-id label in the keyring
+          composition still exists — it is a key-id label, not the removed
+          raw-blob fallback.)
+        </p>
+        <Code
+          lang="go"
+          filename="rewrap_totp.go"
+          code={`rewritten, err := totp.RewrapSecrets(ctx, rewrapStore, cfg.TOTP, logger)
+if err != nil {
+    // Aborts on the first row it cannot open (including any
+    // non-envelope row) and returns the count rewritten so far.
+    return err
+}`}
+        />
+        <p>
+          Run the rewrap sweep before relying on existing TOTP secrets: if it
+          aborts on a non-envelope row, that user re-enrols rather than
+          verifying with the legacy blob.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          5. Argon2id maxima enforced at startup
+        </h3>
+        <p>
+          <code>Argon2Config</code> values above the caps below are rejected
+          by <code>Config.Validate</code> at startup (values below the
+          existing minima were already rejected). Defaults are unchanged.
+        </p>
+        <KeyTable
+          rows={[
+            ["Memory (KiB)", "Maximum 262144, default 65536."],
+            ["Time", "Maximum 10, default 3."],
+            ["Parallelism", "Maximum 16, default 4."],
+            ["SaltLength", "Maximum 64, default 16."],
+            ["KeyLength", "Maximum 128, default 32."],
+          ]}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          6. TOTP service fails closed: nil limiter is throttled, disable is throttled
+        </h3>
+        <p>
+          Passing a nil limiter to <code>totp.NewServiceWithStore</code> no
+          longer means unlimited attempts. A nil limiter is replaced with one
+          built from <code>AttemptWindow</code> and{" "}
+          <code>MaxAttemptsPerWindow</code> (defaults: 5 attempts per 5
+          minutes). <code>DisableTOTP</code> is also throttled per user before
+          any credential check.
+        </p>
+        <Code
+          lang="go"
+          code={`// nil limiter now fails closed (throttled from
+// AttemptWindow / MaxAttemptsPerWindow, defaults 5m / 5):
+totpSvc, err := totp.NewServiceWithStore(store, cfg.TOTP, nil, logger)
+if err != nil {
+    return err
+}`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          7. Dispatchers return error to callers; HTTP stays generic
+        </h3>
+        <p>
+          Both dispatcher interfaces now return <code>error</code>. Callers
+          see the failure (closed dispatcher, nil hook, overflow, timeout);
+          the HTTP layer is unchanged: signup, password-reset request, and
+          resend return the same generic 200 on dispatch failure, so the wire
+          response still leaks nothing. Log the returned error before
+          reporting generic success — the auth layer does not surface these
+          codes on the wire.
+        </p>
+        <Code
+          lang="go"
+          code={`type Dispatcher interface {
+    DispatchVerification(ctx context.Context, payload email.VerificationEmailPayload) error
+    DispatchPasswordReset(ctx context.Context, payload email.PasswordResetEmailPayload) error
+    Shutdown(ctx context.Context) error
+}
+
+if err := disp.DispatchVerification(ctx, payload); err != nil {
+    // EMAIL_HOOK_NIL / EMAIL_DISPATCH_FAILED / timeout:
+    // log here; HTTP clients still get the generic success response.
+    logger.Error("verification dispatch failed", "err", err)
+}`}
+        />
+        <p>
+          A nil hook now returns the <code>EMAIL_HOOK_NIL</code> error to the
+          caller instead of silently returning nothing. Wire a real provider,
+          or handle the error.
+        </p>
       </Section>
       <Section title="Added">
         <p>
@@ -55,6 +257,39 @@ export default function Changelog() {
           verification token and always answers with the same generic
           success message, so it leaks nothing about whether an account
           exists or is already verified.
+        </p>
+        <Code
+          lang="bash"
+          code={`# Resend a verification link (rotates the token)
+curl -X POST https://auth.example.com/auth/verify/resend \\
+  -H "Content-Type: application/json" \\
+  -d '{"email": "user@example.com"}'
+
+# Alias route (same handler)
+curl -X POST https://auth.example.com/api/auth/verify-email/resend \\
+  -H "Content-Type: application/json" \\
+  -d '{"email": "user@example.com"}'`}
+        />
+        <Code
+          lang="go"
+          code={`// Service layer: silent success for unknown, already-verified,
+// and dispatch-failed accounts.
+err := authSvc.ResendVerification(ctx, auth.ResendVerificationRequest{
+    Email: "user@example.com",
+})
+if err != nil {
+    return err
+}`}
+        />
+        <p>
+          The generic success message is:{" "}
+          <code>
+            if an account with that email exists and is unverified, a
+            verification link has been sent
+          </code>
+          . Unknown accounts, already-verified accounts, and dispatch
+          failures all get this same answer. Dedicated account and IP rate
+          limiters guard the route.
         </p>
       </Section>
       <Section title="Fixed">
