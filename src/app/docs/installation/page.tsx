@@ -95,7 +95,7 @@ if err := cfg.Validate(); err != nil {
           <Link href="/docs/changelog" className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60">
             changelog
           </Link>{" "}
-          for the v0.5.0 breaking changes and upgrade checklist before you
+          for the breaking changes and upgrade checklist before you
           bump the pin.
         </p>
       </Section>
