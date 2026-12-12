@@ -110,8 +110,8 @@ activeKID := ring.ActiveKeyID()`}
               "Seal(subject, field, plaintext), Open(subject, field, blob), EnvelopeKeyID(blob), ActiveKeyID().",
             ],
             [
-              "Legacy fallback",
-              "SecretSealer.Open falls back to raw nonce||ciphertext||tag only when envelope parsing returns ErrEnvelopeMalformed.",
+              "Envelope format only",
+              "SecretSealer.Open accepts envelope format only; a non-envelope blob fails authentication for every owner. Stored secrets must be envelopes, and affected TOTP users must re-enrol.",
             ],
             [
               "crypto.NewTokenSealer(ring)",

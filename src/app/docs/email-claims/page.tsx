@@ -36,7 +36,7 @@ export default function EmailClaims() {
           rows={[
             [
               "auth.EmailDispatcher",
-              "Interface with DispatchVerification(ctx, payload) and DispatchPasswordReset(ctx, payload), passed to auth.NewWithStore(cfg, store, dispatcher).",
+              "Interface with DispatchVerification(ctx, payload) error and DispatchPasswordReset(ctx, payload) error, passed to auth.NewWithStore(cfg, store, dispatcher).",
             ],
             [
               "VerificationEmailPayload",
@@ -80,8 +80,8 @@ authSvc, err := auth.NewWithStore(cfg, store, dispatcher)`}
         <p>
           <code>email.NewAsyncDispatcher(opts, logger)</code> dispatches
           verification and password-reset emails off the request path using
-          <code>DispatchVerification(ctx, payload)</code> and{" "}
-          <code>DispatchPasswordReset(ctx, payload)</code>. Set{" "}
+          <code>DispatchVerification(ctx, payload) error</code> and{" "}
+          <code>DispatchPasswordReset(ctx, payload) error</code>. Set{" "}
           <code>DisableAsyncEmailDispatch: true</code> in{" "}
           <code>DispatcherConfig</code> when synchronous execution is required
           in tests.
@@ -98,11 +98,11 @@ authSvc, err := auth.NewWithStore(cfg, store, dispatcher)`}
             ],
             [
               "Overflow drop",
-              "When the pending queue is full, the dispatcher logs autherr.CodeEmailDispatchFailed and returns nil.",
+              "When the pending queue is full, the dispatcher returns the EMAIL_DISPATCH_FAILED error (autherr.CodeEmailDispatchFailed) to the caller; the HTTP layer still answers generic success.",
             ],
             [
               "Pending waiter timeout",
-              "Queued waiters expire after d.dispatchTimeout() (default 10s), logging autherr.CodeEmailDispatchTimeout.",
+              "Queued waiters wait up to EmailDispatchTimeout (default 10s), then return the EMAIL_DISPATCH_TIMEOUT error (autherr.CodeEmailDispatchTimeout) to the caller instead of being silently dropped.",
             ],
             [
               "Control-char rejection",
@@ -110,7 +110,7 @@ authSvc, err := auth.NewWithStore(cfg, store, dispatcher)`}
             ],
             [
               "Nil hook handling",
-              "If SendVerificationEmail or SendPasswordResetEmail is nil, the dispatcher logs an error instead of dropping silently.",
+              "If SendVerificationEmail or SendPasswordResetEmail is nil, the dispatcher returns the EMAIL_HOOK_NIL error to the caller (logged) instead of dropping silently.",
             ],
             [
               "Shutdown(ctx)",

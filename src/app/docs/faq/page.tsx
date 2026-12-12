@@ -164,6 +164,25 @@ export default function Faq() {
           .
         </p>
       </Section>
+      <Section title="What changed when upgrading from v0.4.0 to v0.5.0?">
+        <p>
+          v0.5.0 is a breaking release: the MongoDB and email compatibility
+          shims are removed, unverified password login returns generic{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            401 INVALID_CREDENTIALS
+          </code>{" "}
+          instead of 403, catch-all <code>TrustedProxies</code> entries are
+          rejected at startup, legacy non-envelope TOTP secrets must re-enrol,
+          Argon2id maxima and TOTP throttling are enforced fail-closed, and
+          dispatchers return <code>error</code> to callers while HTTP stays
+          generic. A resend-verification endpoint was added. Full old-to-new
+          snippets and the upgrade checklist are on the{" "}
+          <Link href="/docs/changelog" className="text-emerald-300 hover:underline">
+            changelog
+          </Link>{" "}
+          page.
+        </p>
+      </Section>
     </div>
   );
 }

@@ -122,7 +122,7 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
             ],
             [
               "Argon2Config",
-              "Memory (min 19456 KiB, default 65536), Time (min 2, default 3), Parallelism (min 1, default 4), SaltLength (min 16), KeyLength (min 32).",
+              "Memory (min 19456 KiB, max 262144 KiB, default 65536), Time (min 2, max 10, default 3), Parallelism (min 1, max 16, default 4), SaltLength (min 16, max 64), KeyLength (min 32, max 128).",
             ],
             [
               "ProviderConfig",
@@ -142,7 +142,7 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
             ],
             [
               "DatabaseType*",
-              "Supported dialect constants: DatabaseTypePostgres (\"postgres\"), DatabaseTypeMySQL (\"mysql\"), DatabaseTypeMongo / DatabaseTypeMongoDB (\"mongodb\").",
+              "Supported dialect constants: DatabaseTypePostgres (\"postgres\"), DatabaseTypeMySQL (\"mysql\"), DatabaseTypeMongoDB (\"mongodb\").",
             ],
             [
               "DefaultConfig() Config",

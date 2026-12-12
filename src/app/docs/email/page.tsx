@@ -11,8 +11,8 @@ export default function Email() {
       <Section title="Callbacks">
         <Code
           code={`type EmailDispatcher interface {
-    DispatchVerification(ctx context.Context, p email.VerificationEmailPayload)
-    DispatchPasswordReset(ctx context.Context, p email.PasswordResetEmailPayload)
+    DispatchVerification(ctx context.Context, p email.VerificationEmailPayload) error
+    DispatchPasswordReset(ctx context.Context, p email.PasswordResetEmailPayload) error
 }
 
 type SendVerificationEmailFunc func(ctx context.Context, p VerificationEmailPayload) error
@@ -78,8 +78,8 @@ if err != nil {
             ["AsyncEmailDispatch (true)", "Non-blocking send off the request path."],
             ["Semaphore bound (128)", "Concurrent in-flight dispatches are bounded by emailDispatchSemaphoreSize = 128."],
             ["Pending queue (256)", "Non-blocking pending queue bounded by emailDispatchPendingSize = 256."],
-            ["Overflow drop", "Full pending queue logs autherr.CodeEmailDispatchFailed and returns nil."],
-            ["Pending waiter timeout", "Queued waiters time out after d.dispatchTimeout() (default 10s) and log autherr.CodeEmailDispatchTimeout."],
+            ["Overflow drop", "Full pending queue returns the EMAIL_DISPATCH_FAILED error (autherr.CodeEmailDispatchFailed) to the caller; the HTTP layer still answers generic success."],
+            ["Pending waiter timeout", "Queued waiters wait up to EmailDispatchTimeout (default 10s), then return the EMAIL_DISPATCH_TIMEOUT error (autherr.CodeEmailDispatchTimeout) to the caller instead of being silently dropped."],
             ["EmailDispatchTimeout (10s)", "Execution bound on background delivery."],
             ["Decoupled context", "context.WithoutCancel so delivery survives request scope."],
             ["Zero-leak logs", "Tokens, URLs, and addresses never enter slog output."],

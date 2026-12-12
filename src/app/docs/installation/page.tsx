@@ -91,7 +91,12 @@ if err := cfg.Validate(); err != nil {
           <Link href="/docs/quickstart" className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60">
             quickstart
           </Link>{" "}
-          for the first running handler.
+          for the first running handler. Upgrading from v0.4.0? See the{" "}
+          <Link href="/docs/changelog" className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60">
+            changelog
+          </Link>{" "}
+          for the v0.5.0 breaking changes and upgrade checklist before you
+          bump the pin.
         </p>
       </Section>
     </div>

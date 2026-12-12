@@ -26,6 +26,7 @@ export default function CoreEndpointsPage() {
             ["POST", "/auth/signup (+ /api/auth/signup)", "Register account; anti-enumerated 200 response."],
             ["POST", "/auth/login (+ /api/auth/login)", "Authenticate for cookie, bearer, or 2FA challenge."],
             ["POST", "/auth/verify (+ /api/auth/verify-email)", "Consume single-use 64-hex verification token."],
+            ["POST", "/auth/verify/resend (+ /api/auth/verify-email/resend)", "Rotate verification token; always generic 200."],
             ["POST", "/auth/password/reset-request (+ /api/auth/request-password-reset)", "Dispatch reset email for known accounts; always 200."],
             ["POST", "/auth/password/reset (+ /api/auth/reset-password)", "Consume reset token, update password, clear session cookie."],
             ["GET", "/auth/session (+ /api/auth/session, /sessions/me)", "Inspect current session digest and metadata (mounted when session handler + service are wired)."],
@@ -43,7 +44,7 @@ export default function CoreEndpointsPage() {
           rows={[
             [
               "Pre-auth CSRF",
-              "POST /auth/signup, /auth/login, /auth/verify, /auth/password/reset-request, and /auth/password/reset use PreAuthMiddleware (Double Submit cookie + X-CSRF-Token header). X-Auth-Type: bearer skips CSRF on pre-auth routes when no session cookie (sid) is present; Authorization: Bearer alone does not exempt pre-auth routes.",
+              "POST /auth/signup, /auth/login, /auth/verify, /auth/verify/resend, /auth/password/reset-request, and /auth/password/reset use PreAuthMiddleware (Double Submit cookie + X-CSRF-Token header). X-Auth-Type: bearer skips CSRF on pre-auth routes when no session cookie (sid) is present; Authorization: Bearer alone does not exempt pre-auth routes.",
             ],
             [
               "Authed CSRF",
@@ -204,14 +205,14 @@ const { csrf_token }: { csrf_token: string } = await res.json();`,
           <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
           <code className="text-zinc-200">POST /api/auth/login</code>. Email
           verification is required by default: a correct password on an
-          unverified account yields no session (
-          <code className="text-zinc-200">403 EMAIL_NOT_VERIFIED</code>) —
-          verify first, then log in.
+          unverified account returns the same generic{" "}
+          <code className="text-zinc-200">401 INVALID_CREDENTIALS</code> as a
+          wrong password or unknown account, with no session — verify first,
+          then log in.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Cookie / Bearer / 2FA" />
           <StatusBadge status={401} label="INVALID_CREDENTIALS" />
-          <StatusBadge status={403} label="EMAIL_NOT_VERIFIED" />
           <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters / WithIPRateLimiters)" />
         </div>
         <JsonDrawer
@@ -329,6 +330,60 @@ if (data.two_factor_required) {
     "X-CSRF-Token": csrfToken,
   },
   body: JSON.stringify({ token }),
+});`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="POST /auth/verify/resend" id="verify-resend">
+        <p>
+          Rotates the verification token and re-sends the verification email
+          for a still-unverified account. Protected by{" "}
+          <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
+          <code className="text-zinc-200">POST /api/auth/verify-email/resend</code>.
+          Dedicated account and IP rate limiters guard the route. The response
+          is always the same generic <code className="text-zinc-200">200</code>{" "}
+          — unknown, already-verified, and dispatch-failed addresses are
+          indistinguishable.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={200} label="Generic success" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters / WithIPRateLimiters)" />
+        </div>
+        <JsonDrawer title="Request body" data={{ email: "user@example.com" }} />
+        <JsonDrawer
+          title="Generic response (all outcomes)"
+          status={200}
+          statusLabel="OK"
+          data={{
+            message:
+              "if an account with that email exists and is unverified, a verification link has been sent",
+          }}
+        />
+        <Code
+          syncKey="endpoint-client"
+          tabs={[
+            {
+              label: "curl",
+              lang: "bash",
+              code: `curl -X POST https://auth.example.com/auth/verify/resend \\
+  -b cookies.txt \\
+  -H "Content-Type: application/json" \\
+  -H "X-CSRF-Token: $CSRF_TOKEN" \\
+  -d '{"email":"user@example.com"}'`,
+            },
+            {
+              label: "React",
+              lang: "tsx",
+              code: `const res = await fetch("/auth/verify/resend", {
+  method: "POST",
+  credentials: "include",
+  headers: {
+    "Content-Type": "application/json",
+    "X-CSRF-Token": csrfToken,
+  },
+  body: JSON.stringify({ email }),
 });`,
             },
           ]}

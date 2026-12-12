@@ -112,6 +112,7 @@ const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
     ["POST /auth/signup", "signup"],
     ["POST /auth/login", "login"],
     ["POST /auth/verify", "verify"],
+    ["POST /auth/verify/resend", "verify-resend"],
     ["POST /auth/password/reset-request", "password-reset-request"],
     ["POST /auth/password/reset", "password-reset"],
     ["GET /auth/session", "get-session"],
@@ -157,6 +158,7 @@ const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
     ["Why does standalone MongoDB return 501?"],
     ["Which database should I pick?"],
     ["What changed when upgrading from v0.2.0 to v0.3.0?"],
+    ["What changed when upgrading from v0.4.0 to v0.5.0?"],
   ],
   "/docs/getting-started": [
     ["What GO-Auth is"],

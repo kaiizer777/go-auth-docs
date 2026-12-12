@@ -276,6 +276,14 @@ if err := totpSvc.DisableTOTP(ctx, userID, password, code); err != nil {
 }
 enabled, err := totpSvc.Status(ctx, userID)`}
         />
+        <p>
+          Passing <code>nil</code> as the limiter above no longer disables
+          throttling: <code>NewServiceWithStore</code> builds a limiter from{" "}
+          <code>AttemptWindow</code> / <code>MaxAttemptsPerWindow</code>{" "}
+          (defaults: 5 attempts per 5 minutes).{" "}
+          <code>DisableTOTP</code> is
+          throttled per user before any credential check.
+        </p>
       </Section>
 
       <Section title="React 2FA integration">

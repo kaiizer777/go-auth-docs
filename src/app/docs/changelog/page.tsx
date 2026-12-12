@@ -297,7 +297,63 @@ if err != nil {
           The fixed items are grouped into four themes: duplicate
           classification by structured driver codes, MongoDB exclusive-read
           fencing, OAuth state replay resistance, and login rate-limit
-          bucket resets.
+          bucket resets. The mapped catch-all trusted-proxy rejection
+          (<code>::ffff:0.0.0.0/96</code>) is covered as breaking change 3
+          above and is not repeated here.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Duplicate classification by structured codes
+        </h3>
+        <KeyTable
+          rows={[
+            [
+              "MongoDB duplicates",
+              "Classified by structured driver code and index instead of message matching.",
+            ],
+            [
+              "SQL duplicates",
+              "Classified by constraint name against the database error.",
+            ],
+            [
+              "OAuth duplicates",
+              "Unique-violation classification uses anchored codes, including rejection at the identifier end.",
+            ],
+            [
+              "TOTP replay",
+              "Replay classification uses anchored codes as well.",
+            ],
+          ]}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Fencing and replay resistance
+        </h3>
+        <p>
+          MongoDB TOTP secret reads now use exclusive-read fencing. OAuth
+          state handling no longer evicts consumed state tokens under flood:
+          a consumed token stays consumed instead of becoming replayable when
+          the store fills up.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Login rate-limit resets
+        </h3>
+        <p>
+          A successful login resets the account and IP rate-limit buckets.
+          This fixes shared-NAT lockouts, where users behind one address
+          punished each other through a shared bucket.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Test harness and release tooling
+        </h3>
+        <p>
+          Test-harness safety: the <code>password</code> query parameter is
+          redacted in database URLs, and the e2e harness refuses database
+          names that do not end in <code>_test</code>. Maintainer-facing
+          release tooling now rejects changeset frontmatter and verifies
+          published adapters at release time.
         </p>
       </Section>
       <Section title="Upgrading from v0.4.0">
