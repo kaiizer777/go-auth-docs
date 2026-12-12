@@ -11,6 +11,29 @@ interface PageEnrichment {
 }
 
 const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
+  "/docs/changelog": {
+    keywords: [
+      "changelog",
+      "v0.5.0",
+      "breaking",
+      "migration",
+      "upgrade",
+      "resend",
+      "MongoDB",
+      "EmailHooks",
+      "DatabaseTypeMongoDB",
+      "TrustedProxies",
+      "Argon2id",
+      "TOTP",
+    ],
+    sections: [
+      { title: "v0.5.0", blurb: "v0.5.0 release overview and breaking-change warning." },
+      { title: "Breaking changes", blurb: "Eight breaking topics with old-to-new migration snippets." },
+      { title: "Added", blurb: "Resend-verification endpoints added in v0.5.0." },
+      { title: "Fixed", blurb: "Grouped fixes: duplicates, fencing, replay, rate-limit resets." },
+      { title: "Upgrading from v0.4.0", blurb: "Step-by-step checklist for moving from v0.4.0 to v0.5.0." },
+    ],
+  },
   "/docs/installation": {
     keywords: ["go get", "module", "version", "postgres", "mysql", "mongodb", "install"],
     sections: [
@@ -323,6 +346,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       { title: "CSRF & wire error contracts", blurb: "Required CSRF headers and JSON error envelope." },
       { title: "POST /auth/signup", id: "signup", blurb: "Create account and trigger email verification." },
       { title: "POST /auth/login", id: "login", blurb: "Authenticate credentials or return TOTP challenge." },
+      { title: "POST /auth/verify/resend", id: "verify-resend", blurb: "Rotate verification token; generic 200 for unknown or verified accounts." },
       { title: "GET /auth/session", id: "get-session", blurb: "Inspect active authenticated session." },
     ],
   },
@@ -442,6 +466,10 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       {
         title: "What changed when upgrading from v0.2.0 to v0.3.0?",
         blurb: "autherr rename, EmailDispatcher, (Service, error) constructors, and pure-assembler handlers.",
+      },
+      {
+        title: "What changed when upgrading from v0.4.0 to v0.5.0?",
+        blurb: "Breaking v0.5.0 changes summarized; full migration notes on the changelog page.",
       },
     ],
   },

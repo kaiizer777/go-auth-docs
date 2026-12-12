@@ -17,7 +17,7 @@ const HYDRATION_BOOT_SCRIPT = `(function(){try{var d=document.documentElement,s=
 export const metadata: Metadata = {
   title: "GO-Auth docs",
   description:
-    "Dark premium reference for the GO-Auth Go authentication library (v0.4.0).",
+    "Dark premium reference for the GO-Auth Go authentication library (v0.5.0).",
 };
 
 export default function RootLayout({

@@ -66,7 +66,7 @@ cfg.ConnMaxIdleTime = 30 * time.Minute`}
             ["AllowedOrigins", "Explicit origin allowlist; \"*\" is accepted."],
             ["AllowedMethods", "Methods accepted on preflight responses."],
             ["AllowedHeaders", "Includes X-Auth-Type for bearer-mode clients."],
-            ["TrustedProxies", "CIDR/IP allowlist of reverse proxies whose forwarding headers are trusted."],
+            ["TrustedProxies", "CIDR/IP allowlist of reverse proxies whose forwarding headers are trusted. Catch-all entries (0.0.0.0/0, ::/0, including the mapped ::ffff:0.0.0.0/96) are rejected at startup by Config.Validate."],
             ["TrustedProxyHeader", "Header (e.g. X-Forwarded-For) honored only from TrustedProxies; consumed by ratelimit.IPResolver across handler, OAuth, and CSRF."],
           ]}
         />

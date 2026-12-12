@@ -11,8 +11,8 @@ export default function Quickstart() {
       />
       <Section title="Install">
         <Code
-          code={`go get github.com/kaiizer777/go-auth@v0.4.0
-go get github.com/kaiizer777/go-auth/db/gorm@v0.4.0`}
+          code={`go get github.com/kaiizer777/go-auth@v0.5.0
+go get github.com/kaiizer777/go-auth/db/gorm@v0.5.0`}
           lang="sh"
         />
       </Section>
@@ -21,8 +21,8 @@ go get github.com/kaiizer777/go-auth/db/gorm@v0.4.0`}
           code={`cfg := config.DefaultConfig()
 cfg.DatabaseURL = os.Getenv("DATABASE_URL")
 cfg.BaseURL = "https://app.example.com"
-cfg.SendVerificationEmail = func(ctx context.Context, p email.VerificationEmailPayload) error {
-    // deliver p.URL to p.To with your mail provider
+cfg.EmailHooks.SendVerificationEmail = func(ctx context.Context, recipient, token string) error {
+    // deliver token to recipient with your mail provider
     return nil
 }
 
@@ -77,7 +77,9 @@ if _, err := svc.Signup(ctx, auth.SignupRequest{Email: "you@example.com", Passwo
       <Section title="When it fails">
         <p>
           Nil hooks on <code>EmailDispatcher</code> (constructed via{" "}
-          <code>email.NewAsyncDispatcher</code>) log <code>CodeEmailHookNil</code> and return nothing; an
+          <code>email.NewAsyncDispatcher</code>) return the{" "}
+          <code>EMAIL_HOOK_NIL</code> error to the caller (logged) instead of
+          returning nothing; an
           invalid BaseURL fails config validation (autherr.CodeInvalidConfig)
           before serving. Error shapes are stable — see{" "}
           <Link href="/docs/errors" className="text-emerald-300 hover:underline">
@@ -88,9 +90,9 @@ if _, err := svc.Signup(ctx, auth.SignupRequest{Email: "you@example.com", Passwo
         <Callout variant="warning" title="Nil hooks log and skip dispatch">
           <p>
             Leave SendVerificationEmail unset and signup-related dispatch
-            logs CodeEmailHookNil and returns nothing instead of failing with an error.
-            Wire a real provider — even a logging stub in development — before
-            exposing signup.
+            returns the EMAIL_HOOK_NIL error to the caller (logged) instead of
+            delivering mail. Wire a real provider — even a logging stub in
+            development — before exposing signup.
           </p>
         </Callout>
       </Section>

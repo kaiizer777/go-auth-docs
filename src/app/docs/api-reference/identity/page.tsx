@@ -37,8 +37,8 @@ export default function IdentityApiReferencePage() {
 }
 
 type EmailDispatcher interface {
-    DispatchVerification(ctx context.Context, payload email.VerificationEmailPayload)
-    DispatchPasswordReset(ctx context.Context, payload email.PasswordResetEmailPayload)
+    DispatchVerification(ctx context.Context, payload email.VerificationEmailPayload) error
+    DispatchPasswordReset(ctx context.Context, payload email.PasswordResetEmailPayload) error
 }
 
 func NewWithStore(cfg config.Config, store db.Store, dispatcher EmailDispatcher) (Service, error)`}
@@ -280,7 +280,7 @@ func NewServiceWithStore(store db.Store, cfg config.TOTPConfig, limiter Limiter,
             ],
             [
               "RewrapSecrets(ctx, store, cfg, logger) (int, error)",
-              "Idempotent, CAS-guarded batch sweep over totp.RewrapStore that re-encrypts TOTP secrets not sealed under the active key ID.",
+              "Idempotent, CAS-guarded batch sweep over totp.RewrapStore that re-encrypts TOTP secrets not sealed under the active key ID. Aborts on any non-envelope row; such users must re-enrol in TOTP.",
             ],
           ]}
         />
@@ -315,7 +315,7 @@ func NewServiceWithStore(store db.Store, cfg config.TOTPConfig, limiter Limiter,
             ],
             [
               "Dispatcher",
-              "Interface with DispatchVerification(ctx, payload), DispatchPasswordReset(ctx, payload), and Shutdown(ctx).",
+              "Interface with DispatchVerification(ctx, payload) error, DispatchPasswordReset(ctx, payload) error, and Shutdown(ctx) error.",
             ],
             [
               "Hooks",

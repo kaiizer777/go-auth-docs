@@ -31,7 +31,7 @@ export default function Testing() {
           <code className="font-mono text-[13px] text-zinc-200">
             github.com/kaiizer777/go-auth/tests
           </code>{" "}
-          submodule (<code className="font-mono text-[13px] text-zinc-200">v0.4.0</code>,{" "}
+          submodule (<code className="font-mono text-[13px] text-zinc-200">v0.5.0</code>,{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             cd tests &amp;&amp; go test ./...
           </code>

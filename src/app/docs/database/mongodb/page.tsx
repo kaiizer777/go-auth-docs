@@ -96,7 +96,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             {
               label: "MongoDB",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.4.0 (separate Go submodule)
+              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.5.0 (separate Go submodule)
 cfg := config.DefaultConfig()
 cfg.BaseURL = "https://app.example.com"
 cfg.DatabaseType = "mongodb"

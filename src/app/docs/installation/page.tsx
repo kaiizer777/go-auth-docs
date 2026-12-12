@@ -22,11 +22,11 @@ export default function Installation() {
       </Section>
       <Section title="Install">
         <Code
-          code={`go get github.com/kaiizer777/go-auth@v0.4.0
+          code={`go get github.com/kaiizer777/go-auth@v0.5.0
 # Plus your storage adapter submodule:
-go get github.com/kaiizer777/go-auth/db/gorm@v0.4.0   # PostgreSQL / MySQL
+go get github.com/kaiizer777/go-auth/db/gorm@v0.5.0   # PostgreSQL / MySQL
 # or:
-go get github.com/kaiizer777/go-auth/db/mongo@v0.4.0  # MongoDB`}
+go get github.com/kaiizer777/go-auth/db/mongo@v0.5.0  # MongoDB`}
           lang="sh"
         />
       </Section>
@@ -91,7 +91,12 @@ if err := cfg.Validate(); err != nil {
           <Link href="/docs/quickstart" className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60">
             quickstart
           </Link>{" "}
-          for the first running handler.
+          for the first running handler. Upgrading from v0.4.0? See the{" "}
+          <Link href="/docs/changelog" className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60">
+            changelog
+          </Link>{" "}
+          for the breaking changes and upgrade checklist before you
+          bump the pin.
         </p>
       </Section>
     </div>
