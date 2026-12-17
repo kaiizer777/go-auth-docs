@@ -31,6 +31,11 @@ export default function OAuthTOTPEndpointsPage() {
             ["POST", "/auth/totp/backup, /auth/totp/backup-code", "Pre-auth + CSRF; redeem login challenge token + backup code (both paths are canonical). Returns 404 NOT_FOUND when TOTP is unconfigured."],
           ]}
         />
+        <p>
+          These routes are mounted on <code className="text-zinc-200">/auth</code>{" "}
+          only; the old <code className="text-zinc-200">/api/auth/*</code>{" "}
+          aliases return 404 in 0.6.0.
+        </p>
       </Section>
 
       <Section title="GET /auth/oauth/{provider}" id="oauth-start">
@@ -223,7 +228,18 @@ const { otp_uri, qr_code } = await res.json();`,
           statusLabel="OK"
           data={{
             confirmed: true,
-            backup_codes: ["A1B2C3D4", "E5F6G7H8"],
+            backup_codes: [
+              "ABCD1234",
+              "EFGH5678",
+              "IJKL9012",
+              "MNOP3456",
+              "QRST7890",
+              "UVWX1357",
+              "YZAB2468",
+              "CDEF3579",
+              "GHJK4680",
+              "LMNP5791",
+            ],
           }}
         />
         <Code
@@ -295,7 +311,9 @@ const { enabled }: { enabled: boolean } = await res.json();`,
           Disables TOTP after verifying the user&apos;s current password and a
           valid TOTP code. Accepts either <code className="text-zinc-200">code</code>{" "}
           or <code className="text-zinc-200">totp_code</code> in the request
-          body. Protected by <code className="text-zinc-200">RequireAuth</code>{" "}
+          body. <code className="text-zinc-200">DELETE /auth/totp</code> is an
+          alias of <code className="text-zinc-200">POST /auth/totp/disable</code>.
+          Protected by <code className="text-zinc-200">RequireAuth</code>{" "}
           and CSRF middleware.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -458,6 +476,140 @@ const { enabled }: { enabled: boolean } = await res.json();`,
     backup_code: backupCode,
   }),
 });`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="TOTP errors" id="totp-errors">
+        <EndpointTable
+          rows={[
+            [
+              "400",
+              "TOTP_NOT_ENROLLED",
+              "Confirm, verify, or disable attempted before TOTP enrollment.",
+            ],
+            [
+              "400",
+              "TOTP_CODE_INVALID",
+              "Malformed, wrong, or out-of-window (±1 step) 6-digit code.",
+            ],
+            [
+              "400",
+              "TOTP_CODE_REPLAYED",
+              "Code already consumed within the replay window.",
+            ],
+            [
+              "400",
+              "TOTP_BACKUP_CODE_INVALID",
+              "Unknown or already-spent backup code.",
+            ],
+            [
+              "401",
+              "TWO_FACTOR_TOKEN_INVALID",
+              "Unknown, empty, or tampered challenge_token.",
+            ],
+            [
+              "401",
+              "TWO_FACTOR_TOKEN_EXPIRED",
+              "Challenge token older than ChallengeTokenTTL (default 10m).",
+            ],
+            [
+              "403",
+              "EMAIL_NOT_VERIFIED",
+              "Enrollment attempted before email verification.",
+            ],
+            [
+              "409",
+              "TOTP_ALREADY_ENABLED",
+              "Enrollment attempted when 2FA is already active.",
+            ],
+            [
+              "429",
+              "TWO_FACTOR_MAX_ATTEMPTS_EXCEEDED",
+              "Challenge token exhausted its allowed verification attempts.",
+            ],
+            [
+              "429",
+              "TOTP_RATE_LIMIT_EXCEEDED",
+              "Dual-key TOTP IP or user rate-limit budget exhausted.",
+            ],
+          ]}
+        />
+        <div className="space-y-2.5">
+          <JsonDrawer
+            title="400 TOTP_CODE_REPLAYED"
+            status={400}
+            statusLabel="Bad Request"
+            data={{
+              code: "TOTP_CODE_REPLAYED",
+              message: "totp code has already been used",
+            }}
+          />
+          <JsonDrawer
+            title="401 TWO_FACTOR_TOKEN_EXPIRED"
+            status={401}
+            statusLabel="Unauthorized"
+            data={{
+              code: "TWO_FACTOR_TOKEN_EXPIRED",
+              message: "two-factor challenge token has expired",
+            }}
+          />
+          <JsonDrawer
+            title="429 TOTP_RATE_LIMIT_EXCEEDED"
+            status={429}
+            statusLabel="Too Many Requests"
+            data={{
+              code: "TOTP_RATE_LIMIT_EXCEEDED",
+              message: "too many totp verification attempts",
+            }}
+          />
+        </div>
+      </Section>
+
+      <Section title="Lifecycle walkthrough" id="lifecycle-walkthrough">
+        <Code
+          syncKey="totp-curl-go"
+          tabs={[
+            {
+              label: "Enroll (cURL)",
+              lang: "sh",
+              code: `# POST /auth/totp/enroll → 200 EnrollmentResponse
+# Returns { secret, otp_uri, qr_code } with Cache-Control: no-store, private
+curl -s -X POST localhost:8080/auth/totp/enroll -b jar.txt \\
+  -H "X-CSRF-Token: $CSRF"`,
+            },
+            {
+              label: "Confirm (cURL)",
+              lang: "sh",
+              code: `# POST /auth/totp/confirm activates 2FA and returns 10 single-use backup codes.
+curl -s -X POST localhost:8080/auth/totp/confirm -b jar.txt \\
+  -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \\
+  -d '{"code":"123456"}'`,
+            },
+            {
+              label: "Verify (cURL)",
+              lang: "sh",
+              code: `# POST /auth/totp/verify exchanges challenge_token + 6-digit code for a session.
+curl -s -X POST localhost:8080/auth/totp/verify -c jar.txt \\
+  -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \\
+  -d '{"challenge_token":"<challenge>","code":"123456"}'`,
+            },
+            {
+              label: "Backup (cURL)",
+              lang: "sh",
+              code: `# POST /auth/totp/backup (also served at /auth/totp/backup-code) burns one backup code atomically.
+curl -s -X POST localhost:8080/auth/totp/backup -c jar.txt \\
+  -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \\
+  -d '{"challenge_token":"<challenge>","backup_code":"ABCD1234"}'`,
+            },
+            {
+              label: "Disable (cURL)",
+              lang: "sh",
+              code: `# POST /auth/totp/disable (or DELETE /auth/totp) requires password or TOTP code.
+curl -s -X POST localhost:8080/auth/totp/disable -b jar.txt \\
+  -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \\
+  -d '{"code":"123456"}'`,
             },
           ]}
         />
