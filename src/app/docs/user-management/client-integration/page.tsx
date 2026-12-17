@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Callout, Code, PageHeader, Section } from "@/components";
+import { Callout, Code, KeyTable, PageHeader, Section } from "@/components";
 
 export const metadata: Metadata = {
   title: "Client Integration — User management — go-auth",
@@ -16,6 +16,26 @@ export default function ClientIntegrationPage() {
         title="Client Integration"
         lede="Browser-side wiring for /auth/user: CSRF bootstrap, the React profile form, session invalidation after an email change, account deletion, and error branching."
       />
+
+      <Section title="CSRF and credentials">
+        <KeyTable
+          rows={[
+            ["GET /auth/csrf", "Returns {\"csrf_token\":\"<64-hex>\"}, sets the csrf_token cookie, reuses a valid cookie, and sends Cache-Control: no-store (src/app/docs/endpoints/core/page.tsx:138-170)."],
+            ["Mutations", "Send X-CSRF-Token with credentials: \"include\" so the session and CSRF cookies ride along."],
+            ["Authed routes", "CSRF middleware plus RequireAuth. Authorization: Bearer alone skips CSRF, but X-Auth-Type: bearer paired with a session cookie fails 403 CSRF_TOKEN_INVALID (src/app/docs/endpoints/core/page.tsx:77-79)."],
+          ]}
+        />
+        <Code
+          lang="ts"
+          filename="csrf.ts"
+          code={`async function getCsrfToken(): Promise<string> {
+  const res = await fetch("/auth/csrf", { credentials: "include" });
+  if (!res.ok) throw new Error(\`CSRF bootstrap failed: \${res.status}\`);
+  const { csrf_token }: { csrf_token: string } = await res.json();
+  return csrf_token;
+}`}
+        />
+      </Section>
 
       <Section title="Update profile form (React)">
         <p>
@@ -150,6 +170,81 @@ export function UpdateProfileForm({
 }`}
         />
       </Section>
+
+      <Section title="Deleting the account from the client">
+        <KeyTable
+          rows={[
+            ["DELETE /auth/user", "Requires the CSRF header and returns 200 {\"status\":\"deleted\"}; the server clears the session and CSRF cookies (handler/user.go:169-203)."],
+            ["401 without a session", "UNAUTHENTICATED or SESSION_INVALID: clear local state and go to login."],
+            ["429 RATE_LIMIT_EXCEEDED", "Includes Retry-After; wait it out instead of retrying in a loop (handler/user.go:176-195)."],
+          ]}
+        />
+        <Code
+          lang="ts"
+          filename="delete-account.ts"
+          code={`interface ApiError {
+  code: string;
+  message: string;
+}
+
+async function deleteAccount(csrfToken: string): Promise<void> {
+  const res = await fetch("/auth/user", {
+    method: "DELETE",
+    credentials: "include",
+    headers: { "X-CSRF-Token": csrfToken },
+  });
+
+  if (res.status === 429) {
+    const retryAfter = res.headers.get("Retry-After") ?? "unknown";
+    throw new Error(\`RATE_LIMIT_EXCEEDED: retry in \${retryAfter}s\`);
+  }
+  if (!res.ok) {
+    const body = (await res.json()) as Partial<ApiError>;
+    throw new Error(
+      \`\${body.code ?? res.status}: \${body.message ?? res.statusText}\`,
+    );
+  }
+
+  // 200 {"status":"deleted"}: cookies are cleared server-side.
+  window.location.assign("/login");
+}`}
+        />
+      </Section>
+
+      <Section title="Errors in the client">
+        <KeyTable
+          rows={[
+            ["401 UNAUTHENTICATED / SESSION_INVALID, 404 USER_NOT_FOUND", "Clear local state and go to login; a missing user is the same as signed-out."],
+            ["403 CSRF_TOKEN_INVALID", "Re-fetch /auth/csrf once and retry the request at most once."],
+            ["400 VALIDATION_ERROR", "Show the message as a field error next to the input."],
+            ["409 EMAIL_ALREADY_EXISTS", "Show an inline conflict on the email field."],
+            ["429 RATE_LIMIT_EXCEEDED", "Honor Retry-After; never retry in a loop."],
+            ["500 INTERNAL_ERROR", "Show a generic message with no server details."],
+          ]}
+        />
+        <p>
+          The server-side mapping for each status is in the{" "}
+          <Link
+            href="/docs/user-management#errors"
+            className="text-emerald-300 hover:underline"
+          >
+            Errors section
+          </Link>{" "}
+          of the User management overview.
+        </p>
+        <p>
+          The CSRF token, the session cookie, and the user&apos;s email are never
+          written to console logs or analytics.
+        </p>
+      </Section>
+
+      <p className="pt-1 text-sm text-zinc-400">
+        See also the{" "}
+        <Link href="/docs/user-management" className="text-emerald-300 hover:underline">
+          User management overview
+        </Link>{" "}
+        for the endpoint reference, rate limits, and audit entries.
+      </p>
     </div>
   );
 }
