@@ -98,7 +98,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         href: "/docs/email-claims",
         label: "Email & Claims",
-        blurb: "Verification, reset tokens, and identity claims.",
+        blurb: "Email dispatch plus claimed_emails ownership.",
         icon: "mail",
       },
       {
@@ -114,15 +114,45 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: "key",
       },
       {
+        href: "/docs/passkeys/setup-wiring",
+        label: "Passkeys: Setup & Wiring",
+        blurb: "Configure WebAuthn, build the service, mount routes, wire limits.",
+        icon: "key",
+      },
+      {
+        href: "/docs/passkeys/client-integration",
+        label: "Passkeys: Client Integration",
+        blurb: "What the browser sends in a ceremony, and the client calls.",
+        icon: "key",
+      },
+      {
         href: "/docs/magic-links",
         label: "Magic links",
         blurb: "Passwordless email login with TOTP handoff.",
         icon: "mail",
       },
       {
+        href: "/docs/magic-links/setup-wiring",
+        label: "Magic links: Setup & Wiring",
+        blurb: "Build the service: options, domain types, config, email delivery.",
+        icon: "mail",
+      },
+      {
+        href: "/docs/magic-links/landing-client-flow",
+        label: "Magic links: Landing & Client Flow",
+        blurb: "Landing shell, fragment exchange, verify, TOTP handoff, limits.",
+        icon: "mail",
+      },
+      {
         href: "/docs/user-management",
         label: "User management",
         blurb: "Self-service profile and account deletion.",
+        icon: "lock",
+      },
+      {
+        href: "/docs/user-management/client-integration",
+        label: "User management: Client Integration",
+        blurb: "CSRF bootstrap, React profile form, session invalidation, deletion.",
         icon: "lock",
       },
     ],
@@ -216,6 +246,12 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: "zap",
       },
       {
+        href: "/docs/hooks/reference",
+        label: "Hooks: Reference",
+        blurb: "Every exported declaration, dispatcher bounds, error semantics.",
+        icon: "zap",
+      },
+      {
         href: "/docs/audit-logs",
         label: "Audit logs",
         blurb: "Security event records, listing, and paging.",
@@ -273,6 +309,30 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: "code",
       },
       {
+        href: "/docs/endpoints/passkeys",
+        label: "Passkey Endpoints",
+        blurb: "Register, list, delete, and login routes with payloads and errors.",
+        icon: "code",
+      },
+      {
+        href: "/docs/endpoints/magic-links",
+        label: "Magic Link Endpoints",
+        blurb: "Initiate, land, and verify routes with TOTP handoff and errors.",
+        icon: "code",
+      },
+      {
+        href: "/docs/endpoints/user",
+        label: "User Endpoints",
+        blurb: "GET, PATCH, and DELETE /auth/user with CSRF rules and payloads.",
+        icon: "code",
+      },
+      {
+        href: "/docs/endpoints/audit-logs",
+        label: "Audit Log Endpoints",
+        blurb: "GET /auth/audit-logs: query bounds, response, limits, privacy.",
+        icon: "code",
+      },
+      {
         href: "/docs/errors",
         label: "Error handling",
         blurb: "Typed autherr codes, wire format, and safe wrapping.",
@@ -321,5 +381,32 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: "check",
       },
     ],
+  },
+];
+
+export interface HeaderQuickLink {
+  href: string;
+  label: string;
+  prefixes: readonly string[];
+}
+
+// The three groups partition NAV_SECTIONS: every nav route matches exactly one.
+export const HEADER_QUICK_LINKS: HeaderQuickLink[] = [
+  {
+    href: "/docs/getting-started",
+    label: "Guides",
+    prefixes: NAV_SECTIONS.filter((s) => s.title !== "Reference").flatMap((s) =>
+      s.links.map((l) => l.href),
+    ),
+  },
+  {
+    href: "/docs/endpoints/core",
+    label: "Endpoints",
+    prefixes: ["/docs/endpoints"],
+  },
+  {
+    href: "/docs/api-reference/core",
+    label: "API",
+    prefixes: ["/docs/api-reference", "/docs/errors", "/docs/error-reference"],
   },
 ];

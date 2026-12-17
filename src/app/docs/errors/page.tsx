@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function Errors() {
@@ -88,6 +89,16 @@ if err := openPool(dsn); err != nil {
             ["Internal / generic → 500", "Sanitized as INTERNAL_ERROR on the wire."],
           ]}
         />
+        <p>
+          Full catalogue of codes and statuses:{" "}
+          <Link
+            href="/docs/error-reference"
+            className="text-emerald-300 hover:underline"
+          >
+            Error reference
+          </Link>
+          .
+        </p>
       </Section>
     </div>
   );

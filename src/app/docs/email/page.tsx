@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function Email() {
@@ -128,6 +129,16 @@ defer disp.Shutdown(ctx)
           (the caller still gets the generic 200, with only a safe code logged),
           while verification and reset dispatch failures surface to their
           callers.
+        </p>
+        <p>
+          Claimed-address uniqueness and dispatch guarantees:{" "}
+          <Link
+            href="/docs/email-claims"
+            className="text-emerald-300 hover:underline"
+          >
+            Email dispatch &amp; claims
+          </Link>
+          .
         </p>
       </Section>
     </div>

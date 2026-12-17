@@ -1,8 +1,8 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import {
   Callout,
   Code,
-  EndpointTable,
   KeyTable,
   PageHeader,
   Section,
@@ -18,57 +18,20 @@ export default function UserManagementPage() {
   return (
     <div>
       <PageHeader
-        kicker="Guides"
-        title="User management"
+        kicker="Guides · User management"
+        title="Overview & Wiring"
         lede="Self-service profile and account lifecycle in go-auth 0.6.0: read or update the authenticated user's profile, change an email address with full session revocation, and delete the account behind session authentication and CSRF."
       />
 
-      <Section title="API surface (user, full reference)">
+      <Callout variant="info" title="Go API reference">
         <p>
-          Import{" "}
-          <code className="font-mono text-[13px] text-emerald-300">
-            github.com/kaiizer777/go-auth/user
-          </code>
-          . The package has one non-test file,{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            user/service.go
-          </code>
-          . Every exported declaration appears once below with its source
-          location.
+          The full <code>user</code> package surface now lives in{" "}
+          <Link href="/docs/api-reference/identity#user-profile-account-lifecycle">
+            API: Identity &amp; Auth
+          </Link>
+          .
         </p>
-        <Code
-          lang="go"
-          code={`// user/service.go:18-20
-type UpdateProfileRequest struct {
-	Email *string \`json:"email,omitempty"\`
-}
-
-// user/service.go:23-27
-type Service interface {
-	GetProfile(ctx context.Context, userID uuid.UUID) (*db.UserView, error) // :24
-	UpdateProfile(ctx context.Context, userID uuid.UUID, req UpdateProfileRequest, clientIP string, userAgent string) (*db.UserView, error) // :25
-	DeleteAccount(ctx context.Context, userID uuid.UUID, clientIP string, userAgent string) error // :26
-}
-
-// user/service.go:37-47
-func NewService(store db.Store, auditSvc audit.Service, hookDispatcher *hooks.Dispatcher, h hooks.Hooks) (Service, error)`}
-        />
-        <p>
-          <strong className="text-zinc-200">Sentinel errors:</strong> the
-          package exports none at v0.6.0. Failures surface as{" "}
-          <code>autherr</code> codes instead:
-        </p>
-        <KeyTable
-          rows={[
-            ["VALIDATION_ERROR", "user/service.go:51,65,167 · nil user ID on get, update, or delete."],
-            ["INVALID_EMAIL", "user/service.go:69-71 · db.ValidateClaimableEmail rejects a malformed or unclaimable address before any transaction work."],
-            ["EMAIL_ALREADY_EXISTS", "user/service.go:89 · the claimed-email path returns autherr.ErrEmailClaimed when the new address belongs to another account."],
-            ["USER_NOT_FOUND / NOT_FOUND", "user/service.go:53-55,79 · propagated from the store lookup."],
-            ["INTERNAL_ERROR", "user/service.go:153 · nil audit service inside the transaction."],
-            ["DATABASE_ERROR", "user/service.go:39 · nil store; also propagated from store errors."],
-          ]}
-        />
-      </Section>
+      </Callout>
 
       <Section title="Handler and root wiring">
         <p>
@@ -139,18 +102,14 @@ type UserView struct {
       </Section>
 
       <Section title="Endpoints">
-        <EndpointTable
-          rows={[
-            ["GET", "/auth/user", "Current profile as db.UserView; Cache-Control: no-store (handler/user.go:101-114)."],
-            ["PATCH", "/auth/user", "Body {\"email\":\"...\"}; strict JSON; Cache-Control: no-store (handler/user.go:117-166)."],
-            ["DELETE", "/auth/user", "Deletes the account and clears the session and CSRF cookies; 200 {\"status\":\"deleted\"} (handler/user.go:169-203)."],
-          ]}
-        />
         <p>
-          All three sit behind <code>RequireAuth</code> plus CSRF ({" "}
-          <code>handler/handler.go:646-659</code>; <code>sessionWrap</code> is
-          auth then CSRF at 621-623) and mount only when the session handler,
-          session service, and user service exist.
+          <Link
+            href="/docs/endpoints/user#route-summary"
+            className="text-emerald-400 hover:underline"
+          >
+            Full endpoint reference: route summary, CSRF rules, request and
+            response shapes, rate limits, and errors →
+          </Link>
         </p>
       </Section>
 
@@ -192,7 +151,6 @@ _ = view`}
             ["100 ms response floor", "user/service.go:61-62 · timing.WaitRemaining(ctx, start, timing.Floor) on every outcome, so claimed-address probing cannot run at database speed (CHANGELOG.md:110)."],
             ["Nil user ID", "user/service.go:64-66 · VALIDATION_ERROR before any store call."],
             ["Validate before touching claims", "user/service.go:68-73 · db.ValidateClaimableEmail runs before the transaction, so a rejected address never releases the old claim (CHANGELOG.md:112)."],
-            ["Handler body rules", "handler/user.go:144-159 · 1 MiB cap, DisallowUnknownFields, and trailing-data rejection; Cache-Control: no-store at 118."],
           ]}
         />
         <p>
@@ -224,110 +182,17 @@ _ = view`}
           (137-147). The handler does not clear cookies here; the deleted
           sessions simply stop authenticating.
         </p>
-        <Callout variant="warning" title="An email change logs the user out everywhere">
-          <p>
-            Every session is deleted and <code>credential_version</code> is
-            bumped inside the transaction. The PATCH itself returns 200, but the
-            client&apos;s next authenticated request gets 401. Refresh the
-            session or send the user back to login.
-          </p>
-        </Callout>
-        <Code
-          lang="tsx"
-          filename="UpdateProfileForm.tsx"
-          code={`import { useState, type FormEvent } from "react";
-
-interface UserView {
-  ID: string;
-  Email: string;
-  CredentialVersion: number;
-  EmailVerified: boolean;
-  CreatedAt: string;
-  UpdatedAt: string;
-}
-
-interface ApiError {
-  code: string;
-  message: string;
-}
-
-export function UpdateProfileForm({
-  csrfToken,
-  initialEmail,
-  onSessionInvalidated,
-}: {
-  csrfToken: string;
-  initialEmail: string;
-  onSessionInvalidated: () => void;
-}) {
-  const [email, setEmail] = useState(initialEmail);
-  const [error, setError] = useState<ApiError | null>(null);
-  const [saved, setSaved] = useState<UserView | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch("/auth/user", {
-        method: "PATCH",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": csrfToken,
-        },
-        body: JSON.stringify({ email }),
-      });
-      if (!res.ok) {
-        const body = (await res.json()) as Partial<ApiError>;
-        setError({
-          code: body.code ?? "UNKNOWN_ERROR",
-          message: body.message ?? res.statusText,
-        });
-        return;
-      }
-      const view = (await res.json()) as UserView;
-      setSaved(view);
-      const normalized = (value: string) =>
-        value.trim().toLowerCase();
-      if (normalized(view.Email) !== normalized(initialEmail)) {
-        // The server deleted every session and bumped
-        // credential_version: refresh GET /auth/session or re-login.
-        onSessionInvalidated();
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={onSubmit}>
-      <label htmlFor="email">Email</label>
-      <input
-        id="email"
-        type="email"
-        value={email}
-        autoComplete="email"
-        onChange={(event) => setEmail(event.target.value)}
-      />
-      {error && (
-        <p role="alert">
-          {error.code}: {error.message}
-        </p>
-      )}
-      {saved && (
         <p>
-          Saved. Email verified: {String(saved.EmailVerified)}
+          The React form and the session handling that follows an email change
+          live on{" "}
+          <Link
+            href="/docs/user-management/client-integration"
+            className="text-emerald-400 hover:underline"
+          >
+            Client Integration
+          </Link>
+          .
         </p>
-      )}
-      <button type="submit" disabled={busy}>
-        {busy ? "Saving..." : "Save"}
-      </button>
-    </form>
-  );
-}`}
-        />
       </Section>
 
       <Section title="Account deletion">
@@ -341,7 +206,6 @@ export function UpdateProfileForm({
             ["Nil user ID", "user/service.go:166-168 · VALIDATION_ERROR."],
             ["Transaction", "user/service.go:171-198 · GetByIDExclusive (172), delete all sessions (176-178), release the email claim (179-183), delete the user (184-186), and write the audit entry in the same transaction (187-195)."],
             ["After commit", "user/service.go:203-214 · success log (203) and OnSessionInvalidated (204-214)."],
-            ["Handler response", "handler/user.go:170,200-202 · Cache-Control: no-store, clears the session cookie and CSRF cookie, then returns 200 {\"status\":\"deleted\"}."],
           ]}
         />
         <p>
@@ -352,20 +216,13 @@ export function UpdateProfileForm({
       </Section>
 
       <Section title="Rate limits">
-        <KeyTable
-          rows={[
-            ["Two tiers each", "Profile update and account deletion each have a per-user and a per-IP limiter, checked before any store work (handler/user.go:124-143,176-195)."],
-            ["IP key", "ratelimit.IPKey(ip)."],
-            ["Profile user key", "ratelimit.ProfileUserKey(uid.String()) (handler/user.go:134)."],
-            ["Delete user key", "ratelimit.DeleteUserKey(uid.String()) (handler/user.go:186)."],
-            ["Excess", "429 with Retry-After, written by ratelimit.WriteRateLimitError."],
-            ["Sources", "CHANGELOG.md:32,44 · the same limiter pattern for session endpoints is at 50."],
-          ]}
-        />
         <p>
-          Limiters are optional: a nil limiter leaves the endpoint unthrottled
-          (handler/user.go:71-73). Wire them with the handler or root options
-          listed in the wiring section.
+          <Link
+            href="/docs/endpoints/user#rate-limits"
+            className="text-emerald-400 hover:underline"
+          >
+            Rate limits for /auth/user →
+          </Link>
         </p>
       </Section>
 
@@ -381,20 +238,27 @@ export function UpdateProfileForm({
         />
       </Section>
 
-      <Section title="Errors">
-        <KeyTable
-          rows={[
-            ["401 UNAUTHENTICATED", "No session (handler/user.go:103-107,119-123,171-175)."],
-            ["400 VALIDATION_ERROR", "Bad body, bad email, or trailing data (handler/user.go:144-159; user/service.go:51,65,167)."],
-            ["409 EMAIL_ALREADY_EXISTS", "New address already claimed (user/service.go:89)."],
-            ["429 RATE_LIMIT_EXCEEDED", "Limiter exceeded (handler/user.go:124-143,176-195)."],
-            ["404 USER_NOT_FOUND", "Store lookup misses, propagated through the store."],
-            ["500 internal", "Canonical envelope with details withheld (handler/user.go:205-209)."],
-          ]}
-        />
+      <Callout variant="info" title="Error reference">
         <p>
-          The canonical <code>{`{"code","message"}`}</code> envelope applies to
-          every error response (CHANGELOG.md:16).
+          Every code this guide can return, with its HTTP status, is catalogued
+          in{" "}
+          <Link href="/docs/error-reference#user-management">Error Reference → User management</Link>.
+        </p>
+      </Callout>
+
+      <Section title="Client Integration">
+        <p>
+          Browser-side integration for the profile form, the session invalidation
+          that follows an email change, account deletion, and error branching lives
+          on a dedicated page.
+        </p>
+        <p>
+          <Link
+            href="/docs/user-management/client-integration"
+            className="text-emerald-400 hover:underline"
+          >
+            Read Client Integration →
+          </Link>
         </p>
       </Section>
     </div>

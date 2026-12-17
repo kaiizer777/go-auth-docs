@@ -3,8 +3,6 @@ import Link from "next/link";
 import {
   Callout,
   Code,
-  EndpointTable,
-  JsonDrawer,
   KeyTable,
   PageHeader,
   Section,
@@ -94,77 +92,51 @@ curl -X POST localhost:8080/auth/login \\
         />
       </Section>
       <Section title="Endpoints">
-        <EndpointTable
-          rows={[
-            ["GET", "/auth/session", "Current session; session_id is the 64-char hash, never the raw token."],
-            ["DELETE", "/auth/session", "Invalidate one session (idempotent) and clear the cookie."],
-            ["GET", "/auth/sessions", "List active sessions with an is_current flag."],
-            ["DELETE", "/auth/sessions", "Bulk revocation of all user sessions."],
-            ["POST", "/auth/session/rotate", "Issue a fresh ID, invalidate the old one."],
-            ["POST", "/auth/logout", "Server-side invalidation plus cookie clearance."],
-          ]}
-        />
-        <div className="space-y-2">
-          <JsonDrawer
-            title="GET /auth/session"
-            status={200}
-            statusLabel="OK"
-            data={{
-              session: {
-                session_id:
-                  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                created_at: "2026-12-01T10:00:00Z",
-                last_active_at: "2026-12-01T10:14:22Z",
-                expires_at: "2026-12-02T10:00:00Z",
-                session_type: "cookie",
-              },
-            }}
-          />
-          <JsonDrawer
-            title="GET /auth/sessions"
-            status={200}
-            statusLabel="OK"
-            data={{
-              sessions: [
-                {
-                  session_id:
-                    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                  created_at: "2026-12-01T10:00:00Z",
-                  last_active_at: "2026-12-01T10:14:22Z",
-                  expires_at: "2026-12-02T10:00:00Z",
-                  session_type: "cookie",
-                  is_current: true,
-                },
-                {
-                  session_id:
-                    "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
-                  created_at: "2026-11-30T18:30:00Z",
-                  last_active_at: "2026-12-01T08:05:10Z",
-                  expires_at: "2026-12-01T18:30:00Z",
-                  session_type: "bearer",
-                  is_current: false,
-                },
-              ],
-            }}
-          />
-          <JsonDrawer
-            title="POST /auth/session/rotate (Cookie mode)"
-            status={200}
-            statusLabel="OK"
-            data={{
-              message: "Session rotated successfully",
-            }}
-          />
-          <JsonDrawer
-            title="POST /auth/session/rotate (Bearer mode)"
-            status={200}
-            statusLabel="OK"
-            data={{
-              token: "9f86d081884c7d659a2feaa0c55ad015",
-              expires_at: "2026-12-02T10:15:00Z",
-            }}
-          />
-        </div>
+        <p>
+          The full route reference moved to the{" "}
+          <Link
+            href="/docs/endpoints/core"
+            className="text-emerald-400 hover:underline"
+          >
+            core endpoint reference
+          </Link>
+          :{" "}
+          <Link
+            href="/docs/endpoints/core#get-session"
+            className="text-emerald-400 hover:underline"
+          >
+            GET /auth/session
+          </Link>
+          ,{" "}
+          <Link
+            href="/docs/endpoints/core#logout"
+            className="text-emerald-400 hover:underline"
+          >
+            logout and session delete
+          </Link>
+          ,{" "}
+          <Link
+            href="/docs/endpoints/core#list-sessions"
+            className="text-emerald-400 hover:underline"
+          >
+            list sessions
+          </Link>
+          ,{" "}
+          <Link
+            href="/docs/endpoints/core#revoke-all-sessions"
+            className="text-emerald-400 hover:underline"
+          >
+            revoke all sessions
+          </Link>
+          , and{" "}
+          <Link
+            href="/docs/endpoints/core#rotate-session"
+            className="text-emerald-400 hover:underline"
+          >
+            rotate session
+          </Link>
+          .
+        </p>
         <Callout variant="warning" title="Legacy /sessions shortcuts were removed">
           <p>
             The <code className="font-mono text-[13px] text-zinc-200">/sessions/*</code>{" "}

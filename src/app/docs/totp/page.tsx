@@ -3,7 +3,6 @@ import Link from "next/link";
 import {
   Callout,
   Code,
-  EndpointTable,
   JsonDrawer,
   KeyTable,
   PageHeader,
@@ -130,85 +129,16 @@ async function loginWithOptional2FA(
           <code>challenge_token</code> for a session.
         </p>
 
-        <Code
-          syncKey="totp-curl-go"
-          tabs={[
-            {
-              label: "Enroll (cURL)",
-              lang: "sh",
-              code: `# POST /auth/totp/enroll → 200 EnrollmentResponse
-# Returns { secret, otp_uri, qr_code } with Cache-Control: no-store, private
-curl -s -X POST localhost:8080/auth/totp/enroll -b jar.txt \\
-  -H "X-CSRF-Token: $CSRF"`,
-            },
-            {
-              label: "Confirm (cURL)",
-              lang: "sh",
-              code: `# POST /auth/totp/confirm activates 2FA and returns 10 single-use backup codes.
-curl -s -X POST localhost:8080/auth/totp/confirm -b jar.txt \\
-  -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \\
-  -d '{"code":"123456"}'`,
-            },
-            {
-              label: "Verify (cURL)",
-              lang: "sh",
-              code: `# POST /auth/totp/verify exchanges challenge_token + 6-digit code for a session.
-curl -s -X POST localhost:8080/auth/totp/verify -c jar.txt \\
-  -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \\
-  -d '{"challenge_token":"<challenge>","code":"123456"}'`,
-            },
-            {
-              label: "Backup (cURL)",
-              lang: "sh",
-              code: `# POST /auth/totp/backup (also served at /auth/totp/backup-code) burns one backup code atomically.
-curl -s -X POST localhost:8080/auth/totp/backup -c jar.txt \\
-  -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \\
-  -d '{"challenge_token":"<challenge>","backup_code":"ABCD1234"}'`,
-            },
-            {
-              label: "Disable (cURL)",
-              lang: "sh",
-              code: `# POST /auth/totp/disable (or DELETE /auth/totp) requires password or TOTP code.
-curl -s -X POST localhost:8080/auth/totp/disable -b jar.txt \\
-  -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \\
-  -d '{"code":"123456"}'`,
-            },
-          ]}
-        />
-
-        <div className="space-y-2.5">
-          <JsonDrawer
-            title="POST /auth/totp/enroll"
-            status={200}
-            statusLabel="OK"
-            data={{
-              secret: "JBSWY3DPEHPK3PXP",
-              otp_uri:
-                "otpauth://totp/go-auth:alice%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=go-auth",
-              qr_code: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
-            }}
-          />
-          <JsonDrawer
-            title="POST /auth/totp/confirm"
-            status={200}
-            statusLabel="OK"
-            data={{
-              confirmed: true,
-              backup_codes: [
-                "ABCD1234",
-                "EFGH5678",
-                "IJKL9012",
-                "MNOP3456",
-                "QRST7890",
-                "UVWX1357",
-                "YZAB2468",
-                "CDEF3579",
-                "GHJK4680",
-                "LMNP5791",
-              ],
-            }}
-          />
-        </div>
+        <p>
+          The full cURL lifecycle walkthrough lives in the{" "}
+          <Link
+            href="/docs/endpoints/oauth-totp#lifecycle-walkthrough"
+            className="text-emerald-300 hover:underline"
+          >
+            TOTP endpoint reference
+          </Link>
+          .
+        </p>
 
         <Code
           lang="go"
@@ -526,132 +456,29 @@ export function TOTPChallengeForm({
       </Section>
 
       <Section title="Endpoints">
-        <EndpointTable
-          rows={[
-            [
-              "POST",
-              "/auth/totp/enroll",
-              "Start enrollment; returns secret, otp_uri, and base64 QR code.",
-            ],
-            [
-              "POST",
-              "/auth/totp/confirm",
-              "Confirm with a fresh 6-digit code; enables 2FA and returns backup_codes.",
-            ],
-            [
-              "POST",
-              "/auth/totp/verify",
-              "Redeem challenge_token + code for an authenticated session.",
-            ],
-            [
-              "POST",
-              "/auth/totp/backup",
-              "Spend one backup_code with challenge_token (also served at /auth/totp/backup-code).",
-            ],
-            [
-              "POST",
-              "/auth/totp/disable",
-              "Disable 2FA; requires password or valid TOTP code (code / totp_code).",
-            ],
-            ["DELETE", "/auth/totp", "Alias of /auth/totp/disable."],
-            [
-              "GET",
-              "/auth/totp/status",
-              "Return { enabled: bool } for the authenticated user.",
-            ],
-          ]}
-        />
         <p>
-          These endpoints are mounted on <code>/auth</code> only; the old{" "}
-          <code>/api/auth/*</code> aliases return 404 in 0.6.0.
+          See the{" "}
+          <Link
+            href="/docs/endpoints/oauth-totp#route-summary"
+            className="text-emerald-300 hover:underline"
+          >
+            route summary
+          </Link>{" "}
+          in the TOTP endpoint reference.
         </p>
       </Section>
 
       <Section title="Errors">
-        <EndpointTable
-          rows={[
-            [
-              "400",
-              "TOTP_NOT_ENROLLED",
-              "Confirm, verify, or disable attempted before TOTP enrollment.",
-            ],
-            [
-              "400",
-              "TOTP_CODE_INVALID",
-              "Malformed, wrong, or out-of-window (±1 step) 6-digit code.",
-            ],
-            [
-              "400",
-              "TOTP_CODE_REPLAYED",
-              "Code already consumed within the replay window.",
-            ],
-            [
-              "400",
-              "TOTP_BACKUP_CODE_INVALID",
-              "Unknown or already-spent backup code.",
-            ],
-            [
-              "401",
-              "TWO_FACTOR_TOKEN_INVALID",
-              "Unknown, empty, or tampered challenge_token.",
-            ],
-            [
-              "401",
-              "TWO_FACTOR_TOKEN_EXPIRED",
-              "Challenge token older than ChallengeTokenTTL (default 10m).",
-            ],
-            [
-              "403",
-              "EMAIL_NOT_VERIFIED",
-              "Enrollment attempted before email verification.",
-            ],
-            [
-              "409",
-              "TOTP_ALREADY_ENABLED",
-              "Enrollment attempted when 2FA is already active.",
-            ],
-            [
-              "429",
-              "TWO_FACTOR_MAX_ATTEMPTS_EXCEEDED",
-              "Challenge token exhausted its allowed verification attempts.",
-            ],
-            [
-              "429",
-              "TOTP_RATE_LIMIT_EXCEEDED",
-              "Dual-key TOTP IP or user rate-limit budget exhausted.",
-            ],
-          ]}
-        />
-
-        <div className="mt-4 space-y-2.5">
-          <JsonDrawer
-            title="400 TOTP_CODE_REPLAYED"
-            status={400}
-            statusLabel="Bad Request"
-            data={{
-              code: "TOTP_CODE_REPLAYED",
-              message: "totp code has already been used",
-            }}
-          />
-          <JsonDrawer
-            title="401 TWO_FACTOR_TOKEN_EXPIRED"
-            status={401}
-            statusLabel="Unauthorized"
-            data={{
-              code: "TWO_FACTOR_TOKEN_EXPIRED",
-              message: "two-factor challenge token has expired",
-            }}
-          />
-          <JsonDrawer
-            title="429 TOTP_RATE_LIMIT_EXCEEDED"
-            status={429}
-            statusLabel="Too Many Requests"
-            data={{
-              code: "TOTP_RATE_LIMIT_EXCEEDED",
-              message: "too many totp verification attempts",
-            }}
-          />
-        </div>
+        <p>
+          See{" "}
+          <Link
+            href="/docs/endpoints/oauth-totp#totp-errors"
+            className="text-emerald-300 hover:underline"
+          >
+            TOTP errors
+          </Link>{" "}
+          in the TOTP endpoint reference.
+        </p>
       </Section>
     </div>
   );

@@ -1,4 +1,12 @@
-import { Callout, Code, EndpointTable, PageHeader, Section } from "@/components";
+import Link from "next/link";
+import {
+  Callout,
+  Code,
+  EndpointTable,
+  KeyTable,
+  PageHeader,
+  Section,
+} from "@/components";
 
 export default function ErrorReference() {
   return (
@@ -54,6 +62,7 @@ if err := store.CreateUser(ctx, u); err != nil {
             ["404", "NOT_FOUND", "Unknown route or resource."],
             ["405", "METHOD_NOT_ALLOWED", "Wrong method for a known route."],
             ["500", "INVALID_CONFIG", "Rejected Config value (internal; sanitized to INTERNAL_ERROR on the wire)."],
+            ["500", "DATABASE_ERROR", "Storage failure emitted by the passkey, magiclink, user, and audit services; sanitized to INTERNAL_ERROR on the wire (passkey/service.go:52; magiclink/service.go:188,281; user/service.go:39; audit/service.go:51; 500 per the pre-move magic-links error table)."],
           ]}
         />
       </Section>
@@ -93,8 +102,27 @@ if err := store.CreateUser(ctx, u); err != nil {
             ["401", "WEBAUTHN_SIGN_COUNT_INVALID", "Sign counter did not advance; possible cloned authenticator."],
             ["404", "WEBAUTHN_CREDENTIAL_NOT_FOUND", "No matching credential for the user."],
             ["409", "WEBAUTHN_CREDENTIAL_EXISTS", "Credential already registered."],
+            ["400", "VALIDATION_ERROR", "Malformed ceremony response, name longer than 128 characters, or bad credential id (passkey/service.go:127,131,216,314; handler/passkey.go:268-272)."],
+            ["401", "UNAUTHENTICATED", "No session on an authed route (handler/passkey.go:93,115,226,259)."],
+            ["401", "INVALID_CREDENTIALS", "Failed verification, unknown user on login, or clone detected (passkey/service.go:160,255,267,281)."],
+            ["400", "INVALID_TOKEN", "Expired or mismatched challenge (passkey/service.go:140,143,225)."],
           ]}
         />
+        <p>HTTP status mapping: autherr/errors.go:123-137.</p>
+        <p>
+          Also possible:{" "}
+          <Link href="/docs/error-reference#security">RATE_LIMIT_EXCEEDED</Link>{" "}
+          (Security);{" "}
+          <Link href="/docs/error-reference#config-infra">DATABASE_ERROR / INTERNAL_ERROR</Link>{" "}
+          (Config &amp; infra).
+        </p>
+        <p>
+          API:{" "}
+          <Link href="/docs/api-reference/identity#passkey-webauthn-ceremonies-credentials">
+            Identity &amp; Auth
+          </Link>{" "}
+          · Guide: <Link href="/docs/passkeys">Passkeys / WebAuthn</Link>
+        </p>
       </Section>
       <Section title="Magic link">
         <EndpointTable
@@ -102,8 +130,37 @@ if err := store.CreateUser(ctx, u); err != nil {
             ["400", "MAGIC_LINK_NOT_ENABLED", "Magic link support is not configured."],
             ["400", "MAGIC_LINK_TOKEN_INVALID", "Unknown, already-used, or tampered magic link token."],
             ["400", "MAGIC_LINK_TOKEN_EXPIRED", "Magic link token past its TTL."],
+            ["400", "INVALID_EMAIL", "Empty email (magiclink/service.go:98; handler/magic_link.go:88)."],
+            ["400", "INVALID_TOKEN", "Empty token in the verify body (handler/magic_link.go:122)."],
+            ["409", "EMAIL_ALREADY_EXISTS", "Mailbox-proof claim conflict (magiclink/service.go:270-271)."],
           ]}
         />
+        <p>
+          Status mapping is centralized in{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr/errors.go:110-137
+          </code>
+          . The handler writes every service error through{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.WriteJSON
+          </code>
+          , so callers get the same {"{"}code, message{"}"} envelope as the rest
+          of the library.
+        </p>
+        <p>
+          Also possible:{" "}
+          <Link href="/docs/error-reference#security">RATE_LIMIT_EXCEEDED</Link>{" "}
+          (Security);{" "}
+          <Link href="/docs/error-reference#config-infra">DATABASE_ERROR / INTERNAL_ERROR</Link>{" "}
+          (Config &amp; infra).
+        </p>
+        <p>
+          API:{" "}
+          <Link href="/docs/api-reference/identity#magiclink-passwordless-email-links">
+            Identity &amp; Auth
+          </Link>{" "}
+          · Guide: <Link href="/docs/magic-links">Magic links</Link>
+        </p>
       </Section>
       <Section title="OAuth">
         <EndpointTable
@@ -147,6 +204,78 @@ if err := store.CreateUser(ctx, u); err != nil {
             never appear in any of these responses or in slog output.
           </p>
         </Callout>
+      </Section>
+      <Section title="User management">
+        <EndpointTable
+          rows={[
+            ["401", "UNAUTHENTICATED", "No session (handler/user.go:103-107,119-123,171-175)."],
+            ["400", "VALIDATION_ERROR", "Bad body, bad email, or trailing data (handler/user.go:144-159; user/service.go:51,65,167)."],
+            ["400", "INVALID_EMAIL", "Malformed or unclaimable address rejected before any transaction work (user/service.go:69-71)."],
+            ["409", "EMAIL_ALREADY_EXISTS", "New address already claimed (user/service.go:89)."],
+            ["404", "USER_NOT_FOUND / NOT_FOUND", "Store lookup misses, propagated through the store (user/service.go:53-55,79)."],
+            ["500", "INTERNAL_ERROR", "Canonical envelope with details withheld (handler/user.go:205-209); nil audit service inside the transaction (user/service.go:153)."],
+          ]}
+        />
+        <p>
+          The canonical <code>{`{"code","message"}`}</code> envelope applies to
+          every error response (CHANGELOG.md:16).
+        </p>
+        <p>
+          Also possible:{" "}
+          <Link href="/docs/error-reference#security">RATE_LIMIT_EXCEEDED</Link>{" "}
+          (Security);{" "}
+          <Link href="/docs/error-reference#config-infra">DATABASE_ERROR</Link>{" "}
+          (Config &amp; infra).
+        </p>
+        <p>
+          API:{" "}
+          <Link href="/docs/api-reference/identity#user-profile-account-lifecycle">
+            Identity &amp; Auth
+          </Link>{" "}
+          · Guide: <Link href="/docs/user-management">User management</Link>
+        </p>
+      </Section>
+      <Section title="Hooks">
+        <KeyTable
+          rows={[
+            ["Sentinel errors", "None at v0.6.0 (API Reference → Core & Config → Hooks)."],
+            ["Non-blocking dispatch", "Always returns nil to the auth path; hook errors are logged (hooks/dispatcher.go:58-99,108-111)."],
+            ["Blocking dispatch", "Returns the hook error to the caller (hooks/dispatcher.go:58-66,108-111)."],
+            ["Panicking hook", "Recovered and converted to an error; blocking mode returns it to the caller (hooks/dispatcher.go:101-107)."],
+            ["Shutdown with expired context", "Returns ctx.Err() when in-flight hooks do not finish in time (hooks/dispatcher.go:116-136)."],
+          ]}
+        />
+        <p>
+          API:{" "}
+          <Link href="/docs/api-reference/core#hooks-lifecycle-dispatcher">
+            Core &amp; Config
+          </Link>{" "}
+          · Guide: <Link href="/docs/hooks">Hooks</Link>
+        </p>
+      </Section>
+      <Section title="Audit logs">
+        <EndpointTable
+          rows={[
+            ["400", "VALIDATION_ERROR", "Invalid limit/offset bounds or a list filter without a user ID (audit/service.go:69,86,91,94,97,130)."],
+            ["401", "UNAUTHENTICATED", "No session (handler/handler.go:666-670)."],
+            ["429", "RATE_LIMIT_EXCEEDED", "Per-user or per-IP audit limiter exceeded (handler/audit.go:72-91)."],
+          ]}
+        />
+        <p>
+          Also possible:{" "}
+          <Link href="/docs/error-reference#config-infra">DATABASE_ERROR</Link>{" "}
+          (Config &amp; infra).
+        </p>
+        <p>
+          API:{" "}
+          <Link href="/docs/api-reference/security-storage#audit-security-event-log">
+            Security &amp; Storage
+          </Link>{" "}
+          · Guide: <Link href="/docs/audit-logs">Audit logs</Link>
+        </p>
+        <p>
+          Concepts: <Link href="/docs/errors">Error handling</Link>
+        </p>
       </Section>
     </div>
   );

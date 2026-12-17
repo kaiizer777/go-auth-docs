@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Callout, Code, KeyTable, PageHeader, Section } from "@/components";
 
 export default function Changelog() {
@@ -79,12 +80,12 @@ cfg.OAuth.StateCookiePath = "/auth"
           <code>{'{"error"}'}</code> bodies. HTTP statuses are preserved through
           the existing code mapping, and messages are the canonical status
           texts. See{" "}
-          <a
+          <Link
             href="/docs/errors"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
           >
             error handling
-          </a>
+          </Link>
           .
         </p>
         <Code
@@ -103,12 +104,12 @@ cfg.OAuth.StateCookiePath = "/auth"
           All 36 <code>/api/auth/*</code> alias routes are removed. Requests to
           those paths now return <code>404 NOT_FOUND</code>; the{" "}
           <code>/auth/*</code> routes are unchanged. See the{" "}
-          <a
+          <Link
             href="/docs/endpoints/core"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
           >
             core endpoint reference
-          </a>
+          </Link>
           .
         </p>
         <Code
@@ -144,12 +145,12 @@ POST   /sessions/rotate -> 404 NOT_FOUND`}
           with <code>totp.NewServiceWithStore</code>, and callers use{" "}
           <code>Service.VerifyBackupCode(ctx, userID, backupCode, clientIP)</code>.
           See{" "}
-          <a
+          <Link
             href="/docs/totp"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
           >
             TOTP / 2FA flows
-          </a>
+          </Link>
           .
         </p>
         <Code
@@ -245,12 +246,26 @@ err = svc.DeleteAccount(ctx, userID, clientIP, userAgent)`}
           Passwordless authentication with registration and login ceremonies,
           credential management endpoints, GORM/MongoDB/SQL storage adapters,
           and security audit/hook integration. See{" "}
-          <a
+          <Link
             href="/docs/passkeys"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
           >
             passkeys
-          </a>
+          </Link>
+          , the{" "}
+          <Link
+            href="/docs/endpoints/passkeys"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            passkey endpoints
+          </Link>
+          , and the{" "}
+          <Link
+            href="/docs/api-reference/identity#passkey-webauthn-ceremonies-credentials"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            identity API passkey section
+          </Link>
           .
         </p>
 
@@ -263,12 +278,26 @@ err = svc.DeleteAccount(ctx, userID, clientIP, userAgent)`}
           fragment-based landing shell. Mailbox proof rechecks the token address
           and prior completion inside the transaction; dispatch failures log
           only a safe code and error type. See{" "}
-          <a
+          <Link
             href="/docs/magic-links"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
           >
             magic links
-          </a>
+          </Link>
+          , the{" "}
+          <Link
+            href="/docs/endpoints/magic-links"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            magic-link endpoints
+          </Link>
+          , and the{" "}
+          <Link
+            href="/docs/api-reference/identity#magiclink-passwordless-email-links"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            identity API magiclink section
+          </Link>
           .
         </p>
 
@@ -280,12 +309,26 @@ err = svc.DeleteAccount(ctx, userID, clientIP, userAgent)`}
           <code>WithHookMode</code>, providing blocking and bounded
           non-blocking dispatchers across auth, OAuth, TOTP, session, and HTTP
           login-failure flows, drained on <code>Auth.Close()</code>. See{" "}
-          <a
+          <Link
             href="/docs/hooks"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
           >
             lifecycle hooks
-          </a>
+          </Link>
+          , the{" "}
+          <Link
+            href="/docs/hooks/reference"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            hooks reference
+          </Link>
+          , and the{" "}
+          <Link
+            href="/docs/api-reference/core#hooks-lifecycle-dispatcher"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            core API hooks section
+          </Link>
           .
         </p>
 
@@ -295,19 +338,47 @@ err = svc.DeleteAccount(ctx, userID, clientIP, userAgent)`}
         <p>
           Self-service user management and security audit log APIs, stores, and
           HTTP endpoints behind session authentication and CSRF protection. See{" "}
-          <a
+          <Link
             href="/docs/user-management"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
           >
             user management
-          </a>{" "}
-          and{" "}
-          <a
+          </Link>
+          , the{" "}
+          <Link
+            href="/docs/endpoints/user"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            user endpoints
+          </Link>
+          , the{" "}
+          <Link
+            href="/docs/api-reference/identity#user-profile-account-lifecycle"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            identity API user section
+          </Link>
+          ,{" "}
+          <Link
             href="/docs/audit-logs"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
           >
             audit logs
-          </a>
+          </Link>
+          , the{" "}
+          <Link
+            href="/docs/endpoints/audit-logs"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            audit-log endpoints
+          </Link>
+          , and the{" "}
+          <Link
+            href="/docs/api-reference/security-storage#audit-security-event-log"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            security &amp; storage API audit section
+          </Link>
           .
         </p>
 
@@ -319,12 +390,12 @@ err = svc.DeleteAccount(ctx, userID, clientIP, userAgent)`}
           30s, validated 1s–60s) bounding request execution in the default
           handler chain, with expired requests receiving a 503 timeout response.
           See{" "}
-          <a
+          <Link
             href="/docs/configuration"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
           >
             configuration
-          </a>
+          </Link>
           . The repository root now ships <code>openapi.yaml</code> describing
           the <code>/auth/*</code> route family plus <code>GET /health</code>{" "}
           with the canonical error schema; a handler test freezes it against the
@@ -842,6 +913,27 @@ if err != nil {
               "7. Handle dispatcher errors",
               "Both dispatcher interfaces return error to the caller; the HTTP layer still answers generic success.",
             ],
+          ]}
+        />
+      </Section>
+      <Section title="Documentation site DX pass">
+        <p>
+          This pass audited the docs webapp itself (router, sidebar, top nav,
+          pager, Changelog, ⌘K search and the &quot;On this page&quot; index)
+          against the v0.6.0 surface. Each row is an audit finding and the fix
+          that landed with it; no library behavior or code sample changed.
+        </p>
+        <KeyTable
+          rows={[
+            ["Redirect alias", "/docs/oauth-extended had three definitions (next.config.ts:8-12, the page, search-index.ts:659-667) → next.config.ts is the single owner; the unreachable page and the search entry are removed."],
+            ["Header quick links", "Guides matched only /docs/getting-started (chrome.tsx:920-924) → prefixes are derived from NAV_SECTIONS and every nav route matches exactly one group."],
+            ["404 copy", "\"docs overview\" pointed at /docs, which redirects (not-found.tsx:12-15) → copy points at the docs home and ⌘K."],
+            ["Nav registration", "Ten v0.6.0 sub-pages were absent from NAV_SECTIONS (nav.ts:37-325) → each is registered right after its parent, so breadcrumbs and the Previous/Next pager resolve them."],
+            ["Search & TOC indexes", "Section entries still described pre-split pages → reconciled with the final pages; scripts/link-check.mjs validates every anchor."],
+            ["TOC seed", "The /docs key described a page that always redirects, and five parent lists kept pre-split Sections (toc-index.ts:394-399) → /docs is removed and every list matches its page in order."],
+            ["Changelog links", "Nine absolute internal links used a raw anchor (changelog/page.tsx:83-323) → converted to next/link; same-page #anchors stay plain anchors."],
+            ["Internal link check", "No checker existed (package.json:1) → scripts/link-check.mjs and npm run link-check."],
+            ["Duplicate nav concepts", "/docs/errors vs /docs/error-reference and /docs/email vs /docs/email-claims read as duplicates → blurbs now state the difference (handling guide vs code catalogue; delivery hooks vs dispatch + ownership)."],
           ]}
         />
       </Section>
