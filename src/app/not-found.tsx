@@ -11,7 +11,7 @@ export default function NotFound() {
       </h1>
       <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-zinc-400">
         The page you are looking for does not exist or was moved. Head back to
-        the docs overview to keep reading.
+        the docs home, or press ⌘K to search every page and heading.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
