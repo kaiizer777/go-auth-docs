@@ -52,6 +52,33 @@ if err := openPool(dsn); err != nil {
 }`}
         />
       </Section>
+      <Section title="Strict request decoding">
+        <p>
+          The shared <code>decodeJSON</code> request decoder rejects JSON
+          bodies carrying undeclared fields and returns a validation error (
+          <code>400 VALIDATION_ERROR</code>) instead of silently ignoring them.
+          Auth, magic-link, and TOTP handlers all use it, so every handler
+          applies the same strict field checking.
+        </p>
+      </Section>
+      <Section title="Request timeout">
+        <p>
+          The <code>RequestTimeout</code> middleware responds{" "}
+          <code>503</code> with a fixed body when a request exceeds{" "}
+          <code>cfg.RequestTimeout</code>:
+        </p>
+        <Code
+          code={`{"code":"INTERNAL_ERROR","message":"request timed out"}`}
+        />
+      </Section>
+      <Section title="Handler envelopes">
+        <p>
+          The user and audit handlers use <code>autherr.WriteJSON</code> like
+          every other handler, so no handler family emits an ad-hoc{" "}
+          <code>{`{"error"}`}</code> body. Server failures keep the generic
+          message, and known auth errors keep their canonical status.
+        </p>
+      </Section>
       <Section title="Core mappings">
         <KeyTable
           rows={[

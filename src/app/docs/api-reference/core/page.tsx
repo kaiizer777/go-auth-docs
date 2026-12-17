@@ -42,12 +42,18 @@ export default function CoreApiReferencePage() {
     Auth           auth.Service
     Session        session.Service
     SessionHandler *handler.SessionHandler
+    User           user.Service
+    Audit          audit.Service
+    Passkey        *passkey.Service
+    MagicLink      magiclink.Service
     // oauth and totp are unexported; access via OAuthService() / TOTPService()
 }
 
 type Option func(*options)
 func WithOAuthProvider(p oauth.Provider) Option
 func WithOAuthRegistry(r oauth.Registry) Option
+func WithHooks(h hooks.Hooks) Option
+func WithHookMode(m hooks.Mode) Option
 func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, error)`}
         />
 
@@ -59,7 +65,7 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
             ],
             [
               "Close() error",
-              "Idempotent shutdown: stops limiter cleanup goroutines, drains emailDispatcher, and closes the store.",
+              "Idempotent shutdown: stops limiter cleanup goroutines, drains emailDispatcher, drains the hook dispatcher, and closes the store.",
             ],
             [
               "Store() db.Store",
@@ -76,6 +82,26 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
             [
               "SessionService() session.Service",
               "Returns the configured session.Service.",
+            ],
+            [
+              "User user.Service",
+              "Self-service profile and account lifecycle service.",
+            ],
+            [
+              "Audit audit.Service",
+              "Security audit log service.",
+            ],
+            [
+              "Passkey *passkey.Service",
+              "WebAuthn / passkey service; nil when WebAuthn is disabled.",
+            ],
+            [
+              "MagicLink magiclink.Service",
+              "Passwordless magic link service; nil when disabled.",
+            ],
+            [
+              "Root limiter options",
+              "WithResendRateLimiters, WithProfileRateLimiters, WithDeleteRateLimiters, WithSessionRateLimiters, WithLogoutRateLimiters, WithPasskeyRegisterRateLimiters, WithAuditRateLimiters, plus their ...IP... variants, supply custom per-endpoint limiters; see /docs/rate-limiting for the full matrix.",
             ],
             [
               "OAuthService() oauth.Service",
@@ -130,7 +156,23 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
             ],
             [
               "OAuthConfig",
-              "Providers map, typed provider sections (Microsoft, Facebook, Discord, X), StateCookieName, StateCookiePath, StateTTL, StateSecret (min 32 bytes), TokenKEK, CallbackBaseURL, StateCookieSameSite.",
+              "Providers map, typed provider sections (Microsoft, Facebook, Discord, X), StateCookieName, StateCookiePath, StateTTL, StateSecret (min 32 bytes), TokenKEK, CallbackBaseURL, StateCookieSameSite. StateCookiePath follows the same cover-/auth rule as SessionCookiePath and fails with autherr.ErrOAuthStateCookiePathInvalid.",
+            ],
+            [
+              "RequestTimeout (30s)",
+              "Per-request execution deadline in the default handler chain. Zero resolves to the 30s default, the accepted range is 1s-60s, and the guard cannot be disabled by configuration. Expiry produces a 503 timeout response.",
+            ],
+            [
+              "SessionCookiePath (\"/\")",
+              "Cookie Path for the session; must cover the mounted /auth family. / and /auth are accepted; narrower values such as /auth/oauth are rejected with autherr.ErrSessionCookiePathInvalid.",
+            ],
+            [
+              "WebAuthnConfig",
+              "Enabled, RPID, RPDisplayName, RPOrigins, ChallengeTTL (5m default, 1m-30m), UserVerification (\"preferred\" or \"required\").",
+            ],
+            [
+              "MagicLinkConfig",
+              "Enabled, TokenTTL (15m default, 5m-60m), RateLimitWindow (15m), RateLimitMax (5), RateLimitIPMax (20).",
             ],
             [
               "TOTPConfig",
@@ -225,11 +267,14 @@ type AuthSessionService interface {
 }
 type SessionGetter interface { GetSession(ctx context.Context, rawID string) (*session.Session, error) }
 func NewSessionHandler(svc session.Service, cfg *config.Config) *SessionHandler
+func NewUserHandler(svc user.Service, resolver *ratelimit.IPResolver, opts ...UserOption) *UserHandler
+func NewAuditHandler(svc audit.Service, opts ...AuditOption) *AuditHandler
 
 // Middleware
 func RequireAuth(sessionSvc SessionGetter, cfg *config.Config) func(http.Handler) http.Handler
 func CORS(cfg config.Config) func(http.Handler) http.Handler
 func SecurityHeaders(cfg *config.Config) func(http.Handler) http.Handler
+func RequestTimeout(d time.Duration) func(http.Handler) http.Handler
 func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
         />
 
@@ -254,15 +299,15 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
             ],
             [
               "WithRateLimiters(login, reset, signup)",
-              "Attaches account-tier *ratelimit.Limiter instances.",
+              "Attaches account-tier ratelimit.RateLimiter instances.",
             ],
             [
               "WithIPRateLimiters(loginIP, resetIP, signupIP)",
-              "Attaches IP-tier *ratelimit.Limiter instances.",
+              "Attaches IP-tier ratelimit.RateLimiter instances.",
             ],
             [
               "WithOAuthIPLimiters(oauthIP)",
-              "Attaches an IP-tier *ratelimit.Limiter for OAuth initiate/callback routes.",
+              "Attaches an IP-tier ratelimit.RateLimiter for OAuth initiate/callback routes.",
             ],
             [
               "WithTOTPService(svc)",
@@ -270,10 +315,60 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
             ],
             [
               "WithTOTPLimiter(limiter)",
-              "Attaches a *ratelimit.Limiter for TOTP verification routes.",
+              "Accepts a ratelimit.RateLimiter for TOTP verification routes.",
+            ],
+            [
+              "RequestTimeout(d)",
+              "Wraps the chain with http.TimeoutHandler; expiry writes 503 with the fixed body {\"code\":\"INTERNAL_ERROR\",\"message\":\"request timed out\"}.",
+            ],
+            [
+              "NewUserHandler(svc, resolver, opts...)",
+              "0.6.0 removed the config.Config parameter; resolver may be nil (socket peer). Options: WithUserConfig, WithUserProfileLimiters, WithUserProfileIPLimiters, WithUserDeleteLimiters, WithUserDeleteIPLimiters. It passes the resolved client IP and user agent into user.Service.UpdateProfile / DeleteAccount, whose signatures gained those parameters in 0.6.0; profile responses carry Cache-Control: no-store.",
+            ],
+            [
+              "NewAuditHandler(svc, opts...)",
+              "0.6.0 removed the config.Config parameter. Options: WithAuditHandlerIPResolver, WithAuditHandlerLimiters, WithAuditHandlerIPLimiters.",
+            ],
+            [
+              "WithUserService(us)",
+              "Attaches a user.Service for the self-service profile and account lifecycle endpoints.",
+            ],
+            [
+              "WithAuditService(as)",
+              "Attaches an audit.Service for the security audit log endpoint.",
+            ],
+            [
+              "WithPasskeyService(ps)",
+              "Attaches a *passkey.Service for the WebAuthn / passkey routes.",
+            ],
+            [
+              "WithMagicLinkService(svc)",
+              "Attaches a magiclink.Service for the passwordless magic link routes.",
+            ],
+            [
+              "WithIPResolver(r)",
+              "Injects a proxy-aware *ratelimit.IPResolver for client IP extraction.",
+            ],
+            [
+              "WithHookDispatcher(d)",
+              "Injects a *hooks.Dispatcher for lifecycle hook callbacks.",
+            ],
+            [
+              "Dedicated limiter options",
+              "WithResendLimiters, WithProfileLimiters, WithDeleteLimiters, WithSessionLimiters, WithLogoutLimiters, WithPasskeyRegisterLimiters, WithAuditLimiters, WithMagicLinkLimiters, and their IP-tier variants; see /docs/rate-limiting.",
             ],
           ]}
         />
+
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">handler.New</code>{" "}
+          wraps the mux with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">SecurityHeaders</code>,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">CORS</code>,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">RequestTimeout</code>, and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Recovery</code> in
+          that order.
+        </p>
 
         <h3 className="pt-2 text-sm font-semibold text-zinc-200">
           Context helpers
@@ -373,12 +468,12 @@ func WriteHTTP(w http.ResponseWriter, err error)`}
             [
               "400",
               "Bad Request",
-              "PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, PASSWORD_TOO_COMMON, INVALID_EMAIL, VALIDATION_ERROR, INVALID_TOKEN, TOKEN_EXPIRED, OAUTH_CALLBACK_FAILED, OAUTH_CODE_INVALID, OAUTH_EMAIL_UNVERIFIED, OAUTH_EMAIL_REQUIRED, OAUTH_TENANT_INVALID, TOTP_NOT_ENROLLED, TOTP_CODE_INVALID, TOTP_CODE_REPLAYED, TOTP_BACKUP_CODE_INVALID, DATABASE_UNSUPPORTED",
+              "PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, PASSWORD_TOO_COMMON, INVALID_EMAIL, VALIDATION_ERROR, INVALID_TOKEN, TOKEN_EXPIRED, OAUTH_CALLBACK_FAILED, OAUTH_CODE_INVALID, OAUTH_EMAIL_UNVERIFIED, OAUTH_EMAIL_REQUIRED, OAUTH_TENANT_INVALID, TOTP_NOT_ENROLLED, TOTP_CODE_INVALID, TOTP_CODE_REPLAYED, TOTP_BACKUP_CODE_INVALID, DATABASE_UNSUPPORTED, WEBAUTHN_NOT_ENABLED, WEBAUTHN_CHALLENGE_INVALID, WEBAUTHN_CHALLENGE_EXPIRED, MAGIC_LINK_NOT_ENABLED, MAGIC_LINK_TOKEN_INVALID, MAGIC_LINK_TOKEN_EXPIRED",
             ],
             [
               "401",
               "Unauthorized",
-              "INVALID_CREDENTIALS, UNAUTHENTICATED, SESSION_NOT_FOUND, SESSION_EXPIRED, SESSION_INVALID, MFA_REQUIRED, MFA_INVALID_CODE, TWO_FACTOR_TOKEN_INVALID, TWO_FACTOR_TOKEN_EXPIRED, OAUTH_ID_TOKEN_INVALID, OAUTH_REAUTH_REQUIRED",
+              "INVALID_CREDENTIALS, UNAUTHENTICATED, SESSION_NOT_FOUND, SESSION_EXPIRED, SESSION_INVALID, MFA_REQUIRED, MFA_INVALID_CODE, TWO_FACTOR_TOKEN_INVALID, TWO_FACTOR_TOKEN_EXPIRED, OAUTH_ID_TOKEN_INVALID, OAUTH_REAUTH_REQUIRED, WEBAUTHN_VERIFICATION_FAILED, WEBAUTHN_SIGN_COUNT_INVALID",
             ],
             [
               "403",
@@ -388,7 +483,7 @@ func WriteHTTP(w http.ResponseWriter, err error)`}
             [
               "404",
               "Not Found",
-              "NOT_FOUND, USER_NOT_FOUND, TOKEN_NOT_FOUND, OAUTH_ACCOUNT_NOT_LINKED, OAUTH_PROVIDER_NOT_FOUND",
+              "NOT_FOUND, USER_NOT_FOUND, TOKEN_NOT_FOUND, OAUTH_ACCOUNT_NOT_LINKED, OAUTH_PROVIDER_NOT_FOUND, WEBAUTHN_CREDENTIAL_NOT_FOUND",
             ],
             [
               "405",
@@ -398,7 +493,7 @@ func WriteHTTP(w http.ResponseWriter, err error)`}
             [
               "409",
               "Conflict",
-              "USER_ALREADY_EXISTS, EMAIL_ALREADY_EXISTS, OAUTH_ACCOUNT_ALREADY_LINKED, OAUTH_ACCOUNT_LINK_CONFLICT, TOTP_ALREADY_ENABLED",
+              "USER_ALREADY_EXISTS, EMAIL_ALREADY_EXISTS, OAUTH_ACCOUNT_ALREADY_LINKED, OAUTH_ACCOUNT_LINK_CONFLICT, TOTP_ALREADY_ENABLED, WEBAUTHN_CREDENTIAL_EXISTS",
             ],
             [
               "429",
@@ -423,10 +518,18 @@ func WriteHTTP(w http.ResponseWriter, err error)`}
             [
               "503",
               "Service Unavailable",
-              "DATABASE_UNAVAILABLE",
+              "DATABASE_UNAVAILABLE, INTERNAL_ERROR (request timeout body only)",
             ],
           ]}
         />
+
+        <p>
+          The user and audit handlers now serialize errors through{" "}
+          <code className="font-mono text-[12px]">autherr.WriteJSON</code>, so
+          their responses use the canonical envelope instead of ad-hoc{" "}
+          <code className="font-mono text-[12px]">{"{\"error\"}"}</code> bodies,
+          and known auth errors keep their canonical status.
+        </p>
 
         <Callout variant="warning" title="Wire sanitization rules in WriteJSON">
           <p>
@@ -449,6 +552,13 @@ func WriteHTTP(w http.ResponseWriter, err error)`}
               {"{\"code\":\"INTERNAL_ERROR\",\"message\":\"internal server error\"}"}
             </code>
             .
+          </p>
+          <p>
+            <code className="font-mono text-[12px]">RequestTimeout</code> is the
+            one response whose status (503) is fixed by the middleware body
+            while its <code className="font-mono text-[12px]">code</code> field
+            is{" "}
+            <code className="font-mono text-[12px]">INTERNAL_ERROR</code>.
           </p>
         </Callout>
 

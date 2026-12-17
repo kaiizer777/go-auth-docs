@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   Callout,
   Code,
+  EndpointTable,
   JsonDrawer,
   KeyTable,
   PageHeader,
@@ -12,7 +13,7 @@ import {
 export const metadata: Metadata = {
   title: "Auth flows — go-auth",
   description:
-    "End-to-end signup, email verification, cookie and bearer login, TOTP 2FA challenges, OAuth callbacks, password reset, and session revocation with Go and React TypeScript examples.",
+    "End-to-end signup, email verification, cookie and bearer login, TOTP 2FA challenges, magic link and passkey login, OAuth callbacks, password reset, and session revocation with Go and React TypeScript examples.",
 };
 
 export default function AuthFlows() {
@@ -21,7 +22,7 @@ export default function AuthFlows() {
       <PageHeader
         kicker="Guides"
         title="Auth flows"
-        lede="End-to-end signup, verification, login, session, logout, TOTP challenge, and OAuth callback flows."
+        lede="End-to-end signup, verification, login, session, logout, TOTP challenge, magic link, passkey, and OAuth callback flows."
       />
       <Section title="Signup to session">
         <KeyTable
@@ -155,6 +156,114 @@ if err != nil {
           password login would. The callback route is exempt from CSRF like
           other pre-auth entry points; session transport binding applies from
           there on.
+        </p>
+      </Section>
+
+      <Section title="Magic link login">
+        <p>
+          Magic link login replaces the password with a single-use emailed
+          token. Initiation is anti-enumerating: the response is the same
+          whether or not the account exists.
+        </p>
+        <EndpointTable
+          rows={[
+            [
+              "POST",
+              "/auth/magic-link",
+              'Pre-auth CSRF; body {"email"}; 200 generic message on success; 429 on rate limit; MAGIC_LINK_NOT_ENABLED when disabled.',
+            ],
+            [
+              "GET",
+              "/auth/magic-link/verify",
+              "Token-free landing shell served by Handler.ServeMagicLinkLanding.",
+            ],
+            [
+              "POST",
+              "/auth/magic-link/verify",
+              'Body {"token"}; pre-auth CSRF; cookie session or TOTP handoff.',
+            ],
+          ]}
+        />
+        <div className="space-y-2">
+          <JsonDrawer
+            title="POST /auth/magic-link/verify (TOTP handoff)"
+            status={200}
+            statusLabel="OK"
+            data={{
+              two_factor_required: true,
+              challenge_token:
+                "8f3c2a9b4e1d7f06c5a2b8e4d1f9073a6c5b4e2d1f8a9c7b6e5d4c3b2a1f0e9d",
+              expires_in: 600,
+            }}
+          />
+        </div>
+        <p>
+          Both POST routes are strict JSON through the shared{" "}
+          <code className="font-mono text-[13px] text-zinc-200">decodeJSON</code>{" "}
+          helper. Verify responses send{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            Cache-Control: no-store, private
+          </code>{" "}
+          and issue cookie sessions only (
+          <code className="font-mono text-[13px] text-zinc-200">
+            db.SessionTypeCookie
+          </code>
+          ).
+        </p>
+        <p>
+          Full guide:{" "}
+          <Link href="/docs/magic-links" className="text-emerald-300 hover:underline">
+            magic links
+          </Link>
+          .
+        </p>
+      </Section>
+
+      <Section title="Passkey login and registration">
+        <p>
+          Passkeys are WebAuthn credentials. Registration and credential
+          management require a session; login is a pre-auth, discoverable
+          ceremony.
+        </p>
+        <p>Authenticated (session; CSRF on state-changing requests):</p>
+        <EndpointTable
+          rows={[
+            [
+              "POST",
+              "/auth/passkeys/register/begin",
+              "Returns creation options for a new credential.",
+            ],
+            [
+              "POST",
+              "/auth/passkeys/register/finish?name=",
+              "Stores the credential under the optional name.",
+            ],
+            ["GET", "/auth/passkeys", "Lists the user's credentials."],
+            ["DELETE", "/auth/passkeys/{id}", "Deletes one credential."],
+          ]}
+        />
+        <p>Pre-auth (pre-auth CSRF), discoverable login:</p>
+        <EndpointTable
+          rows={[
+            [
+              "POST",
+              "/auth/passkeys/login/begin",
+              "Returns assertion options; any email in the body is ignored.",
+            ],
+            [
+              "POST",
+              "/auth/passkeys/login/finish",
+              "Completes the ceremony and issues a session.",
+            ],
+          ]}
+        />
+        <p>
+          Because login begin always starts a discoverable ceremony, it never
+          reveals whether an account exists. Full guide:{" "}
+          <Link href="/docs/passkeys" className="text-emerald-300 hover:underline">
+            passkeys
+          </Link>
+          .
         </p>
       </Section>
 

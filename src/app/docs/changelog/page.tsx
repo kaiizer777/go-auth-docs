@@ -6,8 +6,463 @@ export default function Changelog() {
       <PageHeader
         kicker="Changelog"
         title="Changelog"
-        lede="Release notes and migration guidance for GO-Auth. v0.5.0 removes the compatibility shims kept for older releases, tightens fail-closed defaults, and adds a resend-verification endpoint."
+        lede="Release notes and migration guidance for GO-Auth. v0.6.0 adds passkeys, magic links, lifecycle hooks, user management, and audit logs, and removes the /api/auth aliases and legacy /sessions routes. The v0.5.0 record below is kept as history."
       />
+      <Section title="v0.6.0">
+        <p>
+          v0.6.0 is a breaking release. Eight behaviour changes need code or
+          configuration migration before you bump the module pin: cookie paths
+          that must cover <code>/auth</code>, the canonical error envelope on
+          user and audit handlers, the removed <code>/api/auth</code> aliases
+          and legacy <code>/sessions</code> routes, removed TOTP backup-code
+          helpers and the new <code>HashParams</code> constructor, and updated
+          user/audit handler and <code>user.Service</code> signatures.
+          Passkeys, magic links, lifecycle hooks, user management, and audit
+          logs are new.
+        </p>
+        <Callout variant="warning" title="Read the breaking changes first">
+          <p>
+            Do not bump to v0.6.0 until you have worked through the{" "}
+            <a
+              href="#v0-6-0-breaking-changes"
+              className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+            >
+              breaking changes
+            </a>{" "}
+            below and the{" "}
+            <a
+              href="#upgrading-from-v0-5-0"
+              className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+            >
+              upgrade checklist
+            </a>
+            . Removed routes and helpers fail with 404 or a compile error, not a
+            warning.
+          </p>
+        </Callout>
+      </Section>
+      <Section title="v0.6.0 breaking changes">
+        <p>
+          Each topic below names the removed or changed surface, shows the old
+          shape and the v0.6.0 replacement, and states what fails if you skip
+          the migration.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          1. Cookie paths must cover /auth
+        </h3>
+        <p>
+          <code>SessionCookiePath</code> and <code>OAuth.StateCookiePath</code>{" "}
+          now accept <code>/</code> (the default) or <code>/auth</code>. A
+          narrower value such as <code>/auth/oauth</code> is rejected at
+          validation instead of silently dropping the cookie on the other
+          routes. If you set a narrower path, expire the existing session cookie
+          at its previous <code>Path</code> and <code>Domain</code>, or change{" "}
+          <code>SessionCookieName</code> to force re-login; otherwise the stale,
+          more-specific cookie shadows the new one until it expires.
+        </p>
+        <Code
+          lang="go"
+          code={`// Cookie path fields only — never log or hard-code a cookie value.
+cfg.SessionCookiePath = "/auth"   // "/" (default) or "/auth"
+cfg.OAuth.StateCookiePath = "/auth"
+// A narrower path such as "/auth/oauth" fails Config.Validate.`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          2. User and audit handler errors use the canonical envelope
+        </h3>
+        <p>
+          User and audit handler error responses now use the canonical{" "}
+          <code>{'{"code","message"}'}</code> envelope via{" "}
+          <code>autherr.WriteJSON</code>, replacing ad-hoc{" "}
+          <code>{'{"error"}'}</code> bodies. HTTP statuses are preserved through
+          the existing code mapping, and messages are the canonical status
+          texts. See{" "}
+          <a
+            href="/docs/errors"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            error handling
+          </a>
+          .
+        </p>
+        <Code
+          lang="http"
+          code={`// before
+{"error":"..."}
+
+// after
+{"code":"VALIDATION_ERROR","message":"..."}`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          3. /api/auth/* removed
+        </h3>
+        <p>
+          All 36 <code>/api/auth/*</code> alias routes are removed. Requests to
+          those paths now return <code>404 NOT_FOUND</code>; the{" "}
+          <code>/auth/*</code> routes are unchanged. See the{" "}
+          <a
+            href="/docs/endpoints/core"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            core endpoint reference
+          </a>
+          .
+        </p>
+        <Code
+          lang="http"
+          code={`GET /api/auth/...  -> 404 NOT_FOUND
+GET /auth/...      -> unchanged`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          4. Legacy /sessions/* removed
+        </h3>
+        <p>
+          The legacy session routes are removed and now return{" "}
+          <code>404 NOT_FOUND</code>; session routes remain available under{" "}
+          <code>/auth</code>.
+        </p>
+        <Code
+          lang="http"
+          code={`GET    /sessions/me     -> 404 NOT_FOUND
+DELETE /sessions/me     -> 404 NOT_FOUND
+GET    /sessions        -> 404 NOT_FOUND
+DELETE /sessions        -> 404 NOT_FOUND
+POST   /sessions/rotate -> 404 NOT_FOUND`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          5. TOTP backup-code helpers removed
+        </h3>
+        <p>
+          The exported <code>totp.HashBackupCodes</code> and{" "}
+          <code>totp.VerifyAndConsumeBackupCode</code> functions are gone.
+          Hashing and verification now run through the TOTP service constructed
+          with <code>totp.NewServiceWithStore</code>, and callers use{" "}
+          <code>Service.VerifyBackupCode(ctx, userID, backupCode, clientIP)</code>.
+          See{" "}
+          <a
+            href="/docs/totp"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            TOTP / 2FA flows
+          </a>
+          .
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+hash := totp.HashBackupCodes(codes)
+ok := totp.VerifyAndConsumeBackupCode(...)
+
+// after
+ok, err := totpSvc.VerifyBackupCode(ctx, userID, backupCode, clientIP)`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          6. TOTP constructor takes crypto.HashParams
+        </h3>
+        <p>
+          <code>totp.NewServiceWithStore</code> now takes{" "}
+          <code>crypto.HashParams</code> as its third parameter, between the
+          TOTP config and the limiter. The parameters are validated at
+          construction and invalid values return <code>CodeInvalidConfig</code>.
+          <code>crypto.HashParams</code> is{" "}
+          <code>
+            {"{Memory, Time, Parallelism, SaltLength, KeyLength}"}
+          </code>
+          , defaulted by <code>crypto.DefaultHashParams()</code>; per-service
+          parameters replace the old process-wide Argon2 state.
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+svc, err := totp.NewServiceWithStore(store, cfg.TOTP, limiter, logger)
+
+// after
+hashParams := crypto.DefaultHashParams()
+svc, err := totp.NewServiceWithStore(store, cfg.TOTP, hashParams, limiter, logger)
+if err != nil {
+    // CodeInvalidConfig for invalid parameters
+}`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          7. User and audit handler constructors updated
+        </h3>
+        <p>
+          <code>
+            NewUserHandler(svc, resolver *ratelimit.IPResolver, opts
+            ...UserOption)
+          </code>{" "}
+          and <code>NewAuditHandler(svc, opts ...AuditOption)</code> no longer
+          take a <code>config.Config</code> argument, which was never used. The
+          variadic options supply custom limiters.
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+userH := handler.NewUserHandler(cfg, svc, limiter)
+auditH := handler.NewAuditHandler(cfg, svc)
+
+// after
+userH := handler.NewUserHandler(svc, resolver)
+auditH := handler.NewAuditHandler(svc)`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          8. user.Service profile and deletion calls take IP and user-agent
+        </h3>
+        <p>
+          <code>UpdateProfile</code> and <code>DeleteAccount</code> now take the
+          resolved client IP and the request user agent, so audit entries record
+          who performed the operation.
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+view, err := svc.UpdateProfile(ctx, userID, req)
+err = svc.DeleteAccount(ctx, userID)
+
+// after
+view, err := svc.UpdateProfile(ctx, userID, req, clientIP, userAgent)
+err = svc.DeleteAccount(ctx, userID, clientIP, userAgent)`}
+        />
+      </Section>
+      <Section title="v0.6.0 added">
+        <p>
+          v0.6.0 adds several new surfaces on top of the existing auth stack,
+          plus a request timeout and a published OpenAPI specification.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Passkeys / WebAuthn
+        </h3>
+        <p>
+          Passwordless authentication with registration and login ceremonies,
+          credential management endpoints, GORM/MongoDB/SQL storage adapters,
+          and security audit/hook integration. See{" "}
+          <a
+            href="/docs/passkeys"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            passkeys
+          </a>
+          .
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Magic links
+        </h3>
+        <p>
+          Passwordless email login with anti-enumeration initiation, single-use
+          token verification, TOTP 2FA handoff, rate limiting, and a
+          fragment-based landing shell. Mailbox proof rechecks the token address
+          and prior completion inside the transaction; dispatch failures log
+          only a safe code and error type. See{" "}
+          <a
+            href="/docs/magic-links"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            magic links
+          </a>
+          .
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Lifecycle hooks
+        </h3>
+        <p>
+          Typed <code>hooks.Hooks</code> with <code>WithHooks</code> and{" "}
+          <code>WithHookMode</code>, providing blocking and bounded
+          non-blocking dispatchers across auth, OAuth, TOTP, session, and HTTP
+          login-failure flows, drained on <code>Auth.Close()</code>. See{" "}
+          <a
+            href="/docs/hooks"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            lifecycle hooks
+          </a>
+          .
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          User management and audit logs
+        </h3>
+        <p>
+          Self-service user management and security audit log APIs, stores, and
+          HTTP endpoints behind session authentication and CSRF protection. See{" "}
+          <a
+            href="/docs/user-management"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            user management
+          </a>{" "}
+          and{" "}
+          <a
+            href="/docs/audit-logs"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            audit logs
+          </a>
+          .
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Request timeout and OpenAPI
+        </h3>
+        <p>
+          <code>config.Config</code> gains <code>RequestTimeout</code> (default
+          30s, validated 1s–60s) bounding request execution in the default
+          handler chain, with expired requests receiving a 503 timeout response.
+          See{" "}
+          <a
+            href="/docs/configuration"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            configuration
+          </a>
+          . The repository root now ships <code>openapi.yaml</code> describing
+          the <code>/auth/*</code> route family plus <code>GET /health</code>{" "}
+          with the canonical error schema; a handler test freezes it against the
+          registered route surface.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Rate limiting, paging, and examples
+        </h3>
+        <KeyTable
+          rows={[
+            ["Account deletion", "Dedicated per-user and per-IP limiters (defaults sized like existing endpoint families, no new config surface); 429 before store work."],
+            ["Profile updates", "Dedicated per-user and per-IP limiters with defaults sized like signup; root and handler options supply custom limiters."],
+            ["Session endpoints", "Dedicated per-user and per-IP limiters; 429 with Retry-After before store work, and throttled logout or invalidate-all do not clear cookies."],
+            ["Audit log paging", "Listing accepts an offset query parameter for paging beyond the first page."],
+            ["examples/quickstart-api", "Runnable single-file API on Postgres via the GORM store, with docker compose, documented CSRF/cookie flows, and a CI build-and-vet check."],
+          ]}
+        />
+      </Section>
+      <Section title="v0.6.0 fixed">
+        <p>
+          The fixed items are grouped into six themes: audit log hardening,
+          cache and cookie hygiene, handler and decoder robustness,
+          email-change and account security, passkey hardening, and store parity
+          with release tooling.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Audit log hardening
+        </h3>
+        <KeyTable
+          rows={[
+            ["Entry validation", "Nil entries are rejected, and a nil user ID or an event type, IP address, or user agent longer than 128, 64, or 512 bytes fails before any store call, consistently on every backend."],
+            ["Listing", "Empty results return [] instead of null; a filter with no user ID is rejected; offsets above the bound are rejected and clamped in the service; listing is rate limited per user and per IP."],
+            ["Responses and storage", "Listings send Cache-Control: no-store; the MySQL metadata TEXT default is removed; profile-update and account-deletion audit writes run inside the main transaction, so a failed audit write rolls back the mutation."],
+          ]}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Cache and cookie hygiene
+        </h3>
+        <p>
+          Login, session, TOTP status, passkey, profile, and logout responses now
+          send <code>Cache-Control: no-store</code>. Cookie writers and handler
+          construction fall back to <code>Path &quot;/&quot;</code> for invalid
+          or non-covering session and OAuth state cookie paths. Protected routes
+          authenticate before CSRF validation, and unsafe requests reject an
+          Origin (or Referer-derived origin) that matches neither{" "}
+          <code>AllowedOrigins</code> nor the request host. Session cookie
+          writers and readers tolerate a nil or partial config.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Handler and decoder robustness
+        </h3>
+        <KeyTable
+          rows={[
+            ["Panic recovery", "The default handler chain recovers handler panics and returns the generic internal-error response instead of dropping the connection."],
+            ["Strict decoding", "decodeJSON rejects undeclared fields; profile updates reject trailing data and nil bodies with 400 VALIDATION_ERROR."],
+            ["Error text", "User and audit handlers return a generic internal-error message; known auth errors keep their canonical HTTP status."],
+            ["Logout and rotation", "The fallback logout route is rate limited per IP and per user; session rotate logs CSRF cookie issuance failures."],
+          ]}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Email-change and account security
+        </h3>
+        <p>
+          A successful email change deletes all outstanding verification and
+          password-reset tokens for the account and revokes every session with a
+          credential-version bump, both in the same transaction, so tokens
+          mailed to the old address and sessions minted before the change stop
+          working.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Passkey hardening
+        </h3>
+        <p>
+          <code>BeginLogin</code> decodes non-empty bodies through the shared
+          decoder (unknown-field and trailing-data rejection, 1 MiB bound),
+          credential lists send no-store, and list/delete and registration
+          endpoints are rate limited per IP and per user. Login, magic-link, and
+          OAuth two-step flows use separate per-step rate-limit keys.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Store parity and release tooling
+        </h3>
+        <p>
+          GORM user deletion sweeps every user-owned child row in the delete
+          transaction, matching Mongo and memstore on schemas without
+          foreign-key cascades, and the in-memory audit store rejects duplicate
+          IDs. A route-surface enumeration test covers all 77 registrations.
+        </p>
+      </Section>
+      <Section title="Upgrading from v0.5.0">
+        <KeyTable
+          rows={[
+            [
+              "1. Bump the pins",
+              "go get github.com/kaiizer777/go-auth@v0.6.0 plus the db/gorm, db/mongo, or tests submodule at @v0.6.0.",
+            ],
+            [
+              "2. Fix cookie paths",
+              "SessionCookiePath and OAuth.StateCookiePath must be / or /auth. Expire the old cookie at its old Path/Domain, or rename SessionCookieName.",
+            ],
+            [
+              "3. Update TOTP construction",
+              "Pass crypto.HashParams to totp.NewServiceWithStore, handle CodeInvalidConfig, and replace the removed backup-code helpers with Service.VerifyBackupCode.",
+            ],
+            [
+              "4. Update handler constructors",
+              "Drop the config.Config argument from NewUserHandler and NewAuditHandler, and pass an IP resolver to NewUserHandler.",
+            ],
+            [
+              "5. Update user.Service calls",
+              "Pass client IP and user agent to UpdateProfile and DeleteAccount.",
+            ],
+            [
+              "6. Replace removed routes",
+              "Move /api/auth/* and /sessions/* callers to /auth/*.",
+            ],
+            [
+              "7. Handle the canonical envelope",
+              "User and audit responses return {\"code\",\"message\"}; parse that shape instead of {\"error\"}.",
+            ],
+            [
+              "8. Review limits and timeouts",
+              "Account-deletion, profile, and session endpoints are rate limited; RequestTimeout defaults to 30s (1s–60s).",
+            ],
+            [
+              "9. Adopt the new surfaces",
+              "Wire passkeys, magic links, lifecycle hooks, user management, and audit logs where you need them.",
+            ],
+          ]}
+        />
+      </Section>
       <Section title="v0.5.0">
         <p>
           v0.5.0 is a breaking release. Eight behaviour changes need code or

@@ -12,7 +12,7 @@ import {
 export const metadata: Metadata = {
   title: "Middleware — go-auth",
   description:
-    "RequireAuth transport binding, CSRF Double Submit middleware, SecurityHeaders, CORS allowlist, net/http/Chi/Gin wiring order, and typed React CSRF client.",
+    "RequireAuth transport binding, CSRF Double Submit middleware, SecurityHeaders, CORS allowlist, request-timeout middleware, net/http/Chi/Gin wiring order, and typed React CSRF client.",
 };
 
 export default function Middleware() {
@@ -90,7 +90,11 @@ mux.Handle("/api/profile", protected)`}
           <code>X-CSRF-Token</code> header matching the 64-hex{" "}
           <code>cfg.CSRFCookieName</code> cookie. Safe methods (
           <code>GET</code>, <code>HEAD</code>, <code>OPTIONS</code>,{" "}
-          <code>TRACE</code>) ensure the CSRF cookie exists.
+          <code>TRACE</code>) ensure the CSRF cookie exists. Unsafe requests
+          reject a present <code>Origin</code> (or a <code>Referer</code>
+          -derived origin when <code>Origin</code> is absent) that matches
+          neither <code>AllowedOrigins</code> nor the request host (
+          <code>CHANGELOG.md:80</code>).
         </p>
         <KeyTable
           rows={[
@@ -105,6 +109,10 @@ mux.Handle("/api/profile", protected)`}
             [
               "Ambiguous transport rejection",
               "Sending X-Auth-Type: bearer together with a session cookie is rejected with 403 CSRF_TOKEN_INVALID.",
+            ],
+            [
+              "Auth before CSRF",
+              "Protected routes authenticate before CSRF validation, so an unauthenticated request receives 401 UNAUTHENTICATED instead of 403 CSRF_TOKEN_INVALID (CHANGELOG.md:78; handler/handler.go:618-623).",
             ],
             [
               "OAuth exemption",
@@ -182,7 +190,12 @@ mux.Handle("/api/profile", protected)`}
           >
             OAuth callbacks
           </Link>{" "}
-          outside CSRF.
+          outside CSRF. The default handler chain is{" "}
+          <code>
+            SecurityHeaders(&amp;cfg) → CORS(cfg) → RequestTimeout(cfg.RequestTimeout)
+            → Recovery(logger) → mux
+          </code>{" "}
+          (<code>handler/handler.go:441-445</code>).
         </p>
 
         <Code
@@ -272,6 +285,45 @@ r.Any("/auth/oauth/*path", gin.WrapH(oauthHandler))`,
             },
           ]}
         />
+      </Section>
+
+      <Section title="Request timeout">
+        <p>
+          <code>handler.RequestTimeout(d)</code> wraps the next handler in{" "}
+          <code>http.TimeoutHandler</code>. On expiry it answers{" "}
+          <code>503</code> with a fixed JSON envelope: an{" "}
+          <code>autherr.Response</code> with code{" "}
+          <code>INTERNAL_ERROR</code> and message{" "}
+          <code>request timed out</code>, plus{" "}
+          <code>Content-Type: application/json</code>. It is third in the
+          default chain, after <code>CORS(cfg)</code> and before{" "}
+          <code>Recovery(logger)</code>.
+        </p>
+        <KeyTable
+          rows={[
+            [
+              "handler.RequestTimeout(d)",
+              "Wraps the next handler in http.TimeoutHandler; on expiry writes 503 with a fixed JSON envelope (autherr.Response, code INTERNAL_ERROR, message \"request timed out\") and Content-Type: application/json.",
+            ],
+            [
+              "Default and clamp",
+              "Non-positive values normalize to config.DefaultRequestTimeout (30s); values above config.MaxRequestTimeout (60s) clamp to 60s.",
+            ],
+            [
+              "Config validation",
+              "config.Config.RequestTimeout is validated to 1s-60s; zero becomes the 30s default.",
+            ],
+          ]}
+        />
+        <Callout variant="warning" title="The deadline does not stop your handler">
+          <p>
+            The timeout cancels the request context and writes the 503 response,
+            but it cannot forcibly stop a handler goroutine that ignores{" "}
+            <code>ctx.Done()</code>. Long-running work must check the context to
+            actually stop; otherwise it keeps running and consuming resources
+            after the client already received the timeout response.
+          </p>
+        </Callout>
       </Section>
 
       <Section title="Typed React CSRF client">

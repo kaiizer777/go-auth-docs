@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Callout, Code, EndpointTable, KeyTable, PageHeader, Section } from "@/components";
 
 export default function Security() {
@@ -43,17 +44,17 @@ h := handler.SecurityHeaders(&cfg)(handler.CORS(cfg)(mux))`}
         <KeyTable
           rows={[
             ["Token", "32 CSPRNG bytes, hex-encoded; constant-time compared."],
-            ["GET /auth/csrf (+ /api/auth/csrf alias)", "Pre-auth acquisition; reuses a valid cookie to avoid multi-tab overwrites."],
+            ["GET /auth/csrf", "Pre-auth acquisition; reuses a valid cookie to avoid multi-tab overwrites."],
             ["Cookie contract", "HttpOnly: false, Path /, SameSite: Strict, MaxAge 24h (CSRFCookieMaxAge)."],
             ["Logout", "Clears the CSRF cookie alongside the session cookie."],
           ]}
         />
         <Callout variant="warning" title="Covered routes">
           <p>
-            Every state-changing core-auth route is wrapped, canonical and
-            alias: signup, login, verify, password reset-request/reset, plus
-            the /api/auth/* aliases. OAuth callbacks are exempt (Apple posts
-            form_post from outside the session).
+            Every state-changing core-auth route is wrapped on its canonical
+            path: signup, login, verify, password reset-request/reset. The
+            /api/auth/* aliases no longer exist in 0.6.0. OAuth callbacks are
+            exempt (Apple posts form_post from outside the session).
           </p>
         </Callout>
         <KeyTable
@@ -61,6 +62,8 @@ h := handler.SecurityHeaders(&cfg)(handler.CORS(cfg)(mux))`}
             ["Safe methods exempt", "GET, HEAD, OPTIONS, TRACE skip verification and auto-initialize the cookie."],
             ["Bearer requests exempt", "Authorization: Bearer calls carry their own credential."],
             ["X-Auth-Type: bearer", "Exempt only with no session cookie present; cookie + bearer flag together → 403 CSRF_TOKEN_INVALID."],
+            ["Origin/Referer check", "Unsafe requests reject a present Origin, or the Referer-derived origin when Origin is absent, that matches neither AllowedOrigins nor the request host."],
+            ["Auth before CSRF", "Protected routes authenticate first, so an unauthenticated request gets the authentication failure instead of a CSRF error."],
           ]}
         />
       </Section>
@@ -97,7 +100,14 @@ if !loginLimiter.Allow(ratelimit.AccountKey(email)) {
           password_changed, rate_limit_exceeded, csrf_violation. Raw tokens,
           passwords, hashes, session IDs, CSRF tokens, and sensitive headers
           (Authorization, Cookie, Set-Cookie) never enter logs or error
-          payloads — enforced by an automated leak test.
+          payloads — enforced by an automated leak test. Persisted security
+          audit entries are served by{" "}
+          <code className="font-mono text-[13px] text-zinc-200">GET /auth/audit-logs</code>{" "}
+          (see{" "}
+          <Link href="/docs/audit-logs" className="text-emerald-300 hover:underline">
+            audit logs
+          </Link>
+          ).
         </p>
       </Section>
       <Section title="Reading a CSRF token">

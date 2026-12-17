@@ -89,6 +89,8 @@ defer func() {
             ["AccountKey(account)", 'Formats "account:" + account for per-account limits.'],
             ["TOTPIPKey(ip)", 'Formats "totp:ip:" + ip for TOTP IP buckets.'],
             ["TOTPUserKey(userID)", 'Formats "totp:user:" + userID for TOTP user buckets.'],
+            ["ProfileUserKey(userID)", 'Formats "profile:user:" + userID for profile-update buckets.'],
+            ["DeleteUserKey(userID)", 'Formats "delete:user:" + userID for account-deletion buckets.'],
             [
               "ClientIP(r *http.Request)",
               "Legacy helper: extracts the host from r.RemoteAddr, stripping port and IPv6 brackets. Prefer IPResolver behind trusted proxies (below).",
@@ -150,10 +152,48 @@ ip := resolver.Resolve(r) // socket peer unless it is a trusted proxy`}
             ],
             [
               "handler.WithTOTPLimiter(limiter)",
-              "Accepts concrete *ratelimit.Limiter.",
+              "Accepts ratelimit.RateLimiter.",
+            ],
+            [
+              "handler.WithResendLimiters / WithResendIPLimiters",
+              "Dedicated account/IP limiters for resend-verification routes.",
+            ],
+            [
+              "handler.WithProfileLimiters / WithProfileIPLimiters",
+              "Dedicated account/IP limiters for profile updates.",
+            ],
+            [
+              "handler.WithDeleteLimiters / WithDeleteIPLimiters",
+              "Dedicated account/IP limiters for account deletion.",
+            ],
+            [
+              "handler.WithSessionLimiters / WithSessionIPLimiters",
+              "Dedicated account/IP limiters for session routes.",
+            ],
+            [
+              "handler.WithLogoutLimiters / WithLogoutIPLimiters",
+              "Dedicated account/IP limiters for the fallback logout route.",
+            ],
+            [
+              "handler.WithPasskeyRegisterLimiters / WithPasskeyRegisterIPLimiters",
+              "Dedicated account/IP limiters for passkey registration.",
+            ],
+            [
+              "handler.WithAuditLimiters / WithAuditIPLimiters",
+              "Dedicated account/IP limiters for the audit-log list route.",
+            ],
+            [
+              "handler.WithMagicLinkLimiters(email, ip)",
+              "Email and IP limiters for magic link initiation.",
             ],
           ]}
         />
+        <p>
+          Each family has its own budget, so traffic on one endpoint cannot
+          exhaust another. Passkey login, magic-link, and OAuth two-step flows
+          use separate per-step keys, so completing one step does not consume
+          the next step&apos;s quota.
+        </p>
         <Code
           tabs={[
             {

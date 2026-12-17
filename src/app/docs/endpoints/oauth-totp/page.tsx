@@ -15,20 +15,20 @@ export default function OAuthTOTPEndpointsPage() {
       <PageHeader
         kicker="Endpoint reference"
         title="OAuth & TOTP endpoints"
-        lede="OAuth 2.0 / OIDC provider flows and TOTP two-factor authentication lifecycle routes. Every canonical /auth path is mirrored under /api/auth."
+        lede="OAuth 2.0 / OIDC provider flows and TOTP two-factor authentication lifecycle routes. These routes are mounted on /auth only."
       />
 
       <Section title="Route summary">
         <EndpointTable
           rows={[
-            ["GET", "/auth/oauth/{provider} (+ /api/auth/oauth/{provider})", "Initiate OAuth flow; sets signed state cookie and redirects (302). Returns 404 NOT_FOUND when OAuth is unmounted."],
-            ["GET/POST", "/auth/oauth/{provider}/callback (+ /api/auth/...)", "Provider callback (CSRF-exempt); redirect, JSON cookie, or bearer. Returns 404 NOT_FOUND when OAuth is unmounted."],
-            ["POST", "/auth/totp/enroll (+ /api/auth/totp/enroll)", "Authed + CSRF; generate secret, otpauth URI, and QR code. Returns 404 NOT_FOUND when TOTP is unconfigured."],
-            ["POST", "/auth/totp/confirm (+ /api/auth/totp/confirm)", "Authed + CSRF; verify initial TOTP code and issue backup codes. Returns 404 NOT_FOUND when TOTP is unconfigured."],
-            ["GET", "/auth/totp/status (+ /api/auth/totp/status)", "Authed; return whether TOTP 2FA is enabled. Returns 404 NOT_FOUND when TOTP is unconfigured."],
-            ["POST / DELETE", "/auth/totp/disable, /auth/totp (+ /api/auth/...)", "Authed + CSRF; verify password + TOTP code and disable 2FA. Returns 404 NOT_FOUND when TOTP is unconfigured."],
-            ["POST", "/auth/totp/verify (+ /api/auth/totp/verify)", "Pre-auth + CSRF; redeem login challenge token + TOTP code. Returns 404 NOT_FOUND when TOTP is unconfigured."],
-            ["POST", "/auth/totp/backup, /auth/totp/backup-code (+ /api/auth/...)", "Pre-auth + CSRF; redeem login challenge token + backup code. Returns 404 NOT_FOUND when TOTP is unconfigured."],
+            ["GET", "/auth/oauth/{provider}", "Initiate OAuth flow; sets signed state cookie and redirects (302). Returns 404 NOT_FOUND when OAuth is unmounted."],
+            ["GET/POST", "/auth/oauth/{provider}/callback", "Provider callback (CSRF-exempt); redirect, JSON cookie, or bearer. Returns 404 NOT_FOUND when OAuth is unmounted."],
+            ["POST", "/auth/totp/enroll", "Authed + CSRF; generate secret, otpauth URI, and QR code. Returns 404 NOT_FOUND when TOTP is unconfigured."],
+            ["POST", "/auth/totp/confirm", "Authed + CSRF; verify initial TOTP code and issue backup codes. Returns 404 NOT_FOUND when TOTP is unconfigured."],
+            ["GET", "/auth/totp/status", "Authed; return whether TOTP 2FA is enabled. Returns 404 NOT_FOUND when TOTP is unconfigured."],
+            ["POST / DELETE", "/auth/totp/disable, /auth/totp", "Authed + CSRF; verify password + TOTP code and disable 2FA. Returns 404 NOT_FOUND when TOTP is unconfigured."],
+            ["POST", "/auth/totp/verify", "Pre-auth + CSRF; redeem login challenge token + TOTP code. Returns 404 NOT_FOUND when TOTP is unconfigured."],
+            ["POST", "/auth/totp/backup, /auth/totp/backup-code", "Pre-auth + CSRF; redeem login challenge token + backup code (both paths are canonical). Returns 404 NOT_FOUND when TOTP is unconfigured."],
           ]}
         />
       </Section>
@@ -44,8 +44,7 @@ export default function OAuthTOTPEndpointsPage() {
           <code className="text-zinc-200">microsoft</code>,{" "}
           <code className="text-zinc-200">x</code>,{" "}
           <code className="text-zinc-200">facebook</code>, and{" "}
-          <code className="text-zinc-200">discord</code>. Alias:{" "}
-          <code className="text-zinc-200">GET /api/auth/oauth/&#123;provider&#125;</code>.
+          <code className="text-zinc-200">discord</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={302} label="Redirect to provider" />
@@ -77,8 +76,7 @@ window.location.assign("/auth/oauth/google");`,
           provider. Supports three response modes: browser redirect, JSON cookie
           session (<code className="text-zinc-200">Accept: application/json</code>),
           or bearer token (<code className="text-zinc-200">X-Auth-Type: bearer</code>{" "}
-          header). Alias:{" "}
-          <code className="text-zinc-200">GET/POST /api/auth/oauth/&#123;provider&#125;/callback</code>.
+          header).
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={302} label="Browser redirect" />
@@ -150,7 +148,6 @@ const data = await res.json();`,
         <Callout variant="security" title="Narrow CSRF exemption & redirect sanitization">
           <p>
             Only <code className="text-zinc-200">/auth/oauth/&#123;provider&#125;/callback</code>{" "}
-            (and its <code className="text-zinc-200">/api/auth</code> alias)
             skips Double Submit CSRF so third-party <code className="text-zinc-200">form_post</code>{" "}
             callbacks succeed; signed state validation still blocks CSRF.
             Browser redirects pass through <code className="text-zinc-200">safeOAuthRedirect</code>{" "}
@@ -166,7 +163,6 @@ const data = await res.json();`,
           Protected by <code className="text-zinc-200">RequireAuth</code> and
           CSRF middleware. Responses include{" "}
           <code className="text-zinc-200">Cache-Control: no-store, private</code>.
-          Alias: <code className="text-zinc-200">POST /api/auth/totp/enroll</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK (no-store, private)" />
@@ -213,8 +209,7 @@ const { otp_uri, qr_code } = await res.json();`,
           and returns single-use backup codes with{" "}
           <code className="text-zinc-200">Cache-Control: no-store, private</code>.
           Protected by <code className="text-zinc-200">RequireAuth</code> and
-          CSRF middleware. Alias:{" "}
-          <code className="text-zinc-200">POST /api/auth/totp/confirm</code>.
+          CSRF middleware.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK (no-store, private)" />
@@ -264,8 +259,8 @@ const { confirmed, backup_codes } = await res.json();`,
       <Section title="GET /auth/totp/status" id="totp-status">
         <p>
           Reports whether TOTP two-factor authentication is enabled for the
-          authenticated user. Alias:{" "}
-          <code className="text-zinc-200">GET /api/auth/totp/status</code>.
+          authenticated user. Responses carry{" "}
+          <code className="text-zinc-200">Cache-Control: no-store</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK" />
@@ -301,9 +296,7 @@ const { enabled }: { enabled: boolean } = await res.json();`,
           valid TOTP code. Accepts either <code className="text-zinc-200">code</code>{" "}
           or <code className="text-zinc-200">totp_code</code> in the request
           body. Protected by <code className="text-zinc-200">RequireAuth</code>{" "}
-          and CSRF middleware. Aliases:{" "}
-          <code className="text-zinc-200">POST /api/auth/totp/disable</code> and{" "}
-          <code className="text-zinc-200">DELETE /api/auth/totp</code>.
+          and CSRF middleware.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK" />
@@ -357,8 +350,7 @@ const { enabled }: { enabled: boolean } = await res.json();`,
           Completes a 2FA login challenge by redeeming{" "}
           <code className="text-zinc-200">challenge_token</code> and a 6-digit
           TOTP code for a cookie or bearer session. Protected by{" "}
-          <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
-          <code className="text-zinc-200">POST /api/auth/totp/verify</code>.
+          <code className="text-zinc-200">PreAuthMiddleware</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Cookie / Bearer" />
@@ -424,12 +416,11 @@ const { enabled }: { enabled: boolean } = await res.json();`,
           Consumes a single-use backup code with{" "}
           <code className="text-zinc-200">challenge_token</code> to complete 2FA
           login and issue the same cookie or bearer session response as{" "}
-          <code className="text-zinc-200">/auth/totp/verify</code>. Protected by{" "}
-          <code className="text-zinc-200">PreAuthMiddleware</code>. Aliases:{" "}
-          <code className="text-zinc-200">POST /auth/totp/backup-code</code>,{" "}
-          <code className="text-zinc-200">POST /api/auth/totp/backup</code>, and{" "}
-          <code className="text-zinc-200">POST /api/auth/totp/backup-code</code>{" "}
-          (Go sentinel: <code className="text-zinc-200">autherr.ErrBackupCodeInvalid</code>).
+          <code className="text-zinc-200">/auth/totp/verify</code>. Also served
+          at <code className="text-zinc-200">POST /auth/totp/backup-code</code>{" "}
+          (both paths are canonical). Protected by{" "}
+          <code className="text-zinc-200">PreAuthMiddleware</code>. Go sentinel:{" "}
+          <code className="text-zinc-200">autherr.ErrBackupCodeInvalid</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Cookie / Bearer" />

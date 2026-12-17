@@ -32,8 +32,10 @@ export default function GitHubOAuthPage() {
         />
         <p>
           The canonical callback endpoint is{" "}
-          <code>GET /auth/oauth/github/callback</code> (also mounted at{" "}
-          <code>/api/auth/oauth/github/callback</code>).
+          <code>GET /auth/oauth/github/callback</code>. In 0.6.0 it is the
+          only callback route: the /api/auth aliases were removed, and
+          /api/auth/oauth/github/callback now returns{" "}
+          <code>404 NOT_FOUND</code>.
         </p>
       </Section>
 

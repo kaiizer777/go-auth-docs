@@ -106,6 +106,13 @@ if err != nil {
 }
 // TOTP enrolled → handler returns {"two_factor_required": true, ...}; else it mints a session.`}
         />
+        <p>
+          The shared{" "}
+          <code className="font-mono text-[13px] text-zinc-200">decodeJSON</code>{" "}
+          request decoder now rejects JSON bodies with undeclared fields with a
+          validation error, so every handler using it (auth, magic link, TOTP)
+          applies strict field checking.
+        </p>
       </Section>
       <Section title="Facade (goauth.Auth)">
         <p>
@@ -141,7 +148,10 @@ oauthSvc := auth.OAuthService() // fail-closed if OAuth is unconfigured`}
       </Section>
       <Section title="Endpoints">
         <p>
-          Every route below also exists under the /api/auth aliases — see{" "}
+          The /api/auth mirror was removed: these /auth paths are the only
+          mounted routes, and the old alias paths now return{" "}
+          <code className="font-mono text-[13px] text-zinc-200">404 NOT_FOUND</code>
+          . See{" "}
           <Link href="/docs/endpoints/core" className="text-emerald-300 hover:underline">
             endpoint reference
           </Link>

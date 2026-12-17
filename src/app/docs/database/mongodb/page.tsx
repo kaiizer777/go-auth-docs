@@ -15,7 +15,7 @@ export default function MongoDatabase() {
       <PageHeader
         kicker="Databases"
         title="MongoDB 6.0+"
-        lede="Native mongo-driver/v2 adapter with replica-set transactions, 9-collection EnsureIndexes provisioning, TTL expiry indexes, and BSON backfills."
+        lede="Native mongo-driver/v2 adapter with replica-set transactions, 13-collection EnsureIndexes provisioning, TTL expiry indexes, and BSON backfills."
       />
 
       <Section title="Connection & MongoDBConfig">
@@ -96,7 +96,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             {
               label: "MongoDB",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.5.0 (separate Go submodule)
+              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.6.0 (separate Go submodule)
 cfg := config.DefaultConfig()
 cfg.BaseURL = "https://app.example.com"
 cfg.DatabaseType = "mongodb"
@@ -171,7 +171,7 @@ if err != nil {
           <code className="font-mono text-[13px] text-zinc-200">
             EnsureIndexes(ctx, database)
           </code>{" "}
-          idempotently provisions indexes across all nine collections and
+          idempotently provisions indexes across all thirteen collections and
           explicitly drops the legacy{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             uq_oauth_accounts_provider_uid
@@ -180,11 +180,15 @@ if err != nil {
         </p>
         <KeyTable
           rows={[
+            ["magic_link_tokens", "Unique token hash index, user_id index plus expires_at TTL index (ExpireAfterSeconds(0))."],
             ["users", "Unique index uq_users_email with locale \"en\" strength-2 case-insensitive collation."],
             ["sessions", "Unique session token index plus ttl_sessions_expiry (ExpireAfterSeconds(0))."],
             ["verification_tokens", "Token hash index plus ttl_verification_tokens_expiry (ExpireAfterSeconds(0))."],
             ["password_reset_tokens", "Token hash index plus ttl_password_reset_tokens_expiry (ExpireAfterSeconds(0))."],
             ["claimed_emails", "Unique canonical normalized email claim index."],
+            ["audit_logs", "Compound user_id + created_at (descending) index plus event_type index."],
+            ["webauthn_credentials", "Unique credential_id index plus user_id index."],
+            ["webauthn_challenges", "Unique challenge index plus ttl_webauthn_challenges_expires_at (ExpireAfterSeconds(0))."],
             ["oauth_accounts", "Tenant-scoped unique index; drops legacy uq_oauth_accounts_provider_uid during startup."],
             ["totp_secrets", "Unique per-user TOTP secret index."],
             ["totp_used_codes", "Replay-guard unique index plus ttl_totp_used_codes_expiry (ExpireAfterSeconds(300))."],

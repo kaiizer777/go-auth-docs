@@ -49,16 +49,27 @@ export default function Faq() {
       </Section>
       <Section title="Why did my /api/auth verify call 404?">
         <p>
-          Three routes are renamed under the alias prefix:{" "}
+          In 0.6.0 the whole{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/api/auth</code>{" "}
+          family (36 routes) and the legacy{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/sessions</code>{" "}
+          routes were removed, so requests to them return{" "}
+          <code className="font-mono text-[13px] text-zinc-200">404 NOT_FOUND</code>
+          . Use the{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth/*</code>{" "}
+          paths in the{" "}
+          <Link href="/docs/endpoints/core" className="text-emerald-300 hover:underline">
+            endpoint reference
+          </Link>{" "}
+          or{" "}
+          <code className="font-mono text-[13px] text-zinc-200">openapi.yaml</code>
+          . Before 0.6.0 the aliases existed, and three routes were renamed
+          under the alias prefix:{" "}
           <code className="font-mono text-[13px] text-zinc-200">/auth/verify → /api/auth/verify-email</code>
           ,{" "}
           <code className="font-mono text-[13px] text-zinc-200">/auth/password/reset-request → /api/auth/request-password-reset</code>
           , and{" "}
           <code className="font-mono text-[13px] text-zinc-200">/auth/password/reset → /api/auth/reset-password</code>
-          . Everything else maps 1:1 — see{" "}
-          <Link href="/docs/endpoints/core" className="text-emerald-300 hover:underline">
-            endpoint reference
-          </Link>
           .
         </p>
       </Section>
@@ -177,6 +188,76 @@ export default function Faq() {
           dispatchers return <code>error</code> to callers while HTTP stays
           generic. A resend-verification endpoint was added. Full old-to-new
           snippets and the upgrade checklist are on the{" "}
+          <Link href="/docs/changelog" className="text-emerald-300 hover:underline">
+            changelog
+          </Link>{" "}
+          page.
+        </p>
+      </Section>
+      <Section title="What changed when upgrading from v0.5.0 to v0.6.0?">
+        <p>
+          v0.6.0 is a breaking release. The 36{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/api/auth/*</code>{" "}
+          routes and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">GET/DELETE /sessions/me</code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">GET/DELETE /sessions</code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">POST /sessions/rotate</code>{" "}
+          were removed and now return{" "}
+          <code className="font-mono text-[13px] text-zinc-200">404 NOT_FOUND</code>
+          .{" "}
+          <code className="font-mono text-[13px] text-zinc-200">SessionCookiePath</code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">OAuth.StateCookiePath</code>{" "}
+          accept only{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/</code> or{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth</code>;
+          narrower paths are rejected, and deployments that used one must
+          expire the old cookie at its previous{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Path</code> and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Domain</code> or
+          change the cookie name.{" "}
+          <code className="font-mono text-[13px] text-zinc-200">totp.NewServiceWithStore</code>{" "}
+          takes{" "}
+          <code className="font-mono text-[13px] text-zinc-200">crypto.HashParams</code>{" "}
+          as its third argument, and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">totp.HashBackupCodes</code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">totp.VerifyAndConsumeBackupCode</code>{" "}
+          were removed.{" "}
+          <code className="font-mono text-[13px] text-zinc-200">NewUserHandler</code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">NewAuditHandler</code>{" "}
+          no longer take{" "}
+          <code className="font-mono text-[13px] text-zinc-200">config.Config</code>
+          , user profile updates and deletion take client IP and user agent,
+          and user and audit errors use the canonical{" "}
+          <code className="font-mono text-[13px] text-zinc-200">&#123;"code","message"&#125;</code>{" "}
+          envelope. New in 0.6.0: passkeys, magic links, typed hooks,
+          self-service user management, audit logs, and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">RequestTimeout</code>{" "}
+          (1s-60s, default 30s) — see the{" "}
+          <Link href="/docs/passkeys" className="text-emerald-300 hover:underline">
+            passkeys
+          </Link>
+          ,{" "}
+          <Link href="/docs/magic-links" className="text-emerald-300 hover:underline">
+            magic-links
+          </Link>
+          ,{" "}
+          <Link href="/docs/hooks" className="text-emerald-300 hover:underline">
+            hooks
+          </Link>
+          ,{" "}
+          <Link href="/docs/user-management" className="text-emerald-300 hover:underline">
+            user-management
+          </Link>
+          , and{" "}
+          <Link href="/docs/audit-logs" className="text-emerald-300 hover:underline">
+            audit-logs
+          </Link>{" "}
+          guides. The full upgrade checklist is on the{" "}
           <Link href="/docs/changelog" className="text-emerald-300 hover:underline">
             changelog
           </Link>{" "}

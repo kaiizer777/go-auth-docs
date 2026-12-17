@@ -137,7 +137,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
         />
       </Section>
 
-      <Section title="Migrations 000001–000014">
+      <Section title="Migrations 000001–000019">
         <p>
           Embedded SQL migrations live under{" "}
           <code className="font-mono text-[13px] text-zinc-200">
@@ -155,7 +155,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
         </p>
         <div className="flex flex-wrap gap-2 pb-1">
           <StatusBadge status="000001–000008" label="InnoDB core" />
-          <StatusBadge status="000009–000014" label="OAuth, TOTP & Claims" />
+          <StatusBadge status="000009–000019" label="OAuth, TOTP & Claims" />
         </div>
         <KeyTable
           rows={[
@@ -170,6 +170,26 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             [
               "000014",
               "Creates claimed_emails with binary collation key enforcement.",
+            ],
+            [
+              "000015",
+              "Adds expires_at indexes on verification_tokens and password_reset_tokens (non-transactional DDL; drop partial indexes before re-running).",
+            ],
+            [
+              "000016",
+              "Creates the InnoDB audit_logs table with user/created_at and event_type indexes.",
+            ],
+            [
+              "000017",
+              "Creates InnoDB webauthn_credentials (unique credential_id, FK cascade to users) and webauthn_challenges (utf8mb4_bin challenge, FK cascade).",
+            ],
+            [
+              "000018",
+              "Creates InnoDB magic_link_tokens with a unique token_hash key, user_id/expires_at keys, and FK cascade to users.",
+            ],
+            [
+              "000019",
+              "Adds magic_link_tokens.email (VARCHAR(320), default empty) so tokens minted earlier fail closed instead of matching any inbox.",
             ],
           ]}
         />

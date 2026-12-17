@@ -32,8 +32,10 @@ export default function AppleOAuthPage() {
         />
         <p>
           The canonical <code>form_post</code> callback endpoint is{" "}
-          <code>POST /auth/oauth/apple/callback</code> (also mounted at{" "}
-          <code>/api/auth/oauth/apple/callback</code>).
+          <code>POST /auth/oauth/apple/callback</code>. In 0.6.0 it is the only
+          callback route: the /api/auth aliases were removed, and
+          /api/auth/oauth/apple/callback now returns{" "}
+          <code>404 NOT_FOUND</code>.
         </p>
       </Section>
 

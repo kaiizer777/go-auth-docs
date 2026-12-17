@@ -23,7 +23,7 @@ export default function Database() {
           Domain services (auth, session, OAuth, TOTP, claimed emails) program
           against the{" "}
           <code className="font-mono text-[13px] text-zinc-200">db.Store</code>{" "}
-          interface — seven per-domain sub-stores plus an atomic{" "}
+          interface — ten per-domain sub-stores plus an atomic{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             Transaction(ctx, fn)
           </code>{" "}
@@ -43,6 +43,9 @@ export default function Database() {
             ["OAuthAccounts() OAuthAccountStore", "Composed of OAuthLinkStore (provider links keyed by provider_id, provider_tenant_id, provider_user_id) and OAuthTokenGrantStore (encrypted token grants and CAS rotation)."],
             ["TOTP() TOTPStore", "Composed of TOTPSecretStore (persisting db.TOTPSecret in totp_secrets), TOTPBackupCodeStore (UpdateBackupCodesCAS), TOTPRewrapStore, TOTPReplayStore, and TOTPChallengeStore."],
             ["ClaimedEmails() ClaimedEmailStore", "Canonical normalized email claims enforcing cross-account uniqueness before link or signup."],
+            ["AuditLogs() AuditLogStore", "Security audit log records with user-scoped listing, filtering, and offset paging."],
+            ["WebAuthn() WebAuthnStore", "WebAuthn credentials and ceremony challenges for passkey registration and login."],
+            ["MagicLinkTokens() MagicLinkTokenStore", "Single-use magic link tokens with hash lookup and email binding."],
           ]}
         />
         <Code
@@ -51,12 +54,12 @@ export default function Database() {
             {
               label: "PostgreSQL",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.5.0 (standalone submodule)
+              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.6.0 (standalone submodule)
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "postgres"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // postgres://...
 
-gormDB, err := gormstore.Connect(cfg) // connects via pgx/v5/stdlib + runs 000001-000014
+gormDB, err := gormstore.Connect(cfg) // connects via pgx/v5/stdlib + runs 000001-000019
 if err != nil {
     log.Fatal(err)
 }
@@ -69,12 +72,12 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             {
               label: "MySQL",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.5.0 (standalone submodule)
+              code: `// github.com/kaiizer777/go-auth/db/gorm@v0.6.0 (standalone submodule)
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "mysql"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // requires parseTime=true
 
-gormDB, err := gormstore.Connect(cfg) // InnoDB adapter + runs mysql/000001-000014
+gormDB, err := gormstore.Connect(cfg) // InnoDB adapter + runs mysql/000001-000019
 if err != nil {
     log.Fatal(err)
 }
@@ -87,13 +90,13 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             {
               label: "MongoDB",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.5.0 (standalone submodule)
+              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.6.0 (standalone submodule)
 cfg := config.DefaultConfig()
 cfg.DatabaseType = "mongodb"
 cfg.DatabaseURL = os.Getenv("MONGODB_URI")
 cfg.MongoDB.Database = "goauth"
 
-store, err := mongostore.Connect(cfg) // mongo-driver/v2 + EnsureIndexes across 9 collections
+store, err := mongostore.Connect(cfg) // mongo-driver/v2 + EnsureIndexes across 13 collections
 if err != nil {
     log.Fatal(err)
 }
@@ -125,15 +128,15 @@ if err != nil {
           rows={[
             [
               "PostgreSQL 16+ (reference)",
-              "GORM over pgx/v5/stdlib; embedded golang-migrate SQL files 000001–000014 with FOR UPDATE locking and shared SQL error normalization.",
+              "GORM over pgx/v5/stdlib; embedded golang-migrate SQL files 000001–000019 with FOR UPDATE locking and shared SQL error normalization.",
             ],
             [
               "MySQL 8.0+",
-              "GORM InnoDB adapter with migrations 000001–000014, mandatory parseTime=true, utf8mb4_bin on claimed_emails, and PrepareMySQLMigrationDSN.",
+              "GORM InnoDB adapter with migrations 000001–000019, mandatory parseTime=true, utf8mb4_bin on claimed_emails, and PrepareMySQLMigrationDSN.",
             ],
             [
               "MongoDB 6.0+",
-              "Native mongo-driver/v2 with BSON models, 9-collection EnsureIndexes, TTL expiry indexes, and replica-set transactions.",
+              "Native mongo-driver/v2 with BSON models, 13-collection EnsureIndexes, TTL expiry indexes, and replica-set transactions.",
             ],
           ]}
         />
@@ -146,7 +149,7 @@ if err != nil {
               <span className="font-mono text-sm font-semibold text-zinc-100 group-hover:text-emerald-300">
                 PostgreSQL 16+
               </span>
-              <StatusBadge status="000001–14" label="SQL" />
+              <StatusBadge status="000001–19" label="SQL" />
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
               pgx/v5/stdlib pool tuning, FOR UPDATE locking, 23505/23503 mapping, and ClaimedEmail backfill.
@@ -174,7 +177,7 @@ if err != nil {
               <span className="font-mono text-sm font-semibold text-zinc-100 group-hover:text-emerald-300">
                 MongoDB 6.0+
               </span>
-              <StatusBadge status="9" label="collections" />
+              <StatusBadge status="13" label="collections" />
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
               Replica-set sessions, EnsureIndexes, TTL cleanup, 11000 normalization, and BSON backfills.
