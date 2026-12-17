@@ -23,7 +23,7 @@ export default function Database() {
           Domain services (auth, session, OAuth, TOTP, claimed emails) program
           against the{" "}
           <code className="font-mono text-[13px] text-zinc-200">db.Store</code>{" "}
-          interface — seven per-domain sub-stores plus an atomic{" "}
+          interface — ten per-domain sub-stores plus an atomic{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             Transaction(ctx, fn)
           </code>{" "}
@@ -43,6 +43,9 @@ export default function Database() {
             ["OAuthAccounts() OAuthAccountStore", "Composed of OAuthLinkStore (provider links keyed by provider_id, provider_tenant_id, provider_user_id) and OAuthTokenGrantStore (encrypted token grants and CAS rotation)."],
             ["TOTP() TOTPStore", "Composed of TOTPSecretStore (persisting db.TOTPSecret in totp_secrets), TOTPBackupCodeStore (UpdateBackupCodesCAS), TOTPRewrapStore, TOTPReplayStore, and TOTPChallengeStore."],
             ["ClaimedEmails() ClaimedEmailStore", "Canonical normalized email claims enforcing cross-account uniqueness before link or signup."],
+            ["AuditLogs() AuditLogStore", "Security audit log records with user-scoped listing, filtering, and offset paging."],
+            ["WebAuthn() WebAuthnStore", "WebAuthn credentials and ceremony challenges for passkey registration and login."],
+            ["MagicLinkTokens() MagicLinkTokenStore", "Single-use magic link tokens with hash lookup and email binding."],
           ]}
         />
         <Code
