@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   Callout,
   Code,
@@ -38,19 +39,6 @@ export default function CoreEndpointsPage() {
             ["GET", "/auth/verify/email", "Token-free landing shell; the token rides in the URL fragment."],
             ["GET", "/auth/password/reset", "Token-free landing shell; the token rides in the URL fragment."],
             ["GET", "/auth/email-link.js", "Shared pre-auth landing script for email links."],
-            ["GET", "/auth/user", "Read the authenticated profile; detail lives in /docs/user-management."],
-            ["PATCH", "/auth/user", "Update the authenticated profile; detail lives in /docs/user-management."],
-            ["DELETE", "/auth/user", "Delete the account; detail lives in /docs/user-management."],
-            ["GET", "/auth/audit-logs", "Audit listing with offset paging and Cache-Control: no-store; detail lives in /docs/audit-logs."],
-            ["POST", "/auth/magic-link", "Initiate a magic link; detail lives in /docs/magic-links."],
-            ["GET", "/auth/magic-link/verify", "Magic-link landing shell; detail lives in /docs/magic-links."],
-            ["POST", "/auth/magic-link/verify", "Verify a magic link; detail lives in /docs/magic-links."],
-            ["POST", "/auth/passkeys/register/begin", "Start passkey registration; detail lives in /docs/passkeys."],
-            ["POST", "/auth/passkeys/register/finish", "Finish passkey registration; detail lives in /docs/passkeys."],
-            ["GET", "/auth/passkeys", "List registered passkeys; detail lives in /docs/passkeys."],
-            ["DELETE", "/auth/passkeys/{id}", "Delete a registered passkey; detail lives in /docs/passkeys."],
-            ["POST", "/auth/passkeys/login/begin", "Start passkey login; detail lives in /docs/passkeys."],
-            ["POST", "/auth/passkeys/login/finish", "Finish passkey login; detail lives in /docs/passkeys."],
           ]}
         />
         <Callout variant="warning" title="The /api/auth mirror and /sessions shortcuts are gone">
@@ -64,6 +52,43 @@ export default function CoreEndpointsPage() {
             for the removed routes.
           </p>
         </Callout>
+      </Section>
+
+      <Section title="Endpoint families" id="endpoint-families">
+        <ul className="space-y-2">
+          <li>
+            <Link href="/docs/endpoints/oauth-totp" className="text-emerald-400 hover:underline">
+              OAuth &amp; TOTP
+            </Link>{" "}
+            — provider redirect and callback exchange, plus authenticator enroll,
+            confirm, verify, backup, and disable.
+          </li>
+          <li>
+            <Link href="/docs/endpoints/passkeys" className="text-emerald-400 hover:underline">
+              Passkeys
+            </Link>{" "}
+            — WebAuthn registration and login ceremonies, plus listing and
+            deleting registered credentials.
+          </li>
+          <li>
+            <Link href="/docs/endpoints/magic-links" className="text-emerald-400 hover:underline">
+              Magic links
+            </Link>{" "}
+            — passwordless link initiation, landing shell, and verification.
+          </li>
+          <li>
+            <Link href="/docs/endpoints/user" className="text-emerald-400 hover:underline">
+              User
+            </Link>{" "}
+            — read, update, and delete the authenticated profile.
+          </li>
+          <li>
+            <Link href="/docs/endpoints/audit-logs" className="text-emerald-400 hover:underline">
+              Audit logs
+            </Link>{" "}
+            — paginated audit listing for the authenticated user.
+          </li>
+        </ul>
       </Section>
 
       <Section title="CSRF & wire error contracts">
@@ -570,7 +595,10 @@ if (res.status === 401) {
       <Section title="DELETE /auth/session & POST /auth/logout" id="logout">
         <p>
           Invalidates the current session server-side and clears both the
-          session and CSRF cookies. When both session handler and session
+          session and CSRF cookies.{" "}
+          <code className="text-zinc-200">DELETE /auth/session</code> is
+          idempotent: repeating it after the session is already gone is safe and
+          still clears the cookies. When both session handler and session
           service are wired (<code className="text-zinc-200">h.sessHandler != nil &amp;&amp; h.sessionSvc != nil</code>),{" "}
           <code className="text-zinc-200">POST /auth/logout</code> mounts{" "}
           <code className="text-zinc-200">SessionHandler.Logout</code>; otherwise it mounts{" "}
@@ -635,6 +663,14 @@ if (res.status === 401) {
                 expires_at: "2026-12-08T12:00:00Z",
                 session_type: "cookie",
                 is_current: true,
+              },
+              {
+                session_id: "<64-hex-sha256>",
+                created_at: "2026-11-30T18:30:00Z",
+                last_active_at: "2026-12-01T08:05:10Z",
+                expires_at: "2026-12-01T18:30:00Z",
+                session_type: "bearer",
+                is_current: false,
               },
             ],
           }}
