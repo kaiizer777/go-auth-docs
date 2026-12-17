@@ -9,7 +9,7 @@ import {
 } from "@/components";
 
 export const metadata: Metadata = {
-  title: "Audit logs — go-auth",
+  title: "Audit logs: Overview & Wiring — go-auth",
   description:
     "Bounded, user-scoped audit queries in go-auth 0.6.0: GET /auth/audit-logs, limit and offset caps, empty-array responses, UTF-8-safe field truncation, and per-user and per-IP rate limits.",
 };
@@ -19,9 +19,35 @@ export default function AuditLogsPage() {
     <div>
       <PageHeader
         kicker="Guides"
-        title="Audit logs"
+        title="Overview & Wiring"
         lede="Bounded, user-scoped audit queries in go-auth 0.6.0: list only your own security events through GET /auth/audit-logs, with hard limit and offset caps, UTF-8-safe field truncation, and per-user plus per-IP rate limits."
       />
+
+      <Section title="Overview">
+        <p>
+          go-auth records security events in{" "}
+          <code className="font-mono text-[13px] text-zinc-200">audit_logs</code> and
+          serves them read-only to the authenticated user through{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            GET /auth/audit-logs
+          </code>. The route requires a session plus CSRF, returns only the
+          caller&apos;s rows, caps paging at limit 100 / offset 10,000, and sends{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            Cache-Control: no-store
+          </code>{" "}
+          on every response.
+        </p>
+        <p>
+          The audit service owns both sides of the record:{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Record</code> persists
+          an entry,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">RecordTx</code> writes
+          inside a caller&apos;s transaction without logging, and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">LogRecorded</code>{" "}
+          emits the success log after a commit. Stored entries are secret-free; the
+          Privacy section covers what is kept and what is logged.
+        </p>
+      </Section>
 
       <Section title="API surface (audit, full reference)">
         <p>
