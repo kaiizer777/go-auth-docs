@@ -23,6 +23,10 @@ export default function ErrorReference() {
           (such as <code>autherr.ErrBackupCodeInvalid</code>); the wire JSON{" "}
           <code>code</code> field remains <code>UPPER_SNAKE_CASE</code>.
         </p>
+        <p>
+          The user and audit handlers use this same envelope, so there is no
+          separate <code>{`{"error"}`}</code> shape to document.
+        </p>
       </Section>
       <Section title="Raising typed errors">
         <Code
@@ -45,6 +49,7 @@ if err := store.CreateUser(ctx, u); err != nil {
             ["501", "TRANSACTION_UNSUPPORTED", "Standalone MongoDB always fails closed; the former AllowNonTransactionalMongo opt-in is rejected with autherr.ErrInvalidConfig."],
             ["500", "DATABASE_ADAPTER_FAILED", "Sanitized to INTERNAL_ERROR on the wire."],
             ["500", "INTERNAL_ERROR", "Generic fallback; details stay server-side."],
+            ["503", "INTERNAL_ERROR (request timeout)", "Request exceeded cfg.RequestTimeout; fixed message \"request timed out\" from the timeout middleware."],
             ["500", "DATABASE_ERROR / MIGRATION_FAILED", "Internal storage/migration codes; sanitized to INTERNAL_ERROR on the wire."],
             ["404", "NOT_FOUND", "Unknown route or resource."],
             ["405", "METHOD_NOT_ALLOWED", "Wrong method for a known route."],
@@ -75,6 +80,28 @@ if err := store.CreateUser(ctx, u); err != nil {
             ["403", "CSRF_TOKEN_MISSING / CSRF_TOKEN_INVALID", "Absent, mismatched, or tampered Double Submit token."],
             ["429", "RATE_LIMIT_EXCEEDED", "Sliding-window budget gone; honor Retry-After."],
             ["500", "EMAIL_HOOK_NIL / EMAIL_DISPATCH_FAILED / EMAIL_DISPATCH_TIMEOUT", "Log-correlation only; never sent on the wire (default 500 if ever surfaced)."],
+          ]}
+        />
+      </Section>
+      <Section title="Passkeys / WebAuthn">
+        <EndpointTable
+          rows={[
+            ["400", "WEBAUTHN_NOT_ENABLED", "Passkey support is not configured."],
+            ["400", "WEBAUTHN_CHALLENGE_INVALID", "Unknown or malformed WebAuthn challenge."],
+            ["400", "WEBAUTHN_CHALLENGE_EXPIRED", "WebAuthn challenge past its TTL."],
+            ["401", "WEBAUTHN_VERIFICATION_FAILED", "Assertion or attestation verification failed."],
+            ["401", "WEBAUTHN_SIGN_COUNT_INVALID", "Sign counter did not advance; possible cloned authenticator."],
+            ["404", "WEBAUTHN_CREDENTIAL_NOT_FOUND", "No matching credential for the user."],
+            ["409", "WEBAUTHN_CREDENTIAL_EXISTS", "Credential already registered."],
+          ]}
+        />
+      </Section>
+      <Section title="Magic link">
+        <EndpointTable
+          rows={[
+            ["400", "MAGIC_LINK_NOT_ENABLED", "Magic link support is not configured."],
+            ["400", "MAGIC_LINK_TOKEN_INVALID", "Unknown, already-used, or tampered magic link token."],
+            ["400", "MAGIC_LINK_TOKEN_EXPIRED", "Magic link token past its TTL."],
           ]}
         />
       </Section>
