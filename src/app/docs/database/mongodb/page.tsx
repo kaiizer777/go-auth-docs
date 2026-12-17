@@ -15,7 +15,7 @@ export default function MongoDatabase() {
       <PageHeader
         kicker="Databases"
         title="MongoDB 6.0+"
-        lede="Native mongo-driver/v2 adapter with replica-set transactions, 9-collection EnsureIndexes provisioning, TTL expiry indexes, and BSON backfills."
+        lede="Native mongo-driver/v2 adapter with replica-set transactions, 13-collection EnsureIndexes provisioning, TTL expiry indexes, and BSON backfills."
       />
 
       <Section title="Connection & MongoDBConfig">
@@ -171,7 +171,7 @@ if err != nil {
           <code className="font-mono text-[13px] text-zinc-200">
             EnsureIndexes(ctx, database)
           </code>{" "}
-          idempotently provisions indexes across all nine collections and
+          idempotently provisions indexes across all thirteen collections and
           explicitly drops the legacy{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             uq_oauth_accounts_provider_uid

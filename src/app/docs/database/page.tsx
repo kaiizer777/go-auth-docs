@@ -93,7 +93,7 @@ cfg.DatabaseType = "mongodb"
 cfg.DatabaseURL = os.Getenv("MONGODB_URI")
 cfg.MongoDB.Database = "goauth"
 
-store, err := mongostore.Connect(cfg) // mongo-driver/v2 + EnsureIndexes across 9 collections
+store, err := mongostore.Connect(cfg) // mongo-driver/v2 + EnsureIndexes across 13 collections
 if err != nil {
     log.Fatal(err)
 }
@@ -133,7 +133,7 @@ if err != nil {
             ],
             [
               "MongoDB 6.0+",
-              "Native mongo-driver/v2 with BSON models, 9-collection EnsureIndexes, TTL expiry indexes, and replica-set transactions.",
+              "Native mongo-driver/v2 with BSON models, 13-collection EnsureIndexes, TTL expiry indexes, and replica-set transactions.",
             ],
           ]}
         />
@@ -174,7 +174,7 @@ if err != nil {
               <span className="font-mono text-sm font-semibold text-zinc-100 group-hover:text-emerald-300">
                 MongoDB 6.0+
               </span>
-              <StatusBadge status="9" label="collections" />
+              <StatusBadge status="13" label="collections" />
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
               Replica-set sessions, EnsureIndexes, TTL cleanup, 11000 normalization, and BSON backfills.
