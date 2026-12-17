@@ -40,6 +40,11 @@ const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
     ["React full-stack integration"],
   ],
   "/docs/changelog": [
+    ["v0.6.0"],
+    ["v0.6.0 breaking changes"],
+    ["v0.6.0 added"],
+    ["v0.6.0 fixed"],
+    ["Upgrading from v0.5.0"],
     ["v0.5.0"],
     ["Breaking changes"],
     ["Added"],
@@ -159,6 +164,7 @@ const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
     ["Which database should I pick?"],
     ["What changed when upgrading from v0.2.0 to v0.3.0?"],
     ["What changed when upgrading from v0.4.0 to v0.5.0?"],
+    ["What changed when upgrading from v0.5.0 to v0.6.0?"],
   ],
   "/docs/getting-started": [
     ["What GO-Auth is"],
