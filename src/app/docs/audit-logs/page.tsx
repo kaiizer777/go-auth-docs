@@ -9,7 +9,7 @@ import {
 } from "@/components";
 
 export const metadata: Metadata = {
-  title: "Audit logs — go-auth",
+  title: "Audit logs: Overview & Wiring — go-auth",
   description:
     "Bounded, user-scoped audit queries in go-auth 0.6.0: GET /auth/audit-logs, limit and offset caps, empty-array responses, UTF-8-safe field truncation, and per-user and per-IP rate limits.",
 };
@@ -19,11 +19,91 @@ export default function AuditLogsPage() {
     <div>
       <PageHeader
         kicker="Guides"
-        title="Audit logs"
+        title="Overview & Wiring"
         lede="Bounded, user-scoped audit queries in go-auth 0.6.0: list only your own security events through GET /auth/audit-logs, with hard limit and offset caps, UTF-8-safe field truncation, and per-user plus per-IP rate limits."
       />
 
-      <Section title="API surface (audit, full reference)">
+      <Section title="Overview">
+        <p>
+          go-auth records security events in{" "}
+          <code className="font-mono text-[13px] text-zinc-200">audit_logs</code> and
+          serves them read-only to the authenticated user through{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            GET /auth/audit-logs
+          </code>. The route requires a session plus CSRF, returns only the
+          caller&apos;s rows, caps paging at limit 100 / offset 10,000, and sends{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            Cache-Control: no-store
+          </code>{" "}
+          on every response.
+        </p>
+        <p>
+          The audit service owns both sides of the record:{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Record</code> persists
+          an entry,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">RecordTx</code> writes
+          inside a caller&apos;s transaction without logging, and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">LogRecorded</code>{" "}
+          emits the success log after a commit. Stored entries are secret-free; the
+          Privacy section covers what is kept and what is logged.
+        </p>
+      </Section>
+
+      <Section title="Wiring">
+        <p>
+          The HTTP layer lives in{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            handler/audit.go
+          </code>
+          ; options are threaded from{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            handler/handler.go
+          </code>{" "}
+          and the root{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            goauth.go
+          </code>
+          .
+        </p>
+        <Code
+          lang="go"
+          code={`// handler/audit.go
+type AuditHandler struct // :17
+type AuditOption func(*AuditHandler) // :23
+func WithAuditHandlerIPResolver(resolver *ratelimit.IPResolver) AuditOption // :28
+func WithAuditHandlerLimiters(limiter ratelimit.RateLimiter) AuditOption // :35
+func WithAuditHandlerIPLimiters(limiter ratelimit.RateLimiter) AuditOption // :42
+func NewAuditHandler(svc audit.Service, opts ...AuditOption) *AuditHandler // :50
+func (ah *AuditHandler) ListAuditLogs(w http.ResponseWriter, r *http.Request) // :64`}
+        />
+        <KeyTable
+          rows={[
+            ["handler.WithAuditService(as audit.Service) Option", "handler/handler.go:174 · attaches the service that enables the audit route."],
+            ["handler.WithAuditLimiters / WithAuditIPLimiters", "handler/handler.go:262,270 · user-tier and IP-tier limiters for the list route."],
+            ["Route", "handler/handler.go:666-670 · GET /auth/audit-logs inside the session block; the wrapper sets Cache-Control: no-store at 668."],
+            ["goauth.Auth.Audit audit.Service", "goauth.go:57 · the service is exposed on the root Auth struct."],
+            ["goauth.WithAuditRateLimiters / WithAuditIPRateLimiters", "goauth.go:348,359 · root options for the audit limiters."],
+            ["Service construction", "goauth.go:483-486 · audit.NewService(store)."],
+          ]}
+        />
+        <KeyTable
+          rows={[
+            ["audit.NewService(store)", "audit/service.go:48-54 · returns (Service, error); nil store is DATABASE_ERROR."],
+            ["Service methods", "Record, RecordTx, LogRecorded, and List (audit/service.go:31-42)."],
+            ["Store surface", "db.Store.AuditLogs() db.AuditLogStore (db/store.go:344)."],
+            ["Table", "audit_logs (db/gorm/models.go:431)."],
+            ["Migration", "000016_create_audit_logs (up and down), with MySQL variants under db/gorm/migrations/mysql."],
+          ]}
+        />
+        <p>
+          <code>RecordTx</code> validates and writes through a
+          caller-supplied transactional store without logging; call{" "}
+          <code>LogRecorded</code> only after the surrounding transaction
+          commits (audit/service.go:34-40).
+        </p>
+      </Section>
+
+      <Section title="Audit package surface">
         <p>
           Import{" "}
           <code className="font-mono text-[13px] text-emerald-300">
@@ -74,45 +154,6 @@ func NewService(store db.Store) (Service, error)`}
         />
       </Section>
 
-      <Section title="Handler and root wiring">
-        <p>
-          The HTTP layer lives in{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            handler/audit.go
-          </code>
-          ; options are threaded from{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            handler/handler.go
-          </code>{" "}
-          and the root{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            goauth.go
-          </code>
-          .
-        </p>
-        <Code
-          lang="go"
-          code={`// handler/audit.go
-type AuditHandler struct // :17
-type AuditOption func(*AuditHandler) // :23
-func WithAuditHandlerIPResolver(resolver *ratelimit.IPResolver) AuditOption // :28
-func WithAuditHandlerLimiters(limiter ratelimit.RateLimiter) AuditOption // :35
-func WithAuditHandlerIPLimiters(limiter ratelimit.RateLimiter) AuditOption // :42
-func NewAuditHandler(svc audit.Service, opts ...AuditOption) *AuditHandler // :50
-func (ah *AuditHandler) ListAuditLogs(w http.ResponseWriter, r *http.Request) // :64`}
-        />
-        <KeyTable
-          rows={[
-            ["handler.WithAuditService(as audit.Service) Option", "handler/handler.go:174 · attaches the service that enables the audit route."],
-            ["handler.WithAuditLimiters / WithAuditIPLimiters", "handler/handler.go:262,270 · user-tier and IP-tier limiters for the list route."],
-            ["Route", "handler/handler.go:666-670 · GET /auth/audit-logs inside the session block; the wrapper sets Cache-Control: no-store at 668."],
-            ["goauth.Auth.Audit audit.Service", "goauth.go:57 · the service is exposed on the root Auth struct."],
-            ["goauth.WithAuditRateLimiters / WithAuditIPRateLimiters", "goauth.go:348,359 · root options for the audit limiters."],
-            ["Service construction", "goauth.go:483-486 · audit.NewService(store)."],
-          ]}
-        />
-      </Section>
-
       <Section title="Referenced domain types">
         <Code
           lang="go"
@@ -143,7 +184,7 @@ type AuditLogFilter struct {
         </p>
       </Section>
 
-      <Section title="Endpoint">
+      <Section title="Listing endpoint">
         <EndpointTable
           rows={[
             ["GET", "/auth/audit-logs", "List the authenticated user's audit entries. Requires a session plus CSRF; response is never cached."],
@@ -156,9 +197,6 @@ type AuditLogFilter struct {
           set twice on purpose: by the route wrapper (668) and by the handler
           itself (handler/audit.go:65).
         </p>
-      </Section>
-
-      <Section title="Query parameters">
         <KeyTable
           rows={[
             ["limit", "Default audit.DefaultLimit (50); accepted 1-100; anything else is 400 VALIDATION_ERROR (handler/audit.go:93-102)."],
@@ -173,9 +211,6 @@ type AuditLogFilter struct {
           out-of-range values first, so this is a second line of defense for
           direct service calls.
         </p>
-      </Section>
-
-      <Section title="Response">
         <p>
           A successful call returns <code>200</code> with a JSON array of audit
           entries marshalled from <code>db.AuditLog</code>: <code>ID</code>,{" "}
@@ -221,24 +256,6 @@ for {
 	offset += len(page)
 }`}
         />
-      </Section>
-
-      <Section title="Service and store">
-        <KeyTable
-          rows={[
-            ["audit.NewService(store)", "audit/service.go:48-54 · returns (Service, error); nil store is DATABASE_ERROR."],
-            ["Service methods", "Record, RecordTx, LogRecorded, and List (audit/service.go:31-42)."],
-            ["Store surface", "db.Store.AuditLogs() db.AuditLogStore (db/store.go:344)."],
-            ["Table", "audit_logs (db/gorm/models.go:431)."],
-            ["Migration", "000016_create_audit_logs (up and down), with MySQL variants under db/gorm/migrations/mysql."],
-          ]}
-        />
-        <p>
-          <code>RecordTx</code> validates and writes through a
-          caller-supplied transactional store without logging; call{" "}
-          <code>LogRecorded</code> only after the surrounding transaction
-          commits (audit/service.go:34-40).
-        </p>
       </Section>
 
       <Section title="Validation and bounds">
