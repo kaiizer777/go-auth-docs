@@ -383,3 +383,30 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
 ];
+
+export interface HeaderQuickLink {
+  href: string;
+  label: string;
+  prefixes: readonly string[];
+}
+
+// The three groups partition NAV_SECTIONS: every nav route matches exactly one.
+export const HEADER_QUICK_LINKS: HeaderQuickLink[] = [
+  {
+    href: "/docs/getting-started",
+    label: "Guides",
+    prefixes: NAV_SECTIONS.filter((s) => s.title !== "Reference").flatMap((s) =>
+      s.links.map((l) => l.href),
+    ),
+  },
+  {
+    href: "/docs/endpoints/core",
+    label: "Endpoints",
+    prefixes: ["/docs/endpoints"],
+  },
+  {
+    href: "/docs/api-reference/core",
+    label: "API",
+    prefixes: ["/docs/api-reference", "/docs/errors", "/docs/error-reference"],
+  },
+];

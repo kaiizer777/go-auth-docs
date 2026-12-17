@@ -14,7 +14,7 @@ import {
 } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useDocsUI } from "@/docs-ui-context";
-import { NAV_SECTIONS, type NavIconId } from "@/nav";
+import { HEADER_QUICK_LINKS, NAV_SECTIONS, type NavIconId } from "@/nav";
 import { PREPARED_SEARCH_INDEX, QUICK_SUGGESTIONS } from "@/search-index";
 import { getTocHeadingsForPath } from "@/toc-index";
 import {
@@ -917,12 +917,6 @@ export function Sidebar() {
   );
 }
 
-const HEADER_QUICK_LINKS = [
-  { href: "/docs/getting-started", label: "Guides", prefix: "/docs/getting-started" },
-  { href: "/docs/endpoints/core", label: "Endpoints", prefix: "/docs/endpoints" },
-  { href: "/docs/api-reference/core", label: "API", prefix: "/docs/api-reference" },
-] as const;
-
 export function HeaderActions() {
   const pathname = usePathname() ?? "";
 
@@ -933,8 +927,9 @@ export function HeaderActions() {
         className="flex items-center gap-0.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-0.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)]"
       >
         {HEADER_QUICK_LINKS.map((item) => {
-          const active =
-            pathname === item.prefix || pathname.startsWith(`${item.prefix}/`);
+          const active = item.prefixes.some(
+            (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+          );
           return (
             <Link
               key={item.href}
