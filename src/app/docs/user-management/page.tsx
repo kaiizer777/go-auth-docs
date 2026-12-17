@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import {
   Code,
-  EndpointTable,
   KeyTable,
   PageHeader,
   Section,
@@ -139,18 +138,14 @@ type UserView struct {
       </Section>
 
       <Section title="Endpoints">
-        <EndpointTable
-          rows={[
-            ["GET", "/auth/user", "Current profile as db.UserView; Cache-Control: no-store (handler/user.go:101-114)."],
-            ["PATCH", "/auth/user", "Body {\"email\":\"...\"}; strict JSON; Cache-Control: no-store (handler/user.go:117-166)."],
-            ["DELETE", "/auth/user", "Deletes the account and clears the session and CSRF cookies; 200 {\"status\":\"deleted\"} (handler/user.go:169-203)."],
-          ]}
-        />
         <p>
-          All three sit behind <code>RequireAuth</code> plus CSRF ({" "}
-          <code>handler/handler.go:646-659</code>; <code>sessionWrap</code> is
-          auth then CSRF at 621-623) and mount only when the session handler,
-          session service, and user service exist.
+          <Link
+            href="/docs/endpoints/user#route-summary"
+            className="text-emerald-400 hover:underline"
+          >
+            Full endpoint reference: route summary, CSRF rules, request and
+            response shapes, rate limits, and errors →
+          </Link>
         </p>
       </Section>
 
@@ -192,7 +187,6 @@ _ = view`}
             ["100 ms response floor", "user/service.go:61-62 · timing.WaitRemaining(ctx, start, timing.Floor) on every outcome, so claimed-address probing cannot run at database speed (CHANGELOG.md:110)."],
             ["Nil user ID", "user/service.go:64-66 · VALIDATION_ERROR before any store call."],
             ["Validate before touching claims", "user/service.go:68-73 · db.ValidateClaimableEmail runs before the transaction, so a rejected address never releases the old claim (CHANGELOG.md:112)."],
-            ["Handler body rules", "handler/user.go:144-159 · 1 MiB cap, DisallowUnknownFields, and trailing-data rejection; Cache-Control: no-store at 118."],
           ]}
         />
         <p>
@@ -248,7 +242,6 @@ _ = view`}
             ["Nil user ID", "user/service.go:166-168 · VALIDATION_ERROR."],
             ["Transaction", "user/service.go:171-198 · GetByIDExclusive (172), delete all sessions (176-178), release the email claim (179-183), delete the user (184-186), and write the audit entry in the same transaction (187-195)."],
             ["After commit", "user/service.go:203-214 · success log (203) and OnSessionInvalidated (204-214)."],
-            ["Handler response", "handler/user.go:170,200-202 · Cache-Control: no-store, clears the session cookie and CSRF cookie, then returns 200 {\"status\":\"deleted\"}."],
           ]}
         />
         <p>
@@ -259,20 +252,13 @@ _ = view`}
       </Section>
 
       <Section title="Rate limits">
-        <KeyTable
-          rows={[
-            ["Two tiers each", "Profile update and account deletion each have a per-user and a per-IP limiter, checked before any store work (handler/user.go:124-143,176-195)."],
-            ["IP key", "ratelimit.IPKey(ip)."],
-            ["Profile user key", "ratelimit.ProfileUserKey(uid.String()) (handler/user.go:134)."],
-            ["Delete user key", "ratelimit.DeleteUserKey(uid.String()) (handler/user.go:186)."],
-            ["Excess", "429 with Retry-After, written by ratelimit.WriteRateLimitError."],
-            ["Sources", "CHANGELOG.md:32,44 · the same limiter pattern for session endpoints is at 50."],
-          ]}
-        />
         <p>
-          Limiters are optional: a nil limiter leaves the endpoint unthrottled
-          (handler/user.go:71-73). Wire them with the handler or root options
-          listed in the wiring section.
+          <Link
+            href="/docs/endpoints/user#rate-limits"
+            className="text-emerald-400 hover:underline"
+          >
+            Rate limits for /auth/user →
+          </Link>
         </p>
       </Section>
 
@@ -289,19 +275,13 @@ _ = view`}
       </Section>
 
       <Section title="Errors">
-        <KeyTable
-          rows={[
-            ["401 UNAUTHENTICATED", "No session (handler/user.go:103-107,119-123,171-175)."],
-            ["400 VALIDATION_ERROR", "Bad body, bad email, or trailing data (handler/user.go:144-159; user/service.go:51,65,167)."],
-            ["409 EMAIL_ALREADY_EXISTS", "New address already claimed (user/service.go:89)."],
-            ["429 RATE_LIMIT_EXCEEDED", "Limiter exceeded (handler/user.go:124-143,176-195)."],
-            ["404 USER_NOT_FOUND", "Store lookup misses, propagated through the store."],
-            ["500 internal", "Canonical envelope with details withheld (handler/user.go:205-209)."],
-          ]}
-        />
         <p>
-          The canonical <code>{`{"code","message"}`}</code> envelope applies to
-          every error response (CHANGELOG.md:16).
+          <Link
+            href="/docs/endpoints/user#errors"
+            className="text-emerald-400 hover:underline"
+          >
+            Error mapping for /auth/user →
+          </Link>
         </p>
       </Section>
 
