@@ -60,6 +60,25 @@ cfg.ConnMaxLifetime = time.Hour
 cfg.ConnMaxIdleTime = 30 * time.Minute`}
         />
       </Section>
+      <Section title="Request timeout">
+        <KeyTable
+          rows={[
+            ["RequestTimeout (30s)", "Per-request execution deadline in the default handler chain. Zero resolves to the 30s default; accepted range is 1s-60s; the guard cannot be disabled by configuration. Expiry returns 503 with {\"code\":\"INTERNAL_ERROR\",\"message\":\"request timed out\"}."],
+          ]}
+        />
+        <Code
+          code={`cfg.RequestTimeout = 15 * time.Second`}
+        />
+        <p>
+          A request that exceeds the deadline is answered by the timeout
+          middleware with a fixed{" "}
+          <code className="font-mono text-[13px] text-zinc-200">503</code> body:{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            {`{"code":"INTERNAL_ERROR","message":"request timed out"}`}
+          </code>
+          .
+        </p>
+      </Section>
       <Section title="CORS">
         <KeyTable
           rows={[
@@ -82,6 +101,7 @@ cfg.AllowedMethods = []string{"GET", "POST", "DELETE", "OPTIONS"}`}
             ["SessionIdleTimeout (30m)", "Sliding window refreshed on activity."],
             ["SessionAbsoluteMaxAge (24h)", "Hard lifetime cap regardless of activity."],
             ["SessionCookieSecure (true)", "Cookies require HTTPS by default; false is supported for plain-HTTP localhost only — unsafe anywhere else."],
+            ["SessionCookiePath (\"/\")", "Cookie Path for the session; it must cover the mounted /auth family. / and /auth are accepted; narrower values such as /auth/oauth are rejected with autherr.ErrSessionCookiePathInvalid."],
             ["CSRFCookieMaxAge (24h)", "Lifetime of the Double Submit CSRF cookie."],
             ["RequireEmailVerification (true)", "DefaultConfig requires verified email for password login; unverified credentials yield no session. Set false to opt out (honored, logs a warning)."],
           ]}
@@ -91,6 +111,65 @@ cfg.AllowedMethods = []string{"GET", "POST", "DELETE", "OPTIONS"}`}
 cfg.SessionIdleTimeout = 15 * time.Minute
 cfg.SessionAbsoluteMaxAge = 12 * time.Hour`}
         />
+        <Callout variant="warning" title="Migrating from a narrower cookie path">
+          <p>
+            A deployment that previously set a narrower{" "}
+            <code className="font-mono text-[13px] text-zinc-200">SessionCookiePath</code>{" "}
+            must expire the old cookie at its previous{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Path</code>{" "}
+            (and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Domain</code>,
+            if set) or change{" "}
+            <code className="font-mono text-[13px] text-zinc-200">SessionCookieName</code>.
+            Otherwise the more-specific stale cookie shadows the new one on that
+            route family until it expires.
+          </p>
+        </Callout>
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">OAuth.StateCookiePath</code>{" "}
+          follows the same rule: it must cover{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth</code>, and
+          validation fails with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr.ErrOAuthStateCookiePathInvalid</code>{" "}
+          otherwise.
+        </p>
+      </Section>
+      <Section title="WebAuthn">
+        <KeyTable
+          rows={[
+            ["WebAuthn.Enabled", "Enables WebAuthn / passkey registration and login."],
+            ["WebAuthn.RPID", "Relying Party ID, e.g. \"example.com\"."],
+            ["WebAuthn.RPDisplayName", "Human-readable Relying Party name."],
+            ["WebAuthn.RPOrigins", "Allowed WebAuthn origins, e.g. \"https://example.com\"; wildcards are forbidden."],
+            ["WebAuthn.ChallengeTTL (5m)", "Challenge lifetime; valid range 1m-30m."],
+            ["WebAuthn.UserVerification (\"preferred\")", "Allowed values: \"preferred\" or \"required\"."],
+          ]}
+        />
+        <p>
+          See{" "}
+          <Link href="/docs/passkeys" className="text-emerald-300 hover:underline">
+            passkeys
+          </Link>{" "}
+          for the registration and login flows.
+        </p>
+      </Section>
+      <Section title="Magic link">
+        <KeyTable
+          rows={[
+            ["MagicLink.Enabled", "Enables passwordless magic link login."],
+            ["MagicLink.TokenTTL (15m)", "Token lifetime; valid range 5m-60m."],
+            ["MagicLink.RateLimitWindow (15m)", "Sliding window for magic link rate limiting."],
+            ["MagicLink.RateLimitMax (5)", "Max requests per email within the window."],
+            ["MagicLink.RateLimitIPMax (20)", "Max requests per IP within the window."],
+          ]}
+        />
+        <p>
+          See{" "}
+          <Link href="/docs/magic-links" className="text-emerald-300 hover:underline">
+            magic links
+          </Link>{" "}
+          for the initiation and verification flow.
+        </p>
       </Section>
       <Section title="TOTP">
         <KeyTable
@@ -122,7 +201,15 @@ cfg.SessionAbsoluteMaxAge = 12 * time.Hour`}
           <Link href="/docs/error-reference" className="text-emerald-300 hover:underline">
             error reference
           </Link>
-          . Redact connection strings in diagnostics with{" "}
+          . Cookie-path failures surface as{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr.ErrSessionCookiePathInvalid</code>{" "}
+          or{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr.ErrOAuthStateCookiePathInvalid</code>{" "}
+          under{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>,
+          and a{" "}
+          <code className="font-mono text-[13px] text-zinc-200">RequestTimeout</code>{" "}
+          outside 1s-60s fails validation too. Redact connection strings in diagnostics with{" "}
           <code className="font-mono text-[13px] text-zinc-200">config.RedactURL</code>:
         </p>
         <Code

@@ -257,7 +257,13 @@ func RetryAfterFromError(err error) (int, bool)`}
     Status(ctx context.Context, userID uuid.UUID) (bool, error)
 }
 
-func NewServiceWithStore(store db.Store, cfg config.TOTPConfig, limiter Limiter, logger *slog.Logger) (Service, error)`}
+func NewServiceWithStore(
+    store db.Store,
+    cfg config.TOTPConfig,
+    hashParams crypto.HashParams,
+    limiter Limiter,
+    logger *slog.Logger,
+) (Service, error)`}
         />
 
         <KeyTable
@@ -271,12 +277,12 @@ func NewServiceWithStore(store db.Store, cfg config.TOTPConfig, limiter Limiter,
               "Mints a fresh set of single-use recovery codes.",
             ],
             [
-              "HashBackupCodes(codes) ([]byte, error)",
-              "Hashes recovery codes into JSON for storage.",
+              "Backup-code hashing (0.6.0)",
+              "Hashing and verification are internal to the Service built by NewServiceWithStore using hashParams; the exported HashBackupCodes and VerifyAndConsumeBackupCode helpers were removed.",
             ],
             [
-              "VerifyAndConsumeBackupCode(storedJSON, code) ([]byte, bool, error)",
-              "Verifies a recovery code against stored hashes and returns the updated JSON slice.",
+              "Invalid hashParams",
+              "NewServiceWithStore validates the Argon2id parameters at construction and returns CodeInvalidConfig when they are invalid.",
             ],
             [
               "RewrapSecrets(ctx, store, cfg, logger) (int, error)",
