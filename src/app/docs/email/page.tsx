@@ -10,21 +10,36 @@ export default function Email() {
       />
       <Section title="Callbacks">
         <Code
-          code={`type EmailDispatcher interface {
+          code={`type Dispatcher interface {
     DispatchVerification(ctx context.Context, p email.VerificationEmailPayload) error
     DispatchPasswordReset(ctx context.Context, p email.PasswordResetEmailPayload) error
+    DispatchMagicLink(ctx context.Context, p email.MagicLinkEmailPayload) error
+    Shutdown(ctx context.Context) error
 }
 
 type SendVerificationEmailFunc func(ctx context.Context, p VerificationEmailPayload) error
-type SendPasswordResetEmailFunc func(ctx context.Context, p PasswordResetEmailPayload) error`}
+type SendPasswordResetEmailFunc func(ctx context.Context, p PasswordResetEmailPayload) error
+type SendMagicLinkEmailFunc func(ctx context.Context, p MagicLinkEmailPayload) error`}
         />
         <p>
           <code className="font-mono text-[13px] text-zinc-200">email.NewAsyncDispatcher</code>{" "}
           implements{" "}
-          <code className="font-mono text-[13px] text-zinc-200">auth.EmailDispatcher</code>{" "}
-          and is passed directly to{" "}
-          <code className="font-mono text-[13px] text-zinc-200">auth.NewWithStore(cfg, store, dispatcher)</code>
-          . Payloads carry UserID, To, Token, URL, and ExpiresAt. Token links
+          <code className="font-mono text-[13px] text-zinc-200">email.Dispatcher</code>.
+          Configure the three send callbacks on{" "}
+          <code className="font-mono text-[13px] text-zinc-200">cfg.EmailHooks</code>{" "}
+          (
+          <code className="font-mono text-[13px] text-zinc-200">
+            {"email.Hooks{SendVerificationEmail, SendPasswordResetEmail, SendMagicLinkEmail}"}
+          </code>
+          ) and build the root with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">goauth.NewWithStore(store, cfg, ...)</code>;
+          the dispatcher is exposed by{" "}
+          <code className="font-mono text-[13px] text-zinc-200">authSvc.EmailDispatcher()</code>.
+          The core{" "}
+          <code className="font-mono text-[13px] text-zinc-200">auth</code>{" "}
+          subpackage constructor remains available with its{" "}
+          <code className="font-mono text-[13px] text-zinc-200">(cfg, store, dispatcher)</code>{" "}
+          argument order for services constructed directly. Payloads carry UserID, To, Token, URL, and ExpiresAt. Token links
           carry the token in the URL fragment — never the query string — and
           the bundled{" "}
           <code className="font-mono text-[13px] text-zinc-200">/auth/email-link.js</code>{" "}
@@ -42,19 +57,42 @@ type SendPasswordResetEmailFunc func(ctx context.Context, p PasswordResetEmailPa
       </Section>
       <Section title="Wiring the hooks">
         <Code
-          code={`disp := email.NewAsyncDispatcher(email.DispatcherConfig{
-    BaseURL:              "https://app.example.com",
-    EmailDispatchTimeout: 10 * time.Second,
-    SendVerificationEmail: func(ctx context.Context, p email.VerificationEmailPayload) error {
-        // p.To, p.Token, p.URL ({BaseURL}/auth/verify/email#token=...), p.ExpiresAt
-        return mailer.Send(p.To, "Verify your email", p.URL)
-    },
-}, logger)
+          code={`const baseURL = "https://app.example.com"
 
-authSvc, err := auth.NewWithStore(cfg, store, disp)
+// Simple callbacks for the root: the payload is built for you.
+cfg.EmailHooks = email.Hooks{
+    SendVerificationEmail: func(ctx context.Context, recipient, token string) error {
+        return mailer.Send(recipient, "Verify your email",
+            email.BuildVerificationURL(baseURL, token))
+    },
+    SendPasswordResetEmail: func(ctx context.Context, recipient, token string) error {
+        return mailer.Send(recipient, "Reset your password",
+            email.BuildResetURL(baseURL, token))
+    },
+    SendMagicLinkEmail: func(ctx context.Context, recipient, token string) error {
+        return mailer.Send(recipient, "Sign in to your account",
+            email.BuildMagicLinkURL(baseURL, token))
+    },
+}
+
+authSvc, err := goauth.NewWithStore(store, cfg)
 if err != nil {
     log.Fatal(err)
 }
+defer authSvc.Close() // drains the email dispatcher on shutdown
+
+// Standalone dispatcher form for services constructed directly
+// (for example magiclink.Dependencies.EmailDispatcher):
+disp := email.NewAsyncDispatcher(email.DispatcherConfig{
+    BaseURL:              baseURL,
+    EmailDispatchTimeout: 10 * time.Second,
+    SendMagicLinkEmail: func(ctx context.Context, p email.MagicLinkEmailPayload) error {
+        // p.To, p.Token, p.URL ({BaseURL}/auth/magic-link/verify#token=...), p.ExpiresAt
+        return mailer.Send(p.To, "Sign in to your account", p.URL)
+    },
+}, logger)
+defer disp.Shutdown(ctx)
+
 // AsyncDispatcher bounds delivery at EmailDispatchTimeout (10s)
 // with panic recovery; nil hooks log an error instead of dropping mail silently.`}
         />
@@ -85,6 +123,12 @@ if err != nil {
             ["Zero-leak logs", "Tokens, URLs, and addresses never enter slog output."],
           ]}
         />
+        <p>
+          A magic-link dispatch failure is swallowed by the magic link service
+          (the caller still gets the generic 200, with only a safe code logged),
+          while verification and reset dispatch failures surface to their
+          callers.
+        </p>
       </Section>
     </div>
   );

@@ -27,16 +27,23 @@ export default function EmailClaims() {
 
       <Section title="Email Hooks & Payloads">
         <p>
-          Email delivery is unified on <code>auth.EmailDispatcher</code>. Use{" "}
+          Email delivery is unified on <code>email.Dispatcher</code>. Configure
+          the send callbacks on <code>cfg.EmailHooks</code> and build the root
+          with <code>goauth.NewWithStore(store, cfg, ...)</code>; the dispatcher
+          is exposed by <code>authSvc.EmailDispatcher()</code>.{" "}
           <code>email.NewAsyncDispatcher</code> with{" "}
-          <code>email.DispatcherConfig</code> and pass it to{" "}
-          <code>auth.NewWithStore(cfg, store, dispatcher)</code>.
+          <code>email.DispatcherConfig</code> remains the standalone dispatcher
+          form for services constructed directly (for example{" "}
+          <code>magiclink.Dependencies.EmailDispatcher</code>). The core{" "}
+          <code>auth</code> subpackage still takes the narrower{" "}
+          <code>auth.EmailDispatcher</code> (verification and reset only) with
+          the <code>(cfg, store, dispatcher)</code> argument order.
         </p>
         <KeyTable
           rows={[
             [
-              "auth.EmailDispatcher",
-              "Interface with DispatchVerification(ctx, payload) error and DispatchPasswordReset(ctx, payload) error, passed to auth.NewWithStore(cfg, store, dispatcher).",
+              "email.Dispatcher",
+              "Interface with DispatchVerification(ctx, payload) error, DispatchPasswordReset(ctx, payload) error, DispatchMagicLink(ctx, payload) error, and Shutdown(ctx) error; configured through cfg.EmailHooks and exposed by authSvc.EmailDispatcher().",
             ],
             [
               "VerificationEmailPayload",
@@ -44,6 +51,10 @@ export default function EmailClaims() {
             ],
             [
               "PasswordResetEmailPayload",
+              "Structured payload: { UserID, To, Token, URL string; ExpiresAt time.Time }.",
+            ],
+            [
+              "MagicLinkEmailPayload",
               "Structured payload: { UserID, To, Token, URL string; ExpiresAt time.Time }.",
             ],
             [
@@ -59,8 +70,34 @@ export default function EmailClaims() {
         <Code
           lang="go"
           filename="email_setup.go"
-          code={`dispCfg := email.DispatcherConfig{
-    BaseURL:              "https://app.example.com",
+          code={`const baseURL = "https://app.example.com"
+
+// Simple callbacks for the root: the payload is built for you.
+cfg.EmailHooks = email.Hooks{
+    SendVerificationEmail: func(ctx context.Context, recipient, token string) error {
+        return mailer.Send(ctx, recipient, "Verify your email",
+            email.BuildVerificationURL(baseURL, token))
+    },
+    SendPasswordResetEmail: func(ctx context.Context, recipient, token string) error {
+        return mailer.Send(ctx, recipient, "Reset your password",
+            email.BuildResetURL(baseURL, token))
+    },
+    SendMagicLinkEmail: func(ctx context.Context, recipient, token string) error {
+        return mailer.Send(ctx, recipient, "Sign in to your account",
+            email.BuildMagicLinkURL(baseURL, token))
+    },
+}
+
+authSvc, err := goauth.NewWithStore(store, cfg)
+if err != nil {
+    log.Fatal(err)
+}
+defer authSvc.Close() // drains the email dispatcher on shutdown
+
+// Standalone dispatcher form for services constructed directly
+// (for example magiclink.Dependencies.EmailDispatcher):
+dispCfg := email.DispatcherConfig{
+    BaseURL:              baseURL,
     EmailDispatchTimeout: 10 * time.Second,
     SendVerificationEmail: func(ctx context.Context, p email.VerificationEmailPayload) error {
         // p.To, p.URL, p.Token, p.ExpiresAt
@@ -69,10 +106,14 @@ export default function EmailClaims() {
     SendPasswordResetEmail: func(ctx context.Context, p email.PasswordResetEmailPayload) error {
         return mailer.Send(ctx, p.To, "Reset your password", p.URL)
     },
+    SendMagicLinkEmail: func(ctx context.Context, p email.MagicLinkEmailPayload) error {
+        // p.URL is {BaseURL}/auth/magic-link/verify#token=...
+        return mailer.Send(ctx, p.To, "Sign in to your account", p.URL)
+    },
 }
 
 dispatcher := email.NewAsyncDispatcher(dispCfg, logger)
-authSvc, err := auth.NewWithStore(cfg, store, dispatcher)`}
+defer dispatcher.Shutdown(ctx)`}
         />
       </Section>
 
