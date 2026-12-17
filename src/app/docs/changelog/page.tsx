@@ -422,8 +422,46 @@ err = svc.DeleteAccount(ctx, userID, clientIP, userAgent)`}
         </p>
       </Section>
       <Section title="Upgrading from v0.5.0">
-        {/* upgrade checklist body */}
-        {null}
+        <KeyTable
+          rows={[
+            [
+              "1. Bump the pins",
+              "go get github.com/kaiizer777/go-auth@v0.6.0 plus the db/gorm, db/mongo, or tests submodule at @v0.6.0.",
+            ],
+            [
+              "2. Fix cookie paths",
+              "SessionCookiePath and OAuth.StateCookiePath must be / or /auth. Expire the old cookie at its old Path/Domain, or rename SessionCookieName.",
+            ],
+            [
+              "3. Update TOTP construction",
+              "Pass crypto.HashParams to totp.NewServiceWithStore, handle CodeInvalidConfig, and replace the removed backup-code helpers with Service.VerifyBackupCode.",
+            ],
+            [
+              "4. Update handler constructors",
+              "Drop the config.Config argument from NewUserHandler and NewAuditHandler, and pass an IP resolver to NewUserHandler.",
+            ],
+            [
+              "5. Update user.Service calls",
+              "Pass client IP and user agent to UpdateProfile and DeleteAccount.",
+            ],
+            [
+              "6. Replace removed routes",
+              "Move /api/auth/* and /sessions/* callers to /auth/*.",
+            ],
+            [
+              "7. Handle the canonical envelope",
+              "User and audit responses return {\"code\",\"message\"}; parse that shape instead of {\"error\"}.",
+            ],
+            [
+              "8. Review limits and timeouts",
+              "Account-deletion, profile, and session endpoints are rate limited; RequestTimeout defaults to 30s (1s–60s).",
+            ],
+            [
+              "9. Adopt the new surfaces",
+              "Wire passkeys, magic links, lifecycle hooks, user management, and audit logs where you need them.",
+            ],
+          ]}
+        />
       </Section>
       <Section title="v0.5.0">
         <p>
