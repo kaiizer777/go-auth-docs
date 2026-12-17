@@ -345,8 +345,81 @@ err = svc.DeleteAccount(ctx, userID, clientIP, userAgent)`}
         />
       </Section>
       <Section title="v0.6.0 fixed">
-        {/* fixed body */}
-        {null}
+        <p>
+          The fixed items are grouped into six themes: audit log hardening,
+          cache and cookie hygiene, handler and decoder robustness,
+          email-change and account security, passkey hardening, and store parity
+          with release tooling.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Audit log hardening
+        </h3>
+        <KeyTable
+          rows={[
+            ["Entry validation", "Nil entries are rejected, and a nil user ID or an event type, IP address, or user agent longer than 128, 64, or 512 bytes fails before any store call, consistently on every backend."],
+            ["Listing", "Empty results return [] instead of null; a filter with no user ID is rejected; offsets above the bound are rejected and clamped in the service; listing is rate limited per user and per IP."],
+            ["Responses and storage", "Listings send Cache-Control: no-store; the MySQL metadata TEXT default is removed; profile-update and account-deletion audit writes run inside the main transaction, so a failed audit write rolls back the mutation."],
+          ]}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Cache and cookie hygiene
+        </h3>
+        <p>
+          Login, session, TOTP status, passkey, profile, and logout responses now
+          send <code>Cache-Control: no-store</code>. Cookie writers and handler
+          construction fall back to <code>Path &quot;/&quot;</code> for invalid
+          or non-covering session and OAuth state cookie paths. Protected routes
+          authenticate before CSRF validation, and unsafe requests reject an
+          Origin (or Referer-derived origin) that matches neither{" "}
+          <code>AllowedOrigins</code> nor the request host. Session cookie
+          writers and readers tolerate a nil or partial config.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Handler and decoder robustness
+        </h3>
+        <KeyTable
+          rows={[
+            ["Panic recovery", "The default handler chain recovers handler panics and returns the generic internal-error response instead of dropping the connection."],
+            ["Strict decoding", "decodeJSON rejects undeclared fields; profile updates reject trailing data and nil bodies with 400 VALIDATION_ERROR."],
+            ["Error text", "User and audit handlers return a generic internal-error message; known auth errors keep their canonical HTTP status."],
+            ["Logout and rotation", "The fallback logout route is rate limited per IP and per user; session rotate logs CSRF cookie issuance failures."],
+          ]}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Email-change and account security
+        </h3>
+        <p>
+          A successful email change deletes all outstanding verification and
+          password-reset tokens for the account and revokes every session with a
+          credential-version bump, both in the same transaction, so tokens
+          mailed to the old address and sessions minted before the change stop
+          working.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Passkey hardening
+        </h3>
+        <p>
+          <code>BeginLogin</code> decodes non-empty bodies through the shared
+          decoder (unknown-field and trailing-data rejection, 1 MiB bound),
+          credential lists send no-store, and list/delete and registration
+          endpoints are rate limited per IP and per user. Login, magic-link, and
+          OAuth two-step flows use separate per-step rate-limit keys.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Store parity and release tooling
+        </h3>
+        <p>
+          GORM user deletion sweeps every user-owned child row in the delete
+          transaction, matching Mongo and memstore on schemas without
+          foreign-key cascades, and the in-memory audit store rejects duplicate
+          IDs. A route-surface enumeration test covers all 77 registrations.
+        </p>
       </Section>
       <Section title="Upgrading from v0.5.0">
         {/* upgrade checklist body */}
