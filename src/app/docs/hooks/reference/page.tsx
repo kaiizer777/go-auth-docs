@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Callout,
-  Code,
   KeyTable,
   PageHeader,
   Section,
@@ -20,7 +19,7 @@ export default function HooksReferencePage() {
       <PageHeader
         kicker="Guides · Hooks"
         title="Hooks Reference"
-        lede="Every exported hooks declaration with its source location: the 21 Hooks callbacks, the 17 Dispatcher On* methods, both modes, dispatcher bounds, error semantics, and the security rules for hook side effects."
+        lede="Every exported hooks declaration with its source location: both modes, dispatcher bounds, error semantics, and the security rules for hook side effects."
       />
 
       <Callout variant="info" title="Go API reference">
@@ -34,21 +33,13 @@ export default function HooksReferencePage() {
       </Callout>
 
       <Section title="Event and callback types">
-        <Code
-          lang="go"
-          code={`// hooks/hooks.go:19-26
-type Event struct {
-	UserID    string
-	SessionID string
-	Provider  string
-	IP        string
-	UserAgent string
-	Timestamp time.Time
-}
-
-// hooks/hooks.go:29
-type Func func(ctx context.Context, event Event) error`}
-        />
+        <p>
+          <code>Event</code> and <code>Func</code> are declared in the{" "}
+          <Link href="/docs/api-reference/core#hooks-lifecycle-dispatcher">
+            Hooks API reference
+          </Link>
+          ; the table below keeps their field semantics.
+        </p>
         <KeyTable
           rows={[
             ["UserID", "hooks/hooks.go:20 · authenticated user, empty when no user was resolved (for example a failed login)."],
@@ -125,17 +116,6 @@ type Func func(ctx context.Context, event Event) error`}
           goroutine takes an in-flight slot before running the callback. The two
           bounds keep a slow hook from growing memory without limit.
         </p>
-      </Section>
-
-      <Section title="Error semantics">
-        <KeyTable
-          rows={[
-            ["Non-blocking dispatch", "Always returns nil to the auth path; hook errors are logged (hooks/dispatcher.go:58-99,108-111)."],
-            ["Blocking dispatch", "Returns the hook error to the caller (hooks/dispatcher.go:58-66,108-111)."],
-            ["Panicking hook", "Recovered and converted to an error; blocking mode returns it to the caller (hooks/dispatcher.go:101-107)."],
-            ["Shutdown with expired context", "Returns ctx.Err() when in-flight hooks do not finish in time (hooks/dispatcher.go:116-136)."],
-          ]}
-        />
         <Callout variant="warning" title="Best-effort, not an audit trail">
           <p>
             Hooks are telemetry side effects. In non-blocking mode an overflow
@@ -144,6 +124,15 @@ type Func func(ctx context.Context, event Event) error`}
           </p>
         </Callout>
       </Section>
+
+      <Callout variant="info" title="Error reference">
+        <p>
+          Every code this guide can return, with its HTTP status, is catalogued
+          in{" "}
+          <Link href="/docs/error-reference#hooks">Error Reference → Hooks</Link>
+          .
+        </p>
+      </Callout>
 
       <Section title="Security">
         <KeyTable

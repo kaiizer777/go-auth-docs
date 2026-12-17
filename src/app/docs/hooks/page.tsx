@@ -119,7 +119,7 @@ func main() {
       <Section title="Where detail lives">
         <p>
           The Hooks Reference holds the exhaustive detail:{" "}
-          <Link href="/docs/hooks/reference#api-surface-hooks-full-reference">
+          <Link href="/docs/api-reference/core#hooks-lifecycle-dispatcher">
             API surface
           </Link>
           ,{" "}
@@ -135,7 +135,7 @@ func main() {
             dispatcher behavior
           </Link>
           ,{" "}
-          <Link href="/docs/hooks/reference#error-semantics">
+          <Link href="/docs/error-reference#hooks">
             error semantics
           </Link>{" "}
           and <Link href="/docs/hooks/reference#security">security</Link>. For
