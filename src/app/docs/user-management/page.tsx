@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import {
   Callout,
@@ -18,8 +19,8 @@ export default function UserManagementPage() {
   return (
     <div>
       <PageHeader
-        kicker="Guides"
-        title="User management"
+        kicker="Guides · User management"
+        title="Overview & Wiring"
         lede="Self-service profile and account lifecycle in go-auth 0.6.0: read or update the authenticated user's profile, change an email address with full session revocation, and delete the account behind session authentication and CSRF."
       />
 
@@ -395,6 +396,22 @@ export function UpdateProfileForm({
         <p>
           The canonical <code>{`{"code","message"}`}</code> envelope applies to
           every error response (CHANGELOG.md:16).
+        </p>
+      </Section>
+
+      <Section title="Client Integration">
+        <p>
+          Browser-side integration for the profile form, the session invalidation
+          that follows an email change, account deletion, and error branching lives
+          on a dedicated page.
+        </p>
+        <p>
+          <Link
+            href="/docs/user-management/client-integration"
+            className="text-emerald-400 hover:underline"
+          >
+            Read Client Integration →
+          </Link>
         </p>
       </Section>
     </div>
