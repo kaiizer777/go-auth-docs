@@ -95,7 +95,13 @@ func ClearCookie(w http.ResponseWriter, cfg *config.Config)`}
 
         <Code
           filename="ratelimit/ratelimit.go"
-          code={`type Limiter struct { /* unexported fields */ }
+          code={`type RateLimiter interface {
+    Allow(key string) bool
+    Reset(key string)
+    RetryAfter(key string) time.Duration
+}
+
+type Limiter struct { /* unexported fields */ }
 
 func NewLimiter(duration time.Duration, max int) *Limiter
 func (l *Limiter) Allow(key string) bool
@@ -103,11 +109,26 @@ func (l *Limiter) Reset(key string)
 func (l *Limiter) RetryAfter(key string) time.Duration
 func (l *Limiter) SetMaxEntries(max int)
 func (l *Limiter) StartCleanup(tick time.Duration, done <-chan struct{})
-func (l *Limiter) Close()`}
+func (l *Limiter) Close()
+
+type ProxyHeader string
+const (
+    ProxyHeaderAuto          ProxyHeader = ""
+    ProxyHeaderXForwardedFor ProxyHeader = "X-Forwarded-For"
+    ProxyHeaderForwarded     ProxyHeader = "Forwarded"
+)`}
         />
 
         <KeyTable
           rows={[
+            [
+              "RateLimiter",
+              "The rate-limiting contract accepted by handler and root limiter options in 0.6.0; *Limiter implements it.",
+            ],
+            [
+              "ProxyHeader",
+              "Selects which forwarding header IPResolver trusts: auto (empty), X-Forwarded-For, or Forwarded.",
+            ],
             [
               "NewLimiter(duration, max)",
               "Creates a sliding-window limiter (defaults: duration 1m if <= 0, max 1 if <= 0, maxEntries 100,000).",
@@ -143,6 +164,10 @@ func (l *Limiter) Close()`}
             [
               "TOTPIPKey(ip) / TOTPUserKey(userID)",
               "Builds scoped bucket keys for TOTP verification.",
+            ],
+            [
+              "ProfileUserKey(userID) / DeleteUserKey(userID)",
+              "Builds scoped bucket keys for profile updates (profile:user:<id>) and account deletion (delete:user:<id>).",
             ],
             [
               "ClientIP(r) string",
@@ -205,6 +230,10 @@ func HashToken(rawHex string) ([32]byte, error)`}
             [
               "HashParams / DefaultHashParams()",
               "Argon2id parameters; RFC 9106 §4 defaults: Memory 65536 KiB, Time 3, Parallelism 4, SaltLength 16, KeyLength 32.",
+            ],
+            [
+              "HashParams in TOTP (0.6.0)",
+              "crypto.HashParams is also the third argument of totp.NewServiceWithStore, where it drives backup-code hashing and dummy-hash verification.",
             ],
             [
               "HashPassword / HashPasswordBytes",
@@ -288,6 +317,9 @@ func HashToken(rawHex string) ([32]byte, error)`}
     OAuthAccounts() OAuthAccountStore
     TOTP() TOTPStore
     ClaimedEmails() ClaimedEmailStore
+    AuditLogs() AuditLogStore
+    WebAuthn() WebAuthnStore
+    MagicLinkTokens() MagicLinkTokenStore
 
     Transaction(ctx context.Context, fn func(txStore Store) error) error
     Ping(ctx context.Context) error
@@ -335,6 +367,18 @@ func HashToken(rawHex string) ([32]byte, error)`}
             [
               "ClaimedEmailStore",
               "Cross-table email ownership serialization: Claim, Get, Release, ReleaseByUserID.",
+            ],
+            [
+              "AuditLogStore",
+              "Security audit log persistence: Create and List. List takes a required user ID and a bounded offset.",
+            ],
+            [
+              "WebAuthnStore",
+              "WebAuthn credentials and challenges: CreateCredential, GetCredentialByID, ListCredentialsByUserID, UpdateSignCount, DeleteCredential, CreateChallenge, ConsumeChallenge.",
+            ],
+            [
+              "MagicLinkTokenStore",
+              "Single-use magic link tokens: Create, ConsumeByHash, DeleteExpired, DeleteByHash, DeleteByUserID.",
             ],
             [
               "gormstore.GormStore / New(database)",
