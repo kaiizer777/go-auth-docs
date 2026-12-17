@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   Callout,
   Code,
@@ -12,7 +13,7 @@ export default function IdentityApiReferencePage() {
       <PageHeader
         kicker="API Reference"
         title="Identity & auth"
-        lede="Core authentication, session transport, OAuth/OIDC linking, TOTP two-factor authentication, and email dispatch across auth, session, oauth, totp, and email."
+        lede="Core authentication, session transport, OAuth/OIDC linking, TOTP two-factor authentication, and email dispatch across auth, session, oauth, totp, email, passkey, magiclink, and user."
       />
 
       <Section title="auth — Core authentication">
@@ -353,6 +354,121 @@ func NewServiceWithStore(
             ],
           ]}
         />
+      </Section>
+
+      <Section title="passkey — WebAuthn ceremonies & credentials">
+        <p>
+          Import{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth/passkey
+          </code>
+          . The package is a single non-test file,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            passkey/service.go
+          </code>
+          , built on{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            github.com/go-webauthn/webauthn
+          </code>
+          . Every exported declaration appears once below with its source
+          location.
+        </p>
+        <Code
+          lang="go"
+          filename="passkey/service.go"
+          code={`// passkey/service.go:28
+type Service struct
+
+// passkey/service.go:39-41
+func (s *Service) SetIPResolver(r *ratelimit.IPResolver)
+
+// passkey/service.go:44-77
+func NewService(
+	cfg config.WebAuthnConfig,
+	store db.Store,
+	hookDispatcher *hooks.Dispatcher,
+	hookCfg *hooks.Hooks,
+	auditSvc audit.Service,
+) (*Service, error)
+
+// passkey/service.go:80-114
+func (s *Service) BeginRegistration(ctx context.Context, userID uuid.UUID) (*protocol.CredentialCreation, error)
+
+// passkey/service.go:117-191
+func (s *Service) FinishRegistration(ctx context.Context, userID uuid.UUID, name string, r *http.Request) (*db.WebAuthnCredential, error)
+
+// passkey/service.go:195-207
+func (s *Service) BeginLogin(ctx context.Context, _ string) (*protocol.CredentialAssertion, error)
+
+// passkey/service.go:210-293
+func (s *Service) FinishLogin(ctx context.Context, r *http.Request) (*db.User, error)
+
+// passkey/service.go:296-304
+func (s *Service) ListCredentials(ctx context.Context, userID uuid.UUID) ([]*db.WebAuthnCredential, error)
+
+// passkey/service.go:307-324
+func (s *Service) DeleteCredential(ctx context.Context, userID uuid.UUID, credID uuid.UUID, r *http.Request) error`}
+        />
+        <KeyTable
+          rows={[
+            [
+              "Service",
+              "WebAuthn ceremonies and credential management backed by db.Store; holds the webauthn instance, config, hook dispatcher, audit service, and optional IP resolver.",
+            ],
+            [
+              "SetIPResolver",
+              "Supplies the resolver for the IP recorded in passkey audit events and hook payloads; a nil resolver falls back to r.RemoteAddr.",
+            ],
+            [
+              "NewService",
+              "Validates the store with nilcheck.IsNil and cfg.Validate(), builds the go-webauthn relying party, and returns the service.",
+            ],
+            [
+              "BeginRegistration",
+              "Creates credential-creation options for userID, excluding credentials the user already registered.",
+            ],
+            [
+              "FinishRegistration",
+              "Parses and verifies the attestation, consumes the registration challenge, persists the credential, and fires audit and hooks.",
+            ],
+            [
+              "BeginLogin",
+              "Starts a discoverable login ceremony; the email argument is accepted but ignored.",
+            ],
+            [
+              "FinishLogin",
+              "Verifies the assertion, applies sign-count and clone rules, and returns the authenticated db.User.",
+            ],
+            [
+              "ListCredentials",
+              "Returns every stored credential for userID.",
+            ],
+            [
+              "DeleteCredential",
+              "Deletes a credential by its stored row UUID and fires audit and hooks.",
+            ],
+          ]}
+        />
+        <p>
+          <strong className="text-zinc-200">Sentinel errors:</strong> the
+          package exports none at v0.6.0. Failures surface as{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr</code>{" "}
+          values, and store errors pass through unchanged
+          (passkey/service.go:89,93,150,154,183,258,285,316-317).
+        </p>
+        <KeyTable
+          rows={[
+            ["DATABASE_ERROR", "passkey/service.go:52"],
+            ["INTERNAL_ERROR", "passkey/service.go:67,108,147,229"],
+            ["VALIDATION_ERROR", "passkey/service.go:85,127,131,216,314"],
+            ["INVALID_TOKEN", "passkey/service.go:140,143,225"],
+            ["INVALID_CREDENTIALS", "passkey/service.go:160,255,267,281"],
+          ]}
+        />
+        <p>
+          Guide: <Link href="/docs/passkeys">Passkeys / WebAuthn</Link> · Error catalogue:{" "}
+          <Link href="/docs/error-reference#passkeys-webauthn">Error Reference → Passkeys / WebAuthn</Link>
+        </p>
       </Section>
     </div>
   );

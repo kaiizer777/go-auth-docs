@@ -177,19 +177,13 @@ export default function Passkeys() {
         </Callout>
       </Section>
 
-      <Section title="Errors">
+      <Callout variant="info" title="Error reference">
         <p>
-          Error codes, their causes, and the HTTP status mapping are documented
-          in the{" "}
-          <Link
-            href="/docs/endpoints/passkeys#errors"
-            className="text-emerald-400 hover:underline"
-          >
-            Passkey endpoint reference
-          </Link>
-          .
+          Every code this guide can return, with its HTTP status, is catalogued
+          in{" "}
+          <Link href="/docs/error-reference#passkeys-webauthn">Error Reference → Passkeys / WebAuthn</Link>.
         </p>
-      </Section>
+      </Callout>
     </div>
   );
 }
