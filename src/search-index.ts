@@ -38,6 +38,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       { title: "Added", blurb: "Resend-verification endpoints added in v0.5.0." },
       { title: "Fixed", blurb: "Grouped fixes: duplicates, fencing, replay, rate-limit resets." },
       { title: "Upgrading from v0.4.0", blurb: "Step-by-step checklist for moving from v0.4.0 to v0.5.0." },
+      { title: "Documentation site DX pass", blurb: "Audit findings and fixes from the docs-site DX pass." },
     ],
   },
   "/docs/installation": {
@@ -366,6 +367,83 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       { title: "POST /auth/totp/verify", id: "totp-verify", blurb: "Complete pending TOTP login challenge." },
     ],
   },
+  "/docs/endpoints/passkeys": {
+    keywords: [
+      "passkeys",
+      "/auth/passkeys",
+      "register",
+      "login",
+      "credential",
+      "CSRF",
+      "rate limit",
+    ],
+    sections: [
+      { title: "Route summary" },
+      { title: "CSRF & auth rules", id: "csrf-auth-rules" },
+      { title: "POST /auth/passkeys/register/begin", id: "register-begin" },
+      { title: "POST /auth/passkeys/register/finish", id: "register-finish" },
+      { title: "GET /auth/passkeys", id: "list-passkeys" },
+      { title: "DELETE /auth/passkeys/{id}", id: "delete-passkey" },
+      { title: "POST /auth/passkeys/login/begin", id: "login-begin" },
+      { title: "POST /auth/passkeys/login/finish", id: "login-finish" },
+      { title: "Response shapes" },
+      { title: "Input handling" },
+      { title: "Rate limits" },
+      { title: "Errors" },
+    ],
+  },
+  "/docs/endpoints/magic-links": {
+    keywords: [
+      "magic link",
+      "/auth/magic-link",
+      "verify",
+      "TOTP handoff",
+      "CSRF",
+      "rate limit",
+    ],
+    sections: [
+      { title: "Route summary" },
+      { title: "CSRF & auth rules", id: "csrf-auth-rules" },
+      { title: "POST /auth/magic-link", id: "initiate" },
+      { title: "GET /auth/magic-link/verify", id: "verify-landing" },
+      { title: "POST /auth/magic-link/verify", id: "verify" },
+      { title: "TOTP handoff" },
+      { title: "Rate limits" },
+      { title: "Errors" },
+    ],
+  },
+  "/docs/endpoints/user": {
+    keywords: [
+      "user",
+      "/auth/user",
+      "GET",
+      "PATCH",
+      "DELETE",
+      "CSRF",
+      "profile",
+      "account deletion",
+    ],
+    sections: [
+      { title: "Route summary" },
+      { title: "CSRF & auth rules", id: "csrf-auth-rules" },
+      { title: "GET /auth/user", id: "get-user" },
+      { title: "PATCH /auth/user", id: "update-user" },
+      { title: "DELETE /auth/user", id: "delete-user" },
+      { title: "Rate limits" },
+      { title: "Errors" },
+    ],
+  },
+  "/docs/endpoints/audit-logs": {
+    keywords: ["audit", "/auth/audit-logs", "limit", "offset", "privacy"],
+    sections: [
+      { title: "Route summary" },
+      { title: "CSRF & auth rules", id: "csrf-auth-rules" },
+      { title: "GET /auth/audit-logs", id: "list-audit-logs" },
+      { title: "Query parameters" },
+      { title: "Response" },
+      { title: "Rate limits" },
+    ],
+  },
   "/docs/error-reference": {
     keywords: [
       "autherr",
@@ -552,14 +630,45 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       "rate limit",
     ],
     sections: [
-      { title: "API surface (passkey, full reference)", blurb: "Every exported passkey declaration with its source location." },
+      { title: "Ceremony mechanics", blurb: "Challenge lifecycle, attestation, assertion, and sign-count checks." },
+      { title: "Setup & Wiring", blurb: "Mount the routes, set RPID and origins, build the service." },
+      { title: "Client Integration", blurb: "WebAuthn JSON conversion and React ceremony calls." },
+      { title: "Endpoints", blurb: "Registration, login, and credential management routes." },
+      { title: "Rate limits", blurb: "Limiter defaults for ceremony and credential routes." },
+      { title: "Audit and hooks", blurb: "Security events and hooks emitted by passkey flows." },
+    ],
+  },
+  "/docs/passkeys/setup-wiring": {
+    keywords: [
+      "passkey",
+      "webauthn",
+      "RPID",
+      "RP origins",
+      "passkey.NewService",
+      "handler",
+      "rate limiter",
+      "configuration",
+    ],
+    sections: [
       { title: "Handler and root wiring", blurb: "Mount passkey routes and construct the service from the root." },
       { title: "Configuration", blurb: "RPID, RP origins, challenge TTL, and user-verification settings." },
       { title: "Service construction", blurb: "passkey.NewService and its store dependencies." },
-      { title: "Endpoints", blurb: "Registration, login, and credential management routes." },
-      { title: "Ceremony mechanics", blurb: "Challenge lifecycle, attestation, assertion, and sign-count checks." },
-      { title: "Browser integration", blurb: "WebAuthn JSON conversion in the React client." },
-      { title: "Errors", blurb: "Passkey error codes and HTTP mappings." },
+    ],
+  },
+  "/docs/passkeys/client-integration": {
+    keywords: [
+      "passkey",
+      "webauthn",
+      "client",
+      "browser",
+      "PublicKeyCredential",
+      "base64url",
+      "React",
+    ],
+    sections: [
+      { title: "Response shapes", blurb: "Per-route JSON bodies, linked from the endpoint reference." },
+      { title: "Input handling", blurb: "Body caps, strict decoding, and path parameter parsing." },
+      { title: "Browser integration", blurb: "WebAuthn JSON conversion and the React ceremony calls." },
     ],
   },
   "/docs/magic-links": {
@@ -574,15 +683,47 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       "rate limit",
     ],
     sections: [
-      { title: "API surface (magiclink, full reference)", blurb: "Every exported magiclink declaration with its source location." },
-      { title: "Handler and root wiring", blurb: "Mount magic-link routes and construct the service from the root." },
-      { title: "Configuration", blurb: "Token TTL and per-email / per-IP rate-limit settings." },
-      { title: "Endpoints", blurb: "Initiate, verify, and complete magic-link routes." },
+      { title: "Flow at a glance", blurb: "Initiate, land, exchange the fragment, and verify." },
       { title: "Anti-enumeration", blurb: "Constant-shape initiation regardless of account existence." },
       { title: "Token lifecycle", blurb: "Single-use hashed token issuance and consumption." },
-      { title: "TOTP handoff", blurb: "Challenge token returned instead of a session when 2FA is on." },
-      { title: "Rate limits", blurb: "Separate email and IP limiters on initiation." },
-      { title: "Errors", blurb: "Magic-link error codes and HTTP mappings." },
+    ],
+  },
+  "/docs/magic-links/setup-wiring": {
+    keywords: [
+      "magiclink",
+      "magic link",
+      "magiclink.NewService",
+      "handler",
+      "token TTL",
+      "rate limit",
+      "EmailHooks",
+      "MagicLinkEmailPayload",
+    ],
+    sections: [
+      { title: "Handler and root wiring", blurb: "Mount magic-link routes and construct the service from the root." },
+      { title: "Referenced domain types", blurb: "Reused user, session, and token models." },
+      { title: "Configuration", blurb: "Token TTL and per-email / per-IP rate-limit settings." },
+      { title: "Service wiring", blurb: "magiclink.NewService and its dependencies." },
+      { title: "Email delivery", blurb: "MagicLinkEmailPayload and the email hooks." },
+    ],
+  },
+  "/docs/magic-links/landing-client-flow": {
+    keywords: [
+      "magic link",
+      "landing",
+      "fragment exchange",
+      "verify",
+      "TOTP handoff",
+      "rate limit",
+      "hooks",
+      "audit",
+    ],
+    sections: [
+      { title: "Endpoints", blurb: "Route table, CSRF rules, and request/response shapes." },
+      { title: "Client exchange contract", blurb: "Token-free landing shell and browser fragment exchange." },
+      { title: "TOTP handoff", blurb: "Challenge response returned instead of a session." },
+      { title: "Rate limits", blurb: "Limiter keys, defaults, and the verify budget." },
+      { title: "Hooks and audit", blurb: "Events emitted on request, verify, and failure." },
     ],
   },
   "/docs/user-management": {
@@ -598,15 +739,34 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       "rate limit",
     ],
     sections: [
-      { title: "API surface (user, full reference)", blurb: "Every exported user declaration with its source location." },
       { title: "Handler and root wiring", blurb: "Mount GET/PATCH/DELETE /auth/user and construct the service." },
       { title: "Referenced domain types", blurb: "db.UserView and the related model types." },
       { title: "Endpoints", blurb: "Profile read, update, and account deletion routes." },
+      { title: "Service", blurb: "user.NewService and its store dependencies." },
       { title: "Profile update", blurb: "Email change with normalization and session revocation." },
       { title: "Account deletion", blurb: "Transactional removal of the user and all auth state." },
       { title: "Rate limits", blurb: "Per-user and per-IP limiters on both mutations." },
       { title: "Audit", blurb: "Audit events written inside the mutation transaction." },
-      { title: "Errors", blurb: "401, CSRF, validation, and conflict responses." },
+      { title: "Client Integration", blurb: "React profile form, email-change invalidation, deletion." },
+    ],
+  },
+  "/docs/user-management/client-integration": {
+    keywords: [
+      "user",
+      "client",
+      "CSRF",
+      "React",
+      "PATCH /auth/user",
+      "DELETE /auth/user",
+      "session invalidation",
+      "profile form",
+    ],
+    sections: [
+      { title: "CSRF and credentials", blurb: "Bootstrap the CSRF token and send credentials on mutations." },
+      { title: "Update profile form (React)", blurb: "Strict JSON PATCH from the React profile form." },
+      { title: "Session invalidation after an email change", blurb: "Email change logs the user out everywhere." },
+      { title: "Deleting the account from the client", blurb: "DELETE /auth/user and local state cleanup." },
+      { title: "Errors in the client", blurb: "401, CSRF, validation, and conflict branching." },
     ],
   },
   "/docs/hooks": {
@@ -621,13 +781,27 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       "best-effort",
     ],
     sections: [
-      { title: "API surface (hooks, full reference)", blurb: "Every exported hooks declaration with its source location." },
-      { title: "Handler and root wiring", blurb: "The handler receives the dispatcher; the root constructs it." },
-      { title: "Event and callback types", blurb: "Hooks callback fields and the Event payload." },
+      { title: "Overview", blurb: "What lifecycle hooks emit and where they fire." },
       { title: "Modes", blurb: "Blocking versus bounded non-blocking dispatch." },
-      { title: "Dispatcher behavior", blurb: "Queueing, worker pool, and best-effort delivery." },
       { title: "Wiring", blurb: "Construct the dispatcher and pass it into options." },
-      { title: "Error semantics", blurb: "Non-blocking dispatch never fails the auth path." },
+      { title: "Where detail lives", blurb: "Pointer to the hooks reference page." },
+    ],
+  },
+  "/docs/hooks/reference": {
+    keywords: [
+      "hooks",
+      "Hooks",
+      "Event",
+      "Func",
+      "Dispatcher",
+      "blocking",
+      "non-blocking",
+      "security",
+    ],
+    sections: [
+      { title: "Event and callback types", blurb: "Event payload and the callback signatures." },
+      { title: "Handler and root wiring", blurb: "The handler receives the dispatcher; the root constructs it." },
+      { title: "Dispatcher behavior", blurb: "Queueing, worker pool, and timeout defaults." },
       { title: "Security", blurb: "Event metadata carries no secrets." },
     ],
   },
@@ -643,28 +817,16 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       "truncation",
     ],
     sections: [
-      { title: "API surface (audit, full reference)", blurb: "Every exported audit declaration with its source location." },
-      { title: "Handler and root wiring", blurb: "Mount GET /auth/audit-logs and construct the service." },
+      { title: "Overview", blurb: "What the audit log records and who reads it." },
+      { title: "Wiring", blurb: "Mount GET /auth/audit-logs and construct the service." },
       { title: "Referenced domain types", blurb: "db.AuditLog and the query/response types." },
-      { title: "Endpoint", blurb: "Session- and CSRF-protected listing route." },
-      { title: "Query parameters", blurb: "limit and offset defaults, caps, and validation." },
-      { title: "Response", blurb: "JSON array shape and empty-array behavior." },
+      { title: "Listing endpoint", blurb: "Session- and CSRF-protected listing route." },
       { title: "Validation and bounds", blurb: "Entry validation and offset clamping." },
+      { title: "Rate limits", blurb: "Per-user and per-IP limiters on listing." },
       { title: "Privacy", blurb: "UTF-8-safe truncation with no secrets or full addresses." },
     ],
   },
 };
-
-// Redirect aliases omitted from sidebar NAV_SECTIONS, indexed for search only.
-const SUPPLEMENTAL_PAGES: SearchLink[] = [
-  {
-    href: "/docs/oauth-extended",
-    label: "OAuth providers (extended)",
-    section: "Guides",
-    blurb: "Additional OAuth provider setup and custom claims mapping.",
-    keywords: ["oauth", "provider", "claims", "apple", "microsoft", "discord"],
-  },
-];
 
 function buildSearchIndex(): SearchLink[] {
   const entries: SearchLink[] = [];
@@ -693,10 +855,6 @@ function buildSearchIndex(): SearchLink[] {
         }
       }
     }
-  }
-
-  for (const page of SUPPLEMENTAL_PAGES) {
-    entries.push(page);
   }
 
   return entries;
