@@ -238,7 +238,7 @@ if err := store.CreateUser(ctx, u); err != nil {
       <Section title="Hooks">
         <KeyTable
           rows={[
-            ["autherr codes", "None at v0.6.0. The package exports no autherr codes (hooks/reference/page.tsx:143-148)."],
+            ["Sentinel errors", "None at v0.6.0 (API Reference → Core & Config → Hooks)."],
             ["Non-blocking dispatch", "Always returns nil to the auth path; hook errors are logged (hooks/dispatcher.go:58-99,108-111)."],
             ["Blocking dispatch", "Returns the hook error to the caller (hooks/dispatcher.go:58-66,108-111)."],
             ["Panicking hook", "Recovered and converted to an error; blocking mode returns it to the caller (hooks/dispatcher.go:101-107)."],
@@ -272,6 +272,9 @@ if err := store.CreateUser(ctx, u); err != nil {
             Security &amp; Storage
           </Link>{" "}
           · Guide: <Link href="/docs/audit-logs">Audit logs</Link>
+        </p>
+        <p>
+          Concepts: <Link href="/docs/errors">Error handling</Link>
         </p>
       </Section>
     </div>
