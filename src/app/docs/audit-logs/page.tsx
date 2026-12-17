@@ -49,57 +49,6 @@ export default function AuditLogsPage() {
         </p>
       </Section>
 
-      <Section title="API surface (audit, full reference)">
-        <p>
-          Import{" "}
-          <code className="font-mono text-[13px] text-emerald-300">
-            github.com/kaiizer777/go-auth/audit
-          </code>
-          . The package has one non-test file,{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            audit/service.go
-          </code>
-          . Every exported declaration appears once below with its source
-          location.
-        </p>
-        <Code
-          lang="go"
-          code={`// audit/service.go:15-29
-const (
-	DefaultLimit      = 50              // :17
-	MaxLimit          = 100             // :19
-	MaxOffset         = MaxLimit * MaxLimit // :21, 10,000
-	MaxEventTypeBytes = 128             // :24
-	MaxIPAddressBytes = 64              // :26
-	MaxUserAgentBytes = 512             // :28
-)
-
-// audit/service.go:32-42
-type Service interface {
-	Record(ctx context.Context, entry *db.AuditLog) error // :33
-	// RecordTx validates and persists entry through store without logging.
-	RecordTx(ctx context.Context, store db.AuditLogStore, entry *db.AuditLog) error // :37
-	// LogRecorded emits the success log for a committed entry.
-	LogRecorded(ctx context.Context, entry *db.AuditLog) // :40
-	List(ctx context.Context, filter db.AuditLogFilter) ([]*db.AuditLog, error) // :41
-}
-
-// audit/service.go:49-54
-func NewService(store db.Store) (Service, error)`}
-        />
-        <p>
-          <strong className="text-zinc-200">Sentinel errors:</strong> the
-          package exports none at v0.6.0. Failures surface as{" "}
-          <code>autherr</code> codes instead:
-        </p>
-        <KeyTable
-          rows={[
-            ["VALIDATION_ERROR", "audit/service.go:69,86,91,94,97,130 · nil transactional store, nil entry or empty event_type, oversized event_type/IP/user agent, and a list filter with no user ID."],
-            ["DATABASE_ERROR", "audit/service.go:51 · nil store; also propagated from store errors."],
-          ]}
-        />
-      </Section>
-
       <Section title="Wiring">
         <p>
           The HTTP layer lives in{" "}
@@ -152,6 +101,57 @@ func (ah *AuditHandler) ListAuditLogs(w http.ResponseWriter, r *http.Request) //
           <code>LogRecorded</code> only after the surrounding transaction
           commits (audit/service.go:34-40).
         </p>
+      </Section>
+
+      <Section title="Audit package surface">
+        <p>
+          Import{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth/audit
+          </code>
+          . The package has one non-test file,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            audit/service.go
+          </code>
+          . Every exported declaration appears once below with its source
+          location.
+        </p>
+        <Code
+          lang="go"
+          code={`// audit/service.go:15-29
+const (
+	DefaultLimit      = 50              // :17
+	MaxLimit          = 100             // :19
+	MaxOffset         = MaxLimit * MaxLimit // :21, 10,000
+	MaxEventTypeBytes = 128             // :24
+	MaxIPAddressBytes = 64              // :26
+	MaxUserAgentBytes = 512             // :28
+)
+
+// audit/service.go:32-42
+type Service interface {
+	Record(ctx context.Context, entry *db.AuditLog) error // :33
+	// RecordTx validates and persists entry through store without logging.
+	RecordTx(ctx context.Context, store db.AuditLogStore, entry *db.AuditLog) error // :37
+	// LogRecorded emits the success log for a committed entry.
+	LogRecorded(ctx context.Context, entry *db.AuditLog) // :40
+	List(ctx context.Context, filter db.AuditLogFilter) ([]*db.AuditLog, error) // :41
+}
+
+// audit/service.go:49-54
+func NewService(store db.Store) (Service, error)`}
+        />
+        <p>
+          <strong className="text-zinc-200">Sentinel errors:</strong> the
+          package exports none at v0.6.0. Failures surface as{" "}
+          <code>autherr</code> codes instead:
+        </p>
+        <KeyTable
+          rows={[
+            ["VALIDATION_ERROR", "audit/service.go:69,86,91,94,97,130 · nil transactional store, nil entry or empty event_type, oversized event_type/IP/user agent, and a list filter with no user ID."],
+            ["DATABASE_ERROR", "audit/service.go:51 · nil store; also propagated from store errors."],
+          ]}
+        />
       </Section>
 
       <Section title="Referenced domain types">
