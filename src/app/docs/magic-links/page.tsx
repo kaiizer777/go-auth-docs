@@ -5,7 +5,7 @@ import { Callout, KeyTable, PageHeader, Section } from "@/components";
 export const metadata: Metadata = {
   title: "Magic links — go-auth",
   description:
-    "Passwordless email magic links: single-use hashed tokens, anti-enumeration initiation, mailbox proof, TOTP handoff, rate limits, and the full 0.6.0 API surface.",
+    "Passwordless email magic links: single-use hashed tokens, anti-enumeration initiation, mailbox proof, TOTP handoff, rate limits.",
 };
 
 export default function MagicLinksOverview() {

@@ -122,19 +122,13 @@ export default function MagicLinksLandingClientFlow() {
         </p>
       </Section>
 
-      <Section title="Errors">
+      <Callout variant="info" title="Error reference">
         <p>
-          Error codes, their causes, and the HTTP status mapping are documented
-          in the{" "}
-          <Link
-            href="/docs/endpoints/magic-links#errors"
-            className="text-emerald-400 hover:underline"
-          >
-            Magic link endpoint reference
-          </Link>
-          .
+          Every code this guide can return, with its HTTP status, is catalogued
+          in{" "}
+          <Link href="/docs/error-reference#magic-link">Error Reference → Magic link</Link>.
         </p>
-      </Section>
+      </Callout>
     </div>
   );
 }

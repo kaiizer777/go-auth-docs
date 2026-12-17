@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Callout, Code, KeyTable, PageHeader, Section } from "@/components";
 
 export const metadata: Metadata = {
@@ -16,127 +17,15 @@ export default function MagicLinksSetupWiring() {
         lede="Construct and mount the magiclink service: exported surface, handler and root options, domain types, configuration, service dependencies, and email delivery."
       />
 
-      <Section title="API surface (magiclink, full reference)">
+      <Callout variant="info" title="Go API reference">
         <p>
-          Import{" "}
-          <code className="font-mono text-[13px] text-emerald-300">
-            github.com/kaiizer777/go-auth/magiclink
-          </code>
-          . The package is a single non-test file,{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            magiclink/service.go
-          </code>
-          . Every exported declaration appears once below with its source
-          location.
+          The full <code>magiclink</code> package surface now lives in{" "}
+          <Link href="/docs/api-reference/identity#magiclink-passwordless-email-links">
+            API: Identity &amp; Auth
+          </Link>
+          .
         </p>
-        <Code
-          lang="go"
-          filename="magiclink/service.go"
-          code={`// magiclink/service.go:25-28
-type Service interface {
-	Request(ctx context.Context, emailAddr, ip, userAgent string) error
-	Verify(ctx context.Context, rawToken string, sessionType db.SessionType, ip, userAgent string) (*VerifyResult, error)
-}
-
-// magiclink/service.go:31-37
-type VerifyResult struct {
-	User            *db.UserView
-	Session         *session.Session
-	RawSessionToken string
-	RequiresTOTP    bool
-	ChallengeToken  string
-}
-
-// magiclink/service.go:40-49
-type Dependencies struct {
-	Config          *config.Config
-	Store           db.Store
-	MagicLinkStore  db.MagicLinkTokenStore
-	SessionSvc      session.Service
-	EmailDispatcher email.Dispatcher
-	TOTPSvc         totp.Service
-	HookDispatcher  *hooks.Dispatcher
-	AuditSvc        audit.Service
-}
-
-// magiclink/service.go:63
-func NewService(deps Dependencies) (Service, error)`}
-        />
-        <KeyTable
-          rows={[
-            [
-              "Service",
-              "Passwordless contract. Request mints and emails a link (implemented at service.go:91); Verify redeems it (implemented at service.go:165).",
-            ],
-            [
-              "VerifyResult",
-              "Outcome of Verify. User and Session are set on the session path; RequiresTOTP and ChallengeToken are set instead when 2FA is pending; RawSessionToken lets the handler set the cookie.",
-            ],
-            [
-              "Dependencies",
-              "Collaborators injected into NewService. Config, Store, MagicLinkStore, SessionSvc, and EmailDispatcher are required; TOTPSvc, HookDispatcher, and AuditSvc are optional.",
-            ],
-            [
-              "NewService",
-              "Validates required dependencies with nilcheck.IsNil and returns (Service, error). Fails fast instead of returning a half-wired service.",
-            ],
-          ]}
-        />
-        <p>
-          <strong className="text-zinc-200">Sentinel errors:</strong> the{" "}
-          <code className="font-mono text-[13px] text-zinc-200">magiclink</code>{" "}
-          package exports none at v0.6.0. Failures surface as{" "}
-          <code className="font-mono text-[13px] text-zinc-200">autherr</code>{" "}
-          values instead:
-        </p>
-        <KeyTable
-          rows={[
-            [
-              "MAGIC_LINK_NOT_ENABLED",
-              "magiclink/service.go:93,166-167 — the feature is disabled in config.",
-            ],
-            [
-              "INVALID_EMAIL",
-              "magiclink/service.go:98 — the address is empty after normalization.",
-            ],
-            [
-              "INTERNAL_ERROR",
-              "magiclink/service.go:113 — token generation failed.",
-            ],
-            [
-              "MAGIC_LINK_TOKEN_INVALID",
-              "magiclink/service.go:174,185 — malformed, expired, replayed, or address-changed token.",
-            ],
-            [
-              "DATABASE_ERROR",
-              "magiclink/service.go:188,281 — token consumption or mailbox-proof store failure.",
-            ],
-            [
-              "EMAIL_ALREADY_EXISTS / ErrEmailClaimed",
-              "magiclink/service.go:270-271 — another account already proved the mailbox claim.",
-            ],
-            [
-              "INVALID_TOKEN / TOKEN_EXPIRED",
-              "magiclink/service.go:277-280 — preserved unchanged from the mailbox proof.",
-            ],
-          ]}
-        />
-        <p>
-          Construction adds its own codes:{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            INVALID_CONFIG
-          </code>{" "}
-          for a nil config (65),{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            DATABASE_ERROR
-          </code>{" "}
-          for a nil store or magic-link store (68,71), and{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            INTERNAL_ERROR
-          </code>{" "}
-          for a nil session service or email dispatcher (74,77).
-        </p>
-      </Section>
+      </Callout>
 
       <Section title="Handler and root wiring">
         <p>
