@@ -98,7 +98,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         href: "/docs/email-claims",
         label: "Email & Claims",
-        blurb: "Verification, reset tokens, and identity claims.",
+        blurb: "Email dispatch plus claimed_emails ownership.",
         icon: "mail",
       },
       {
