@@ -380,6 +380,13 @@ export function PasswordResetRequestForm({ csrfToken }: { csrfToken: string }) {
           </Link>{" "}
           for the full <code>autherr.Response</code> contract.
         </p>
+        <p>
+          Delivery hooks and dispatcher behavior:{" "}
+          <Link href="/docs/email" className="text-emerald-300 hover:underline">
+            email hooks
+          </Link>
+          .
+        </p>
       </Section>
     </div>
   );
