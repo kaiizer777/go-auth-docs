@@ -563,7 +563,7 @@ export function TOTPChallengeForm({
         />
         <p>
           These endpoints are mounted on <code>/auth</code> only; the old{" "}
-          <code>/api/auth/totp/*</code> aliases return 404 in 0.6.0.
+          <code>/api/auth/*</code> aliases return 404 in 0.6.0.
         </p>
       </Section>
 
