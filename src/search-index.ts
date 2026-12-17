@@ -14,6 +14,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
   "/docs/changelog": {
     keywords: [
       "changelog",
+      "v0.6.0",
       "v0.5.0",
       "breaking",
       "migration",
@@ -27,6 +28,11 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       "TOTP",
     ],
     sections: [
+      { title: "v0.6.0", blurb: "v0.6.0 release overview: breaking changes and new surfaces." },
+      { title: "v0.6.0 breaking changes", blurb: "Eight breaking topics with old-to-new migration snippets." },
+      { title: "v0.6.0 added", blurb: "Passkeys, magic links, hooks, user management, audit logs, request timeout." },
+      { title: "v0.6.0 fixed", blurb: "Grouped fixes: audit hardening, cookie hygiene, decoders, passkey, store parity." },
+      { title: "Upgrading from v0.5.0", blurb: "Step-by-step checklist for moving from v0.5.0 to v0.6.0." },
       { title: "v0.5.0", blurb: "v0.5.0 release overview and breaking-change warning." },
       { title: "Breaking changes", blurb: "Eight breaking topics with old-to-new migration snippets." },
       { title: "Added", blurb: "Resend-verification endpoints added in v0.5.0." },
@@ -310,7 +316,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       { title: "Driver & connection setup", blurb: "Configure pgx/stdlib DSN and driver." },
       { title: "Connection pool defaults", blurb: "Pool sizing and connection lifetimes." },
       { title: "Row locking & concurrency", blurb: "SELECT FOR UPDATE and unique constraints." },
-      { title: "Migrations 000001–000014", blurb: "Embedded SQL migration sequence." },
+      { title: "Migrations 000001–000019", blurb: "Embedded SQL migration sequence." },
     ],
   },
   "/docs/database/mysql": {
@@ -318,7 +324,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     sections: [
       { title: "DSN & driver setup", blurb: "go-sql-driver/mysql DSN with parseTime=true." },
       { title: "InnoDB collations & REPEATABLE READ locking", blurb: "Case sensitivity and lock behavior." },
-      { title: "Migrations 000001–000014", blurb: "MySQL 8.0+ schema migrations." },
+      { title: "Migrations 000001–000019", blurb: "MySQL 8.0+ schema migrations." },
     ],
   },
   "/docs/database/mongodb": {
@@ -470,6 +476,10 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       {
         title: "What changed when upgrading from v0.4.0 to v0.5.0?",
         blurb: "Breaking v0.5.0 changes summarized; full migration notes on the changelog page.",
+      },
+      {
+        title: "What changed when upgrading from v0.5.0 to v0.6.0?",
+        blurb: "Breaking v0.6.0 changes: removed /api/auth and /sessions routes, cookie paths, TOTP construction; full notes on the changelog page.",
       },
     ],
   },
