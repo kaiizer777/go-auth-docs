@@ -100,7 +100,7 @@ func NewService(store db.Store) (Service, error)`}
         />
       </Section>
 
-      <Section title="Handler and root wiring">
+      <Section title="Wiring">
         <p>
           The HTTP layer lives in{" "}
           <code className="font-mono text-[13px] text-zinc-200">
@@ -137,6 +137,21 @@ func (ah *AuditHandler) ListAuditLogs(w http.ResponseWriter, r *http.Request) //
             ["Service construction", "goauth.go:483-486 · audit.NewService(store)."],
           ]}
         />
+        <KeyTable
+          rows={[
+            ["audit.NewService(store)", "audit/service.go:48-54 · returns (Service, error); nil store is DATABASE_ERROR."],
+            ["Service methods", "Record, RecordTx, LogRecorded, and List (audit/service.go:31-42)."],
+            ["Store surface", "db.Store.AuditLogs() db.AuditLogStore (db/store.go:344)."],
+            ["Table", "audit_logs (db/gorm/models.go:431)."],
+            ["Migration", "000016_create_audit_logs (up and down), with MySQL variants under db/gorm/migrations/mysql."],
+          ]}
+        />
+        <p>
+          <code>RecordTx</code> validates and writes through a
+          caller-supplied transactional store without logging; call{" "}
+          <code>LogRecorded</code> only after the surrounding transaction
+          commits (audit/service.go:34-40).
+        </p>
       </Section>
 
       <Section title="Referenced domain types">
@@ -247,24 +262,6 @@ for {
 	offset += len(page)
 }`}
         />
-      </Section>
-
-      <Section title="Service and store">
-        <KeyTable
-          rows={[
-            ["audit.NewService(store)", "audit/service.go:48-54 · returns (Service, error); nil store is DATABASE_ERROR."],
-            ["Service methods", "Record, RecordTx, LogRecorded, and List (audit/service.go:31-42)."],
-            ["Store surface", "db.Store.AuditLogs() db.AuditLogStore (db/store.go:344)."],
-            ["Table", "audit_logs (db/gorm/models.go:431)."],
-            ["Migration", "000016_create_audit_logs (up and down), with MySQL variants under db/gorm/migrations/mysql."],
-          ]}
-        />
-        <p>
-          <code>RecordTx</code> validates and writes through a
-          caller-supplied transactional store without logging; call{" "}
-          <code>LogRecorded</code> only after the surrounding transaction
-          commits (audit/service.go:34-40).
-        </p>
       </Section>
 
       <Section title="Validation and bounds">
