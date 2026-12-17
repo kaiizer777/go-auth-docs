@@ -1,6 +1,6 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import {
-  Callout,
   Code,
   EndpointTable,
   KeyTable,
@@ -18,8 +18,8 @@ export default function UserManagementPage() {
   return (
     <div>
       <PageHeader
-        kicker="Guides"
-        title="User management"
+        kicker="Guides · User management"
+        title="Overview & Wiring"
         lede="Self-service profile and account lifecycle in go-auth 0.6.0: read or update the authenticated user's profile, change an email address with full session revocation, and delete the account behind session authentication and CSRF."
       />
 
@@ -224,110 +224,17 @@ _ = view`}
           (137-147). The handler does not clear cookies here; the deleted
           sessions simply stop authenticating.
         </p>
-        <Callout variant="warning" title="An email change logs the user out everywhere">
-          <p>
-            Every session is deleted and <code>credential_version</code> is
-            bumped inside the transaction. The PATCH itself returns 200, but the
-            client&apos;s next authenticated request gets 401. Refresh the
-            session or send the user back to login.
-          </p>
-        </Callout>
-        <Code
-          lang="tsx"
-          filename="UpdateProfileForm.tsx"
-          code={`import { useState, type FormEvent } from "react";
-
-interface UserView {
-  ID: string;
-  Email: string;
-  CredentialVersion: number;
-  EmailVerified: boolean;
-  CreatedAt: string;
-  UpdatedAt: string;
-}
-
-interface ApiError {
-  code: string;
-  message: string;
-}
-
-export function UpdateProfileForm({
-  csrfToken,
-  initialEmail,
-  onSessionInvalidated,
-}: {
-  csrfToken: string;
-  initialEmail: string;
-  onSessionInvalidated: () => void;
-}) {
-  const [email, setEmail] = useState(initialEmail);
-  const [error, setError] = useState<ApiError | null>(null);
-  const [saved, setSaved] = useState<UserView | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch("/auth/user", {
-        method: "PATCH",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": csrfToken,
-        },
-        body: JSON.stringify({ email }),
-      });
-      if (!res.ok) {
-        const body = (await res.json()) as Partial<ApiError>;
-        setError({
-          code: body.code ?? "UNKNOWN_ERROR",
-          message: body.message ?? res.statusText,
-        });
-        return;
-      }
-      const view = (await res.json()) as UserView;
-      setSaved(view);
-      const normalized = (value: string) =>
-        value.trim().toLowerCase();
-      if (normalized(view.Email) !== normalized(initialEmail)) {
-        // The server deleted every session and bumped
-        // credential_version: refresh GET /auth/session or re-login.
-        onSessionInvalidated();
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={onSubmit}>
-      <label htmlFor="email">Email</label>
-      <input
-        id="email"
-        type="email"
-        value={email}
-        autoComplete="email"
-        onChange={(event) => setEmail(event.target.value)}
-      />
-      {error && (
-        <p role="alert">
-          {error.code}: {error.message}
-        </p>
-      )}
-      {saved && (
         <p>
-          Saved. Email verified: {String(saved.EmailVerified)}
+          The React form and the session handling that follows an email change
+          live on{" "}
+          <Link
+            href="/docs/user-management/client-integration"
+            className="text-emerald-400 hover:underline"
+          >
+            Client Integration
+          </Link>
+          .
         </p>
-      )}
-      <button type="submit" disabled={busy}>
-        {busy ? "Saving..." : "Save"}
-      </button>
-    </form>
-  );
-}`}
-        />
       </Section>
 
       <Section title="Account deletion">
@@ -395,6 +302,22 @@ export function UpdateProfileForm({
         <p>
           The canonical <code>{`{"code","message"}`}</code> envelope applies to
           every error response (CHANGELOG.md:16).
+        </p>
+      </Section>
+
+      <Section title="Client Integration">
+        <p>
+          Browser-side integration for the profile form, the session invalidation
+          that follows an email change, account deletion, and error branching lives
+          on a dedicated page.
+        </p>
+        <p>
+          <Link
+            href="/docs/user-management/client-integration"
+            className="text-emerald-400 hover:underline"
+          >
+            Read Client Integration →
+          </Link>
         </p>
       </Section>
     </div>
