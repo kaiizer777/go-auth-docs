@@ -160,7 +160,7 @@ curl -s -X POST localhost:8080/auth/totp/verify -c jar.txt \\
             {
               label: "Backup (cURL)",
               lang: "sh",
-              code: `# POST /auth/totp/backup (alias /auth/totp/backup-code) burns one backup code atomically.
+              code: `# POST /auth/totp/backup (also served at /auth/totp/backup-code) burns one backup code atomically.
 curl -s -X POST localhost:8080/auth/totp/backup -c jar.txt \\
   -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \\
   -d '{"challenge_token":"<challenge>","backup_code":"ABCD1234"}'`,
@@ -215,7 +215,20 @@ curl -s -X POST localhost:8080/auth/totp/disable -b jar.txt \\
           filename="totp_service.go"
           code={`// Construct totp.Service directly (fails fast on nil store or invalid TOTPConfig).
 // Standalone configs using external stores should validate via cfg.ValidateForExternalStore().
-totpSvc, err := totp.NewServiceWithStore(store, cfg.TOTP, limiter, logger)
+// hashParams drives backup-code hashing and dummy-hash verification; invalid parameters return CodeInvalidConfig.
+totpSvc, err := totp.NewServiceWithStore(
+    store,
+    cfg.TOTP,
+    crypto.HashParams{
+        Memory:      cfg.Argon2.Memory,
+        Time:        cfg.Argon2.Time,
+        Parallelism: cfg.Argon2.Parallelism,
+        SaltLength:  cfg.Argon2.SaltLength,
+        KeyLength:   cfg.Argon2.KeyLength,
+    },
+    limiter,
+    logger,
+)
 if err != nil {
     return err
 }
@@ -240,7 +253,11 @@ _ = backupCodes
 
 // Login challenge flow: CreateChallengeToken → ValidateChallengeToken → VerifyCode / VerifyBackupCode
 // (RecordTokenAttempt on failure) → ConsumeChallengeToken.
-ip := ratelimit.ClientIP(r) // direct connections; behind a trusted proxy use ratelimit.NewIPResolver(cfg.TrustedProxies)
+resolver, err := ratelimit.NewIPResolver(cfg.TrustedProxies)
+if err != nil {
+    return err
+}
+ip := resolver.Resolve(r)
 if !totpLimiter.Allow(ratelimit.TOTPIPKey(ip)) {
     ratelimit.WriteRateLimitError(w, totpLimiter.RetryAfter(ratelimit.TOTPIPKey(ip)))
     return
@@ -529,7 +546,7 @@ export function TOTPChallengeForm({
             [
               "POST",
               "/auth/totp/backup",
-              "Spend one backup_code with challenge_token (alias: /auth/totp/backup-code).",
+              "Spend one backup_code with challenge_token (also served at /auth/totp/backup-code).",
             ],
             [
               "POST",
@@ -545,9 +562,8 @@ export function TOTPChallengeForm({
           ]}
         />
         <p>
-          All seven endpoints also exist under the <code>/api/auth/totp/*</code>{" "}
-          route aliases with matching CSRF and <code>RequireAuth</code>{" "}
-          protection.
+          These endpoints are mounted on <code>/auth</code> only; the old{" "}
+          <code>/api/auth/totp/*</code> aliases return 404 in 0.6.0.
         </p>
       </Section>
 
