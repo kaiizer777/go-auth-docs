@@ -56,7 +56,7 @@ cfg := config.DefaultConfig()
 cfg.DatabaseType = "postgres"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // postgres://...
 
-gormDB, err := gormstore.Connect(cfg) // connects via pgx/v5/stdlib + runs 000001-000014
+gormDB, err := gormstore.Connect(cfg) // connects via pgx/v5/stdlib + runs 000001-000019
 if err != nil {
     log.Fatal(err)
 }
@@ -74,7 +74,7 @@ cfg := config.DefaultConfig()
 cfg.DatabaseType = "mysql"
 cfg.DatabaseURL = os.Getenv("DATABASE_URL") // requires parseTime=true
 
-gormDB, err := gormstore.Connect(cfg) // InnoDB adapter + runs mysql/000001-000014
+gormDB, err := gormstore.Connect(cfg) // InnoDB adapter + runs mysql/000001-000019
 if err != nil {
     log.Fatal(err)
 }
@@ -125,11 +125,11 @@ if err != nil {
           rows={[
             [
               "PostgreSQL 16+ (reference)",
-              "GORM over pgx/v5/stdlib; embedded golang-migrate SQL files 000001–000014 with FOR UPDATE locking and shared SQL error normalization.",
+              "GORM over pgx/v5/stdlib; embedded golang-migrate SQL files 000001–000019 with FOR UPDATE locking and shared SQL error normalization.",
             ],
             [
               "MySQL 8.0+",
-              "GORM InnoDB adapter with migrations 000001–000014, mandatory parseTime=true, utf8mb4_bin on claimed_emails, and PrepareMySQLMigrationDSN.",
+              "GORM InnoDB adapter with migrations 000001–000019, mandatory parseTime=true, utf8mb4_bin on claimed_emails, and PrepareMySQLMigrationDSN.",
             ],
             [
               "MongoDB 6.0+",
@@ -146,7 +146,7 @@ if err != nil {
               <span className="font-mono text-sm font-semibold text-zinc-100 group-hover:text-emerald-300">
                 PostgreSQL 16+
               </span>
-              <StatusBadge status="000001–14" label="SQL" />
+              <StatusBadge status="000001–19" label="SQL" />
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
               pgx/v5/stdlib pool tuning, FOR UPDATE locking, 23505/23503 mapping, and ClaimedEmail backfill.

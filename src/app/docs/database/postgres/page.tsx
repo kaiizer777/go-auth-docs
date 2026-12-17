@@ -15,7 +15,7 @@ export default function PostgresDatabase() {
       <PageHeader
         kicker="Databases"
         title="PostgreSQL 16+"
-        lede="Canonical reference engine backed by GORM over pgx/v5/stdlib, embedded golang-migrate SQL migrations 000001–000014, and FOR UPDATE row locking."
+        lede="Canonical reference engine backed by GORM over pgx/v5/stdlib, embedded golang-migrate SQL migrations 000001–000019, and FOR UPDATE row locking."
       />
 
       <Section title="Driver & connection setup">
@@ -158,7 +158,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
         />
       </Section>
 
-      <Section title="Migrations 000001–000014">
+      <Section title="Migrations 000001–000019">
         <p>
           <code className="font-mono text-[13px] text-zinc-200">
             gormstore.Connect
@@ -179,7 +179,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
         </p>
         <div className="flex flex-wrap gap-2 pb-1">
           <StatusBadge status="000001–000008" label="Core schema" />
-          <StatusBadge status="000009–000014" label="OAuth, TOTP & Claims" />
+          <StatusBadge status="000009–000019" label="OAuth, TOTP & Claims" />
         </div>
         <KeyTable
           rows={[
@@ -210,6 +210,26 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             [
               "000014",
               "Creates the claimed_emails table enforcing canonical normalized email uniqueness.",
+            ],
+            [
+              "000015",
+              "Adds expires_at indexes idx_verification_tokens_expires_at and idx_password_reset_tokens_expires_at.",
+            ],
+            [
+              "000016",
+              "Creates audit_logs (id, user_id, event_type, ip_address, user_agent, metadata, created_at) with user/created_at and event_type indexes.",
+            ],
+            [
+              "000017",
+              "Creates webauthn_credentials and webauthn_challenges, both cascading from users; adds user_id and expires_at indexes.",
+            ],
+            [
+              "000018",
+              "Creates magic_link_tokens with a unique token_hash index plus user_id and expires_at indexes, cascading from users.",
+            ],
+            [
+              "000019",
+              "Adds magic_link_tokens.email (VARCHAR(320), default empty) so tokens minted earlier fail closed instead of matching any inbox.",
             ],
             [
               "0.4.0 token GC",

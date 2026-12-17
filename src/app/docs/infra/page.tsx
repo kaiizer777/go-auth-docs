@@ -15,7 +15,7 @@ export default function Infra() {
           with pool tunables applied to the underlying{" "}
           <code className="font-mono text-[13px] text-zinc-200">*sql.DB</code>.
           Migrations are owned strictly by SQL files via golang-migrate — no
-          AutoMigrate: embedded migrations 000001–000014 cover users, sessions,
+          AutoMigrate: embedded migrations 000001–000019 cover users, sessions,
           verification tokens, password reset tokens, OAuth accounts, TOTP
           secrets, and claimed emails.
         </p>
@@ -46,7 +46,7 @@ cfg.ConnMaxIdleTime = 30 * time.Minute // idle close threshold`}
             {
               label: "PostgreSQL",
               code: `// github.com/kaiizer777/go-auth/db/gorm@v0.6.0
-cfg.DatabaseType = "postgres" // reference adapter: pgx/v5, migrations 000001–000014
+cfg.DatabaseType = "postgres" // reference adapter: pgx/v5, migrations 000001–000019
 gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
@@ -60,7 +60,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             {
               label: "MySQL",
               code: `// github.com/kaiizer777/go-auth/db/gorm@v0.6.0
-cfg.DatabaseType = "mysql" // InnoDB, utf8mb4, migrations 000001–000014
+cfg.DatabaseType = "mysql" // InnoDB, utf8mb4, migrations 000001–000019
 gormDB, err := gormstore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
