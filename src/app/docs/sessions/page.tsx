@@ -37,7 +37,7 @@ export default function Sessions() {
       <Section title="Transports and binding">
         <KeyTable
           rows={[
-            ["Cookie (sid)", "HttpOnly: true, Secure: true, SameSite: Lax. Read only from the cookie."],
+            ["Cookie (sid)", "HttpOnly: true, Secure: true, SameSite: Lax, Path from SessionCookiePath (/ default; /auth accepted; narrower values rejected at validation, and writers fall back to / for invalid values). Read only from the cookie."],
             ["Bearer", "Authorization: Bearer <32-hex-char ID>. Read only from the header."],
             ["Binding rule", "Cookie sessions authenticate via cookie only; bearer sessions via header only."],
           ]}
@@ -165,6 +165,27 @@ curl -X POST localhost:8080/auth/login \\
             }}
           />
         </div>
+        <Callout variant="warning" title="Legacy /sessions shortcuts were removed">
+          <p>
+            The <code className="font-mono text-[13px] text-zinc-200">/sessions/*</code>{" "}
+            shortcuts (current-session read/delete, list, rotate) were removed
+            in 0.6.0 and now return{" "}
+            <code className="font-mono text-[13px] text-zinc-200">404 NOT_FOUND</code>.
+            Use{" "}
+            <code className="font-mono text-[13px] text-zinc-200">/auth/session</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">/auth/sessions</code>, and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">/auth/session/rotate</code>.
+          </p>
+          <p>
+            Session responses carry{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Cache-Control: no-store</code>,
+            and the session endpoints are rate limited per user and per IP,
+            returning{" "}
+            <code className="font-mono text-[13px] text-zinc-200">429</code> with a{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Retry-After</code>{" "}
+            header when exhausted.
+          </p>
+        </Callout>
       </Section>
       <Section title="Logout, revoke, rotate — which to use">
         <p>
@@ -177,6 +198,7 @@ curl -X POST localhost:8080/auth/login \\
             ["Log out this device → POST /auth/logout", "Invalidates the current session server-side and clears the cookie. DELETE /auth/session is the idempotent equivalent."],
             ["Kill every session → DELETE /auth/sessions", "Bulk revocation for password change, reset, or compromise (svc.InvalidateAllUserSessions)."],
             ["Fresh ID, same session → POST /auth/session/rotate", "Issues a new raw ID and invalidates the old one; call on privilege escalation (svc.RotateSession)."],
+            ["Delete account → DELETE /auth/user", "Clears the session and CSRF cookies like logout."],
           ]}
         />
       </Section>
@@ -408,6 +430,7 @@ export function ActiveSessionsPanel({
         <KeyTable
           rows={[
             ["SESSION_INVALID → 401", "Unknown digest, expired idle/absolute timeout, or invalidated by logout, rotation, or bulk revocation."],
+            ["RATE_LIMIT_EXCEEDED → 429", "Per-user or per-IP session budget exhausted; honor the Retry-After header."],
           ]}
         />
       </Section>
