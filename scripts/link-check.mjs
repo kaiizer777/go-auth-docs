@@ -248,11 +248,9 @@ function checkNav(navRoutes, headerQuickLinks, routeSet, redirectSources) {
     ].sort((a, b) => a - b);
     for (let i = 1; i < indices.length; i++) {
       if (indices[i] === indices[i - 1] + 1) continue;
-      fail(
-        "nav",
-        href,
-        `family is not contiguous between ${navRoutes[indices[i - 1]]} and ${navRoutes[indices[i]]}`,
-      );
+      const before = navRoutes[indices[i - 1]];
+      const after = navRoutes[indices[i]];
+      fail("nav", href, `family is not contiguous between ${before} and ${after}`);
     }
   }
   return navSet;
