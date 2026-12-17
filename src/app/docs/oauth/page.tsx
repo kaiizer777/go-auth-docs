@@ -67,7 +67,7 @@ export default function OAuth() {
             ],
             [
               "StateCookieName / Path",
-              'Defaults to "oauth_state" and "/"; StateCookieSameSite defaults to Lax.',
+              'Defaults to "oauth_state" and "/"; StateCookieSameSite defaults to Lax. / and /auth are the accepted paths; narrower paths such as /auth/oauth are rejected at validation, and cookie writers fall back to / when the configured value does not cover the mounted /auth route family (config/config.go:937-939,1055-1057, config/config.go:1347-1371, handler/handler.go:396-397; CHANGELOG.md:12-14).',
             ],
             [
               "StateTTL",
@@ -180,7 +180,7 @@ func buildOAuthRegistry(oCfg config.OAuthConfig) (*oauth.ProviderRegistry, error
               lang: "go",
               code: `// Canonical routes wired by handler.Handler:
 // GET      /auth/oauth/{provider}          -> OAuthInitiate (?redirect_url=..., ?link=true)
-// GET/POST /auth/oauth/{provider}/callback -> OAuthCallback (aliases under /api/auth/oauth/*)
+// GET/POST /auth/oauth/{provider}/callback -> OAuthCallback
 
 mux.HandleFunc("GET /auth/oauth/{provider}", h.OAuthInitiate)
 mux.HandleFunc("GET /auth/oauth/{provider}/callback", h.OAuthCallback)
@@ -422,10 +422,12 @@ export function OAuthButtons({ linkMode = false }: { linkMode?: boolean }) {
           ]}
         />
         <p>
-          Every route is also mounted under <code>/api/auth/oauth/*</code>.
-          Requests carrying the <code>X-Auth-Type: bearer</code> header
-          receive a bearer token JSON payload with{" "}
-          <code>Cache-Control: no-store</code>.
+          In 0.6.0 the <code>/api/auth</code> alias family is removed:{" "}
+          <code>/api/auth/oauth/*</code> now returns{" "}
+          <code>404 NOT_FOUND</code>, while{" "}
+          <code>/auth/oauth/*</code> is unchanged. Requests carrying the{" "}
+          <code>X-Auth-Type: bearer</code> header receive a bearer token JSON
+          payload with <code>Cache-Control: no-store</code>.
         </p>
         <JsonDrawer
           title="Bearer mode callback response"

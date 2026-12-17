@@ -32,8 +32,10 @@ export default function GoogleOAuthPage() {
         />
         <p>
           The canonical callback endpoint is{" "}
-          <code>GET /auth/oauth/google/callback</code> (also mounted at{" "}
-          <code>/api/auth/oauth/google/callback</code>).
+          <code>GET /auth/oauth/google/callback</code>. In 0.6.0 it is the
+          only callback route: the /api/auth aliases were removed, and
+          /api/auth/oauth/google/callback now returns{" "}
+          <code>404 NOT_FOUND</code>.
         </p>
       </Section>
 
