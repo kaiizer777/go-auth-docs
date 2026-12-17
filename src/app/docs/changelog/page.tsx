@@ -6,8 +6,57 @@ export default function Changelog() {
       <PageHeader
         kicker="Changelog"
         title="Changelog"
-        lede="Release notes and migration guidance for GO-Auth. v0.5.0 removes the compatibility shims kept for older releases, tightens fail-closed defaults, and adds a resend-verification endpoint."
+        lede="Release notes and migration guidance for GO-Auth. v0.6.0 adds passkeys, magic links, lifecycle hooks, user management, and audit logs, and removes the /api/auth aliases and legacy /sessions routes. The v0.5.0 record below is kept as history."
       />
+      <Section title="v0.6.0">
+        <p>
+          v0.6.0 is a breaking release. Eight behaviour changes need code or
+          configuration migration before you bump the module pin: cookie paths
+          that must cover <code>/auth</code>, the canonical error envelope on
+          user and audit handlers, the removed <code>/api/auth</code> aliases
+          and legacy <code>/sessions</code> routes, removed TOTP backup-code
+          helpers and the new <code>HashParams</code> constructor, and updated
+          user/audit handler and <code>user.Service</code> signatures.
+          Passkeys, magic links, lifecycle hooks, user management, and audit
+          logs are new.
+        </p>
+        <Callout variant="warning" title="Read the breaking changes first">
+          <p>
+            Do not bump to v0.6.0 until you have worked through the{" "}
+            <a
+              href="#v0-6-0-breaking-changes"
+              className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+            >
+              breaking changes
+            </a>{" "}
+            below and the{" "}
+            <a
+              href="#upgrading-from-v0-5-0"
+              className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+            >
+              upgrade checklist
+            </a>
+            . Removed routes and helpers fail with 404 or a compile error, not a
+            warning.
+          </p>
+        </Callout>
+      </Section>
+      <Section title="v0.6.0 breaking changes">
+        {/* breaking-changes body */}
+        {null}
+      </Section>
+      <Section title="v0.6.0 added">
+        {/* added body */}
+        {null}
+      </Section>
+      <Section title="v0.6.0 fixed">
+        {/* fixed body */}
+        {null}
+      </Section>
+      <Section title="Upgrading from v0.5.0">
+        {/* upgrade checklist body */}
+        {null}
+      </Section>
       <Section title="v0.5.0">
         <p>
           v0.5.0 is a breaking release. Eight behaviour changes need code or
