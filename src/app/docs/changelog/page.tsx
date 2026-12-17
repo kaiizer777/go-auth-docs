@@ -233,8 +233,116 @@ err = svc.DeleteAccount(ctx, userID, clientIP, userAgent)`}
         />
       </Section>
       <Section title="v0.6.0 added">
-        {/* added body */}
-        {null}
+        <p>
+          v0.6.0 adds several new surfaces on top of the existing auth stack,
+          plus a request timeout and a published OpenAPI specification.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Passkeys / WebAuthn
+        </h3>
+        <p>
+          Passwordless authentication with registration and login ceremonies,
+          credential management endpoints, GORM/MongoDB/SQL storage adapters,
+          and security audit/hook integration. See{" "}
+          <a
+            href="/docs/passkeys"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            passkeys
+          </a>
+          .
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Magic links
+        </h3>
+        <p>
+          Passwordless email login with anti-enumeration initiation, single-use
+          token verification, TOTP 2FA handoff, rate limiting, and a
+          fragment-based landing shell. Mailbox proof rechecks the token address
+          and prior completion inside the transaction; dispatch failures log
+          only a safe code and error type. See{" "}
+          <a
+            href="/docs/magic-links"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            magic links
+          </a>
+          .
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Lifecycle hooks
+        </h3>
+        <p>
+          Typed <code>hooks.Hooks</code> with <code>WithHooks</code> and{" "}
+          <code>WithHookMode</code>, providing blocking and bounded
+          non-blocking dispatchers across auth, OAuth, TOTP, session, and HTTP
+          login-failure flows, drained on <code>Auth.Close()</code>. See{" "}
+          <a
+            href="/docs/hooks"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            lifecycle hooks
+          </a>
+          .
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          User management and audit logs
+        </h3>
+        <p>
+          Self-service user management and security audit log APIs, stores, and
+          HTTP endpoints behind session authentication and CSRF protection. See{" "}
+          <a
+            href="/docs/user-management"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            user management
+          </a>{" "}
+          and{" "}
+          <a
+            href="/docs/audit-logs"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            audit logs
+          </a>
+          .
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Request timeout and OpenAPI
+        </h3>
+        <p>
+          <code>config.Config</code> gains <code>RequestTimeout</code> (default
+          30s, validated 1s–60s) bounding request execution in the default
+          handler chain, with expired requests receiving a 503 timeout response.
+          See{" "}
+          <a
+            href="/docs/configuration"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            configuration
+          </a>
+          . The repository root now ships <code>openapi.yaml</code> describing
+          the <code>/auth/*</code> route family plus <code>GET /health</code>{" "}
+          with the canonical error schema; a handler test freezes it against the
+          registered route surface.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Rate limiting, paging, and examples
+        </h3>
+        <KeyTable
+          rows={[
+            ["Account deletion", "Dedicated per-user and per-IP limiters (defaults sized like existing endpoint families, no new config surface); 429 before store work."],
+            ["Profile updates", "Dedicated per-user and per-IP limiters with defaults sized like signup; root and handler options supply custom limiters."],
+            ["Session endpoints", "Dedicated per-user and per-IP limiters; 429 with Retry-After before store work, and throttled logout or invalidate-all do not clear cookies."],
+            ["Audit log paging", "Listing accepts an offset query parameter for paging beyond the first page."],
+            ["examples/quickstart-api", "Runnable single-file API on Postgres via the GORM store, with docker compose, documented CSRF/cookie flows, and a CI build-and-vet check."],
+          ]}
+        />
       </Section>
       <Section title="v0.6.0 fixed">
         {/* fixed body */}
