@@ -184,7 +184,7 @@ type AuditLogFilter struct {
         </p>
       </Section>
 
-      <Section title="Endpoint">
+      <Section title="Listing endpoint">
         <EndpointTable
           rows={[
             ["GET", "/auth/audit-logs", "List the authenticated user's audit entries. Requires a session plus CSRF; response is never cached."],
@@ -197,9 +197,6 @@ type AuditLogFilter struct {
           set twice on purpose: by the route wrapper (668) and by the handler
           itself (handler/audit.go:65).
         </p>
-      </Section>
-
-      <Section title="Query parameters">
         <KeyTable
           rows={[
             ["limit", "Default audit.DefaultLimit (50); accepted 1-100; anything else is 400 VALIDATION_ERROR (handler/audit.go:93-102)."],
@@ -214,9 +211,6 @@ type AuditLogFilter struct {
           out-of-range values first, so this is a second line of defense for
           direct service calls.
         </p>
-      </Section>
-
-      <Section title="Response">
         <p>
           A successful call returns <code>200</code> with a JSON array of audit
           entries marshalled from <code>db.AuditLog</code>: <code>ID</code>,{" "}
