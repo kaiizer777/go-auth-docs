@@ -1,13 +1,6 @@
 import type { Metadata } from "next";
-import {
-  Callout,
-  Code,
-  EndpointTable,
-  JsonDrawer,
-  KeyTable,
-  PageHeader,
-  Section,
-} from "@/components";
+import Link from "next/link";
+import { Callout, KeyTable, PageHeader, Section } from "@/components";
 
 export const metadata: Metadata = {
   title: "Magic links · Landing & Client Flow — go-auth",
@@ -25,83 +18,17 @@ export default function MagicLinksLandingClientFlow() {
       />
 
       <Section title="Endpoints">
-        <EndpointTable
-          rows={[
-            [
-              "POST",
-              "/auth/magic-link",
-              "Pre-auth CSRF; strict JSON {\"email\"}; 200 generic message; 429 on rate limit; MAGIC_LINK_NOT_ENABLED when disabled (handler/handler.go:612; handler/magic_link.go:81-110).",
-            ],
-            [
-              "GET",
-              "/auth/magic-link/verify",
-              "Token-free landing shell, registered raw with no CSRF, served by Handler.ServeMagicLinkLanding (handler/handler.go:613-614; handler/auth.go:1002). The token rides in the URL fragment and is exchanged client-side by the bundled /auth/email-link.js (served at handler/handler.go:593-596).",
-            ],
-            [
-              "POST",
-              "/auth/magic-link/verify",
-              "Pre-auth CSRF; strict JSON {\"token\"}; cookie session or TOTP handoff; Cache-Control: no-store, private (handler/handler.go:615; handler/magic_link.go:113-158; cache header at 114).",
-            ],
-          ]}
-        />
         <p>
-          Both POST bodies are decoded by the shared{" "}
-          <code className="font-mono text-[13px] text-zinc-200">decodeJSON</code>
-          , which rejects unknown fields and trailing data.
+          Route table, CSRF rules, request and response shapes, and the TOTP
+          handoff live in the{" "}
+          <Link
+            href="/docs/endpoints/magic-links#route-summary"
+            className="text-emerald-400 hover:underline"
+          >
+            Magic link endpoint reference
+          </Link>
+          .
         </p>
-        <div className="space-y-2">
-          <JsonDrawer
-            title="POST /auth/magic-link"
-            status={200}
-            statusLabel="OK"
-            data={{
-              message:
-                "If an account exists for that email, a magic link has been sent.",
-            }}
-          />
-          <JsonDrawer
-            title="POST /auth/magic-link/verify (TOTP handoff)"
-            status={200}
-            statusLabel="OK"
-            data={{
-              two_factor_required: true,
-              challenge_token: "challenge-token-placeholder",
-              expires_in: 600,
-            }}
-          />
-          <JsonDrawer
-            title="POST /auth/magic-link/verify (cookie session)"
-            status={200}
-            statusLabel="OK"
-            data={{
-              user: {
-                ID: "6f1c2a9e-0000-4000-8000-000000000001",
-                Email: "you@example.com",
-                CredentialVersion: 3,
-                EmailVerified: true,
-                CreatedAt: "2026-12-01T10:00:00Z",
-                UpdatedAt: "2026-12-01T10:00:00Z",
-              },
-              session: {
-                id: "6f1c2a9e-0000-4000-8000-000000000002",
-                user_id: "6f1c2a9e-0000-4000-8000-000000000001",
-                session_type: "cookie",
-                created_at: "2026-12-01T10:00:00Z",
-                expires_at: "2026-12-02T10:00:00Z",
-              },
-            }}
-          />
-        </div>
-        <Callout variant="info" title="expires_in is derived">
-          <p>
-            The TOTP handoff TTL is{" "}
-            <code className="font-mono text-[12px]">
-              TOTP.ChallengeTokenTTL
-            </code>{" "}
-            in seconds, falling back to 300 when unset
-            (handler/magic_link.go:137-147).
-          </p>
-        </Callout>
       </Section>
 
       <Section title="Client exchange contract">
@@ -126,62 +53,32 @@ export default function MagicLinksLandingClientFlow() {
 
       <Section title="TOTP handoff">
         <p>
-          When TOTP is enabled for the user, Verify does not mint a session.
-          It issues a challenge token instead and returns{" "}
+          The challenge response, its derived{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            RequiresTOTP
-          </code>{" "}
-          plus{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            ChallengeToken
-          </code>{" "}
-          (magiclink/service.go:217-240).
-        </p>
-        <Code
-          lang="json"
-          code={`// POST /auth/magic-link/verify  {"token":"<from the URL fragment>"}
-// → 200 (handler/magic_link.go:137-147)
-{"two_factor_required":true,"challenge_token":"...","expires_in":600}
-
-// The user then completes the ordinary TOTP flow:
-// POST /auth/totp/verify → session issued (cookie mode sets the cookie)`}
-        />
-        <p>
-          Terminal TOTP challenge errors require requesting a new magic link
-          (CHANGELOG.md:40). The challenge token is short-lived and is not a
-          session.
+            expires_in
+          </code>
+          , and the follow-up TOTP flow are documented in the{" "}
+          <Link
+            href="/docs/endpoints/magic-links#totp-handoff"
+            className="text-emerald-400 hover:underline"
+          >
+            Magic link endpoint reference
+          </Link>
+          .
         </p>
       </Section>
 
       <Section title="Rate limits">
-        <KeyTable
-          rows={[
-            [
-              "Initiate — IP first",
-              "magiclink_initiate_ip: limiter runs before the email limiter (handler/magic_link.go:93-100).",
-            ],
-            [
-              "Initiate — email",
-              "magiclink: keyed by the normalized address (handler/magic_link.go:97).",
-            ],
-            [
-              "Verify",
-              "magiclink_verify_ip: keyed by client IP (handler/magic_link.go:127-130).",
-            ],
-            [
-              "Excess",
-              "429 RATE_LIMIT_EXCEEDED written by autherr.WriteJSON (94, 98, 128). No Retry-After header is set.",
-            ],
-          ]}
-        />
         <p>
-          Limits default to 5 initiations per email and 20 per IP in a 15m
-          window (config/config.go:245-248). The verify route reuses the IP
-          limiter with its own{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            magiclink_verify_ip:
-          </code>{" "}
-          key, so its budget is counted separately from initiation.
+          Limiter keys, defaults, and the separate verify budget are documented
+          in the{" "}
+          <Link
+            href="/docs/endpoints/magic-links#rate-limits"
+            className="text-emerald-400 hover:underline"
+          >
+            Magic link endpoint reference
+          </Link>
+          .
         </p>
       </Section>
 
@@ -226,49 +123,16 @@ export default function MagicLinksLandingClientFlow() {
       </Section>
 
       <Section title="Errors">
-        <KeyTable
-          rows={[
-            [
-              "400 MAGIC_LINK_NOT_ENABLED",
-              "Feature disabled (magiclink/service.go:93,166-167).",
-            ],
-            [
-              "400 MAGIC_LINK_TOKEN_INVALID",
-              "Invalid, expired, replayed, or address-changed token (magiclink/service.go:174,185).",
-            ],
-            [
-              "400 INVALID_EMAIL",
-              "Empty email (magiclink/service.go:98; handler/magic_link.go:88).",
-            ],
-            [
-              "400 INVALID_TOKEN",
-              "Empty token in the verify body (handler/magic_link.go:122).",
-            ],
-            [
-              "409 EMAIL_ALREADY_EXISTS",
-              "Mailbox-proof claim conflict (magiclink/service.go:270-271).",
-            ],
-            [
-              "429 RATE_LIMIT_EXCEEDED",
-              "Limiter exceeded (handler/magic_link.go:94,98,128).",
-            ],
-            [
-              "500 DATABASE_ERROR / INTERNAL_ERROR",
-              "Store or token-generation failures (magiclink/service.go:113,188,281).",
-            ],
-          ]}
-        />
         <p>
-          Status mapping is centralized in{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            autherr/errors.go:110-137
-          </code>
-          . The handler writes every service error through{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            autherr.WriteJSON
-          </code>
-          , so callers get the same {"{"}code, message{"}"} envelope as the rest
-          of the library.
+          Error codes, their causes, and the HTTP status mapping are documented
+          in the{" "}
+          <Link
+            href="/docs/endpoints/magic-links#errors"
+            className="text-emerald-400 hover:underline"
+          >
+            Magic link endpoint reference
+          </Link>
+          .
         </p>
       </Section>
     </div>
