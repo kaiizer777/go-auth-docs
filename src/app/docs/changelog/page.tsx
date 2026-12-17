@@ -42,8 +42,195 @@ export default function Changelog() {
         </Callout>
       </Section>
       <Section title="v0.6.0 breaking changes">
-        {/* breaking-changes body */}
-        {null}
+        <p>
+          Each topic below names the removed or changed surface, shows the old
+          shape and the v0.6.0 replacement, and states what fails if you skip
+          the migration.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          1. Cookie paths must cover /auth
+        </h3>
+        <p>
+          <code>SessionCookiePath</code> and <code>OAuth.StateCookiePath</code>{" "}
+          now accept <code>/</code> (the default) or <code>/auth</code>. A
+          narrower value such as <code>/auth/oauth</code> is rejected at
+          validation instead of silently dropping the cookie on the other
+          routes. If you set a narrower path, expire the existing session cookie
+          at its previous <code>Path</code> and <code>Domain</code>, or change{" "}
+          <code>SessionCookieName</code> to force re-login; otherwise the stale,
+          more-specific cookie shadows the new one until it expires.
+        </p>
+        <Code
+          lang="go"
+          code={`// Cookie path fields only — never log or hard-code a cookie value.
+cfg.SessionCookiePath = "/auth"   // "/" (default) or "/auth"
+cfg.OAuth.StateCookiePath = "/auth"
+// A narrower path such as "/auth/oauth" fails Config.Validate.`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          2. User and audit handler errors use the canonical envelope
+        </h3>
+        <p>
+          User and audit handler error responses now use the canonical{" "}
+          <code>{'{"code","message"}'}</code> envelope via{" "}
+          <code>autherr.WriteJSON</code>, replacing ad-hoc{" "}
+          <code>{'{"error"}'}</code> bodies. HTTP statuses are preserved through
+          the existing code mapping, and messages are the canonical status
+          texts. See{" "}
+          <a
+            href="/docs/errors"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            error handling
+          </a>
+          .
+        </p>
+        <Code
+          lang="http"
+          code={`// before
+{"error":"..."}
+
+// after
+{"code":"VALIDATION_ERROR","message":"..."}`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          3. /api/auth/* removed
+        </h3>
+        <p>
+          All 36 <code>/api/auth/*</code> alias routes are removed. Requests to
+          those paths now return <code>404 NOT_FOUND</code>; the{" "}
+          <code>/auth/*</code> routes are unchanged. See the{" "}
+          <a
+            href="/docs/endpoints/core"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            core endpoint reference
+          </a>
+          .
+        </p>
+        <Code
+          lang="http"
+          code={`GET /api/auth/...  -> 404 NOT_FOUND
+GET /auth/...      -> unchanged`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          4. Legacy /sessions/* removed
+        </h3>
+        <p>
+          The legacy session routes are removed and now return{" "}
+          <code>404 NOT_FOUND</code>; session routes remain available under{" "}
+          <code>/auth</code>.
+        </p>
+        <Code
+          lang="http"
+          code={`GET    /sessions/me     -> 404 NOT_FOUND
+DELETE /sessions/me     -> 404 NOT_FOUND
+GET    /sessions        -> 404 NOT_FOUND
+DELETE /sessions        -> 404 NOT_FOUND
+POST   /sessions/rotate -> 404 NOT_FOUND`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          5. TOTP backup-code helpers removed
+        </h3>
+        <p>
+          The exported <code>totp.HashBackupCodes</code> and{" "}
+          <code>totp.VerifyAndConsumeBackupCode</code> functions are gone.
+          Hashing and verification now run through the TOTP service constructed
+          with <code>totp.NewServiceWithStore</code>, and callers use{" "}
+          <code>Service.VerifyBackupCode(ctx, userID, backupCode, clientIP)</code>.
+          See{" "}
+          <a
+            href="/docs/totp"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            TOTP / 2FA flows
+          </a>
+          .
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+hash := totp.HashBackupCodes(codes)
+ok := totp.VerifyAndConsumeBackupCode(...)
+
+// after
+ok, err := totpSvc.VerifyBackupCode(ctx, userID, backupCode, clientIP)`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          6. TOTP constructor takes crypto.HashParams
+        </h3>
+        <p>
+          <code>totp.NewServiceWithStore</code> now takes{" "}
+          <code>crypto.HashParams</code> as its third parameter, between the
+          TOTP config and the limiter. The parameters are validated at
+          construction and invalid values return <code>CodeInvalidConfig</code>.
+          <code>crypto.HashParams</code> is{" "}
+          <code>
+            {"{Memory, Time, Parallelism, SaltLength, KeyLength}"}
+          </code>
+          , defaulted by <code>crypto.DefaultHashParams()</code>; per-service
+          parameters replace the old process-wide Argon2 state.
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+svc, err := totp.NewServiceWithStore(store, cfg.TOTP, limiter, logger)
+
+// after
+hashParams := crypto.DefaultHashParams()
+svc, err := totp.NewServiceWithStore(store, cfg.TOTP, hashParams, limiter, logger)
+if err != nil {
+    // CodeInvalidConfig for invalid parameters
+}`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          7. User and audit handler constructors updated
+        </h3>
+        <p>
+          <code>
+            NewUserHandler(svc, resolver *ratelimit.IPResolver, opts
+            ...UserOption)
+          </code>{" "}
+          and <code>NewAuditHandler(svc, opts ...AuditOption)</code> no longer
+          take a <code>config.Config</code> argument, which was never used. The
+          variadic options supply custom limiters.
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+userH := handler.NewUserHandler(cfg, svc, limiter)
+auditH := handler.NewAuditHandler(cfg, svc)
+
+// after
+userH := handler.NewUserHandler(svc, resolver)
+auditH := handler.NewAuditHandler(svc)`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          8. user.Service profile and deletion calls take IP and user-agent
+        </h3>
+        <p>
+          <code>UpdateProfile</code> and <code>DeleteAccount</code> now take the
+          resolved client IP and the request user agent, so audit entries record
+          who performed the operation.
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+view, err := svc.UpdateProfile(ctx, userID, req)
+err = svc.DeleteAccount(ctx, userID)
+
+// after
+view, err := svc.UpdateProfile(ctx, userID, req, clientIP, userAgent)
+err = svc.DeleteAccount(ctx, userID, clientIP, userAgent)`}
+        />
       </Section>
       <Section title="v0.6.0 added">
         {/* added body */}
