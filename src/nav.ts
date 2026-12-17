@@ -107,6 +107,24 @@ export const NAV_SECTIONS: NavSection[] = [
         blurb: "Verification and password-reset delivery callbacks.",
         icon: "mail",
       },
+      {
+        href: "/docs/passkeys",
+        label: "Passkeys",
+        blurb: "WebAuthn registration and login ceremonies.",
+        icon: "key",
+      },
+      {
+        href: "/docs/magic-links",
+        label: "Magic links",
+        blurb: "Passwordless email login with TOTP handoff.",
+        icon: "mail",
+      },
+      {
+        href: "/docs/user-management",
+        label: "User management",
+        blurb: "Self-service profile and account deletion.",
+        icon: "lock",
+      },
     ],
   },
   {
@@ -189,6 +207,18 @@ export const NAV_SECTIONS: NavSection[] = [
         href: "/docs/rate-limiting",
         label: "Rate Limiting",
         blurb: "Per-IP and per-route sliding windows.",
+        icon: "shield",
+      },
+      {
+        href: "/docs/hooks",
+        label: "Lifecycle hooks",
+        blurb: "Typed blocking and non-blocking event hooks.",
+        icon: "zap",
+      },
+      {
+        href: "/docs/audit-logs",
+        label: "Audit logs",
+        blurb: "Security event records, listing, and paging.",
         icon: "shield",
       },
     ],
