@@ -15,28 +15,55 @@ export default function CoreEndpointsPage() {
       <PageHeader
         kicker="Endpoint reference"
         title="Core & session endpoints"
-        lede="Health, CSRF bootstrap, credential lifecycle, and session management routes. Every canonical /auth path is mirrored under /api/auth, with three renamed aliases and additional /sessions shortcuts."
+        lede="Health, CSRF bootstrap, credential lifecycle, and session management routes. Only the /auth family is mounted: the /api/auth mirror and the /sessions shortcuts were removed and now return 404 NOT_FOUND."
       />
 
       <Section title="Route summary">
         <EndpointTable
           rows={[
             ["GET", "/health", "Liveness and database ping; /ready and /version are not mounted."],
-            ["GET", "/auth/csrf (+ /api/auth/csrf)", "Acquire or reuse Double Submit CSRF cookie and token."],
-            ["POST", "/auth/signup (+ /api/auth/signup)", "Register account; anti-enumerated 200 response."],
-            ["POST", "/auth/login (+ /api/auth/login)", "Authenticate for cookie, bearer, or 2FA challenge."],
-            ["POST", "/auth/verify (+ /api/auth/verify-email)", "Consume single-use 64-hex verification token."],
-            ["POST", "/auth/verify/resend (+ /api/auth/verify-email/resend)", "Rotate verification token; always generic 200."],
-            ["POST", "/auth/password/reset-request (+ /api/auth/request-password-reset)", "Dispatch reset email for known accounts; always 200."],
-            ["POST", "/auth/password/reset (+ /api/auth/reset-password)", "Consume reset token, update password, clear session cookie."],
-            ["GET", "/auth/session (+ /api/auth/session, /sessions/me)", "Inspect current session digest and metadata (mounted when session handler + service are wired)."],
-            ["DELETE", "/auth/session (+ /api/auth/session, /sessions/me)", "Invalidate current session and clear cookies (mounted when session handler + service are wired)."],
-            ["POST", "/auth/logout (+ /api/auth/logout)", "Mounts SessionHandler.Logout when session handler + service are wired, or AuthHandler.Logout otherwise."],
-            ["GET", "/auth/sessions (+ /api/auth/sessions, /sessions)", "List active sessions for the authenticated user (mounted when session handler + service are wired)."],
-            ["DELETE", "/auth/sessions (+ /api/auth/sessions, /sessions)", "Invalidate all active sessions for the user (mounted when session handler + service are wired)."],
-            ["POST", "/auth/session/rotate (+ /api/auth/session/rotate, /sessions/rotate)", "Rotate current session ID or bearer token (mounted when session handler + service are wired)."],
+            ["GET", "/auth/csrf", "Acquire or reuse Double Submit CSRF cookie and token."],
+            ["POST", "/auth/signup", "Register account; anti-enumerated 200 response."],
+            ["POST", "/auth/login", "Authenticate for cookie, bearer, or 2FA challenge."],
+            ["POST", "/auth/verify", "Consume single-use 64-hex verification token."],
+            ["POST", "/auth/verify/resend", "Rotate verification token; always generic 200."],
+            ["POST", "/auth/password/reset-request", "Dispatch reset email for known accounts; always 200."],
+            ["POST", "/auth/password/reset", "Consume reset token, update password, clear session cookie."],
+            ["GET", "/auth/session", "Inspect current session digest and metadata (mounted when session handler + service are wired)."],
+            ["DELETE", "/auth/session", "Invalidate current session and clear cookies (mounted when session handler + service are wired)."],
+            ["POST", "/auth/logout", "Mounts SessionHandler.Logout when session handler + service are wired, or AuthHandler.Logout otherwise."],
+            ["GET", "/auth/sessions", "List active sessions for the authenticated user (mounted when session handler + service are wired)."],
+            ["DELETE", "/auth/sessions", "Invalidate all active sessions for the user (mounted when session handler + service are wired)."],
+            ["POST", "/auth/session/rotate", "Rotate current session ID or bearer token (mounted when session handler + service are wired)."],
+            ["GET", "/auth/verify/email", "Token-free landing shell; the token rides in the URL fragment."],
+            ["GET", "/auth/password/reset", "Token-free landing shell; the token rides in the URL fragment."],
+            ["GET", "/auth/email-link.js", "Shared pre-auth landing script for email links."],
+            ["GET", "/auth/user", "Read the authenticated profile; detail lives in /docs/user-management."],
+            ["PATCH", "/auth/user", "Update the authenticated profile; detail lives in /docs/user-management."],
+            ["DELETE", "/auth/user", "Delete the account; detail lives in /docs/user-management."],
+            ["GET", "/auth/audit-logs", "Audit listing with offset paging and Cache-Control: no-store; detail lives in /docs/audit-logs."],
+            ["POST", "/auth/magic-link", "Initiate a magic link; detail lives in /docs/magic-links."],
+            ["GET", "/auth/magic-link/verify", "Magic-link landing shell; detail lives in /docs/magic-links."],
+            ["POST", "/auth/magic-link/verify", "Verify a magic link; detail lives in /docs/magic-links."],
+            ["POST", "/auth/passkeys/register/begin", "Start passkey registration; detail lives in /docs/passkeys."],
+            ["POST", "/auth/passkeys/register/finish", "Finish passkey registration; detail lives in /docs/passkeys."],
+            ["GET", "/auth/passkeys", "List registered passkeys; detail lives in /docs/passkeys."],
+            ["DELETE", "/auth/passkeys/{id}", "Delete a registered passkey; detail lives in /docs/passkeys."],
+            ["POST", "/auth/passkeys/login/begin", "Start passkey login; detail lives in /docs/passkeys."],
+            ["POST", "/auth/passkeys/login/finish", "Finish passkey login; detail lives in /docs/passkeys."],
           ]}
         />
+        <Callout variant="warning" title="The /api/auth mirror and /sessions shortcuts are gone">
+          <p>
+            0.6.0 removed the 36 <code className="text-zinc-200">/api/auth/*</code>{" "}
+            routes and the five legacy{" "}
+            <code className="text-zinc-200">/sessions/*</code> shortcuts. Both
+            families now return <code className="text-zinc-200">404 NOT_FOUND</code>.
+            The <code className="text-zinc-200">/auth/*</code> paths, cookie
+            names, and CSRF contracts are unchanged. See the release changelog
+            for the removed routes.
+          </p>
+        </Callout>
       </Section>
 
       <Section title="CSRF & wire error contracts">
@@ -114,7 +141,6 @@ const data: { status: string } = await res.json();`,
           <code className="text-zinc-200">csrf_token</code> cookie. If a valid
           cookie is already present, the existing token is reused. Responses
           include <code className="text-zinc-200">Cache-Control: no-store</code>.
-          Alias: <code className="text-zinc-200">GET /api/auth/csrf</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK (no-store)" />
@@ -148,8 +174,7 @@ const { csrf_token }: { csrf_token: string } = await res.json();`,
           Creates an account and dispatches an async verification email. Returns
           an anti-enumerated <code className="text-zinc-200">200</code> whether
           or not the email is already registered. Protected by{" "}
-          <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
-          <code className="text-zinc-200">POST /api/auth/signup</code>.
+          <code className="text-zinc-200">PreAuthMiddleware</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Anti-enumerated" />
@@ -202,8 +227,9 @@ const { csrf_token }: { csrf_token: string } = await res.json();`,
           <code className="text-zinc-200">200</code> shapes depending on{" "}
           <code className="text-zinc-200">X-Auth-Type: bearer</code> header and whether 2FA
           is enabled. Protected by{" "}
-          <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
-          <code className="text-zinc-200">POST /api/auth/login</code>. Email
+          <code className="text-zinc-200">PreAuthMiddleware</code>. Every
+          outcome, including the cookie session, carries{" "}
+          <code className="text-zinc-200">Cache-Control: no-store</code>. Email
           verification is required by default: a correct password on an
           unverified account returns the same generic{" "}
           <code className="text-zinc-200">401 INVALID_CREDENTIALS</code> as a
@@ -293,7 +319,6 @@ if (data.two_factor_required) {
         <p>
           Consumes a single-use 64-character hex email verification token.
           Protected by <code className="text-zinc-200">PreAuthMiddleware</code>.
-          Alias: <code className="text-zinc-200">POST /api/auth/verify-email</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK" />
@@ -340,8 +365,7 @@ if (data.two_factor_required) {
         <p>
           Rotates the verification token and re-sends the verification email
           for a still-unverified account. Protected by{" "}
-          <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
-          <code className="text-zinc-200">POST /api/auth/verify-email/resend</code>.
+          <code className="text-zinc-200">PreAuthMiddleware</code>.
           Dedicated account and IP rate limiters guard the route. The response
           is always the same generic <code className="text-zinc-200">200</code>{" "}
           — unknown, already-verified, and dispatch-failed addresses are
@@ -395,8 +419,7 @@ if (data.two_factor_required) {
           Requests a password reset email. Always returns{" "}
           <code className="text-zinc-200">200</code> to prevent account
           enumeration. Protected by{" "}
-          <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
-          <code className="text-zinc-200">POST /api/auth/request-password-reset</code>.
+          <code className="text-zinc-200">PreAuthMiddleware</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Anti-enumerated" />
@@ -445,8 +468,7 @@ if (data.two_factor_required) {
         <p>
           Consumes the 64-character hex reset token, updates the password,
           invalidates active sessions, and clears the session cookie. Protected
-          by <code className="text-zinc-200">PreAuthMiddleware</code>. Alias:{" "}
-          <code className="text-zinc-200">POST /api/auth/reset-password</code>.
+          by <code className="text-zinc-200">PreAuthMiddleware</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK" />
@@ -496,9 +518,7 @@ if (data.two_factor_required) {
         <p>
           Returns the authenticated session metadata using its 64-character hex
           SHA-256 digest (<code className="text-zinc-200">session_id</code>),
-          never the raw token. Aliases:{" "}
-          <code className="text-zinc-200">GET /api/auth/session</code> and{" "}
-          <code className="text-zinc-200">GET /sessions/me</code>.
+          never the raw token.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK" />
@@ -554,11 +574,9 @@ if (res.status === 401) {
           service are wired (<code className="text-zinc-200">h.sessHandler != nil &amp;&amp; h.sessionSvc != nil</code>),{" "}
           <code className="text-zinc-200">POST /auth/logout</code> mounts{" "}
           <code className="text-zinc-200">SessionHandler.Logout</code>; otherwise it mounts{" "}
-          <code className="text-zinc-200">AuthHandler.Logout</code>. Session
-          route aliases:{" "}
-          <code className="text-zinc-200">DELETE /api/auth/session</code>,{" "}
-          <code className="text-zinc-200">DELETE /sessions/me</code>, and{" "}
-          <code className="text-zinc-200">POST /api/auth/logout</code>.
+          <code className="text-zinc-200">AuthHandler.Logout</code>, which is
+          rate limited per IP and per user and sends{" "}
+          <code className="text-zinc-200">Cache-Control: no-store</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK" />
@@ -598,9 +616,7 @@ if (res.status === 401) {
         <p>
           Lists all active sessions for the authenticated user, marking the
           caller&apos;s session with{" "}
-          <code className="text-zinc-200">is_current</code>. Aliases:{" "}
-          <code className="text-zinc-200">GET /api/auth/sessions</code> and{" "}
-          <code className="text-zinc-200">GET /sessions</code>.
+          <code className="text-zinc-200">is_current</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK" />
@@ -644,9 +660,6 @@ const { sessions } = await res.json();`,
       <Section title="DELETE /auth/sessions" id="revoke-all-sessions">
         <p>
           Invalidates every active session belonging to the authenticated user.
-          Aliases:{" "}
-          <code className="text-zinc-200">DELETE /api/auth/sessions</code> and{" "}
-          <code className="text-zinc-200">DELETE /sessions</code>.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK" />
@@ -687,9 +700,7 @@ const { sessions } = await res.json();`,
           Issues a fresh session identifier and invalidates the previous one.
           Cookie sessions receive updated <code className="text-zinc-200">sid</code>{" "}
           and <code className="text-zinc-200">csrf_token</code> cookies; bearer
-          sessions receive a new token in the JSON body. Aliases:{" "}
-          <code className="text-zinc-200">POST /api/auth/session/rotate</code>{" "}
-          and <code className="text-zinc-200">POST /sessions/rotate</code>.
+          sessions receive a new token in the JSON body.
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Cookie / Bearer" />
