@@ -596,6 +596,57 @@ func NewService(deps Dependencies) (Service, error)`}
           <Link href="/docs/error-reference#magic-link">Error Reference → Magic link</Link>
         </p>
       </Section>
+
+      <Section title="user — Profile & account lifecycle">
+        <p>
+          Import{" "}
+          <code className="font-mono text-[13px] text-emerald-300">
+            github.com/kaiizer777/go-auth/user
+          </code>
+          . The package has one non-test file,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            user/service.go
+          </code>
+          . Every exported declaration appears once below with its source
+          location.
+        </p>
+        <Code
+          lang="go"
+          code={`// user/service.go:18-20
+type UpdateProfileRequest struct {
+	Email *string \`json:"email,omitempty"\`
+}
+
+// user/service.go:23-27
+type Service interface {
+	GetProfile(ctx context.Context, userID uuid.UUID) (*db.UserView, error) // :24
+	UpdateProfile(ctx context.Context, userID uuid.UUID, req UpdateProfileRequest, clientIP string, userAgent string) (*db.UserView, error) // :25
+	DeleteAccount(ctx context.Context, userID uuid.UUID, clientIP string, userAgent string) error // :26
+}
+
+// user/service.go:37-47
+func NewService(store db.Store, auditSvc audit.Service, hookDispatcher *hooks.Dispatcher, h hooks.Hooks) (Service, error)`}
+        />
+        <p>
+          <strong className="text-zinc-200">Sentinel errors:</strong> the
+          package exports none at v0.6.0. Failures surface as{" "}
+          <code>autherr</code> codes instead:
+        </p>
+        <KeyTable
+          rows={[
+            ["VALIDATION_ERROR", "user/service.go:51,65,167 · nil user ID on get, update, or delete."],
+            ["INVALID_EMAIL", "user/service.go:69-71 · db.ValidateClaimableEmail rejects a malformed or unclaimable address before any transaction work."],
+            ["EMAIL_ALREADY_EXISTS", "user/service.go:89 · the claimed-email path returns autherr.ErrEmailClaimed when the new address belongs to another account."],
+            ["USER_NOT_FOUND / NOT_FOUND", "user/service.go:53-55,79 · propagated from the store lookup."],
+            ["INTERNAL_ERROR", "user/service.go:153 · nil audit service inside the transaction."],
+            ["DATABASE_ERROR", "user/service.go:39 · nil store; also propagated from store errors."],
+          ]}
+        />
+        <p>
+          Guide: <Link href="/docs/user-management">User management</Link> · Error catalogue:{" "}
+          <Link href="/docs/error-reference#user-management">Error Reference → User management</Link>
+        </p>
+      </Section>
     </div>
   );
 }

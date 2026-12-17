@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
+  Callout,
   Code,
   KeyTable,
   PageHeader,
@@ -22,52 +23,15 @@ export default function UserManagementPage() {
         lede="Self-service profile and account lifecycle in go-auth 0.6.0: read or update the authenticated user's profile, change an email address with full session revocation, and delete the account behind session authentication and CSRF."
       />
 
-      <Section title="API surface (user, full reference)">
+      <Callout variant="info" title="Go API reference">
         <p>
-          Import{" "}
-          <code className="font-mono text-[13px] text-emerald-300">
-            github.com/kaiizer777/go-auth/user
-          </code>
-          . The package has one non-test file,{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            user/service.go
-          </code>
-          . Every exported declaration appears once below with its source
-          location.
+          The full <code>user</code> package surface now lives in{" "}
+          <Link href="/docs/api-reference/identity#user-profile-account-lifecycle">
+            API: Identity &amp; Auth
+          </Link>
+          .
         </p>
-        <Code
-          lang="go"
-          code={`// user/service.go:18-20
-type UpdateProfileRequest struct {
-	Email *string \`json:"email,omitempty"\`
-}
-
-// user/service.go:23-27
-type Service interface {
-	GetProfile(ctx context.Context, userID uuid.UUID) (*db.UserView, error) // :24
-	UpdateProfile(ctx context.Context, userID uuid.UUID, req UpdateProfileRequest, clientIP string, userAgent string) (*db.UserView, error) // :25
-	DeleteAccount(ctx context.Context, userID uuid.UUID, clientIP string, userAgent string) error // :26
-}
-
-// user/service.go:37-47
-func NewService(store db.Store, auditSvc audit.Service, hookDispatcher *hooks.Dispatcher, h hooks.Hooks) (Service, error)`}
-        />
-        <p>
-          <strong className="text-zinc-200">Sentinel errors:</strong> the
-          package exports none at v0.6.0. Failures surface as{" "}
-          <code>autherr</code> codes instead:
-        </p>
-        <KeyTable
-          rows={[
-            ["VALIDATION_ERROR", "user/service.go:51,65,167 · nil user ID on get, update, or delete."],
-            ["INVALID_EMAIL", "user/service.go:69-71 · db.ValidateClaimableEmail rejects a malformed or unclaimable address before any transaction work."],
-            ["EMAIL_ALREADY_EXISTS", "user/service.go:89 · the claimed-email path returns autherr.ErrEmailClaimed when the new address belongs to another account."],
-            ["USER_NOT_FOUND / NOT_FOUND", "user/service.go:53-55,79 · propagated from the store lookup."],
-            ["INTERNAL_ERROR", "user/service.go:153 · nil audit service inside the transaction."],
-            ["DATABASE_ERROR", "user/service.go:39 · nil store; also propagated from store errors."],
-          ]}
-        />
-      </Section>
+      </Callout>
 
       <Section title="Handler and root wiring">
         <p>
@@ -274,16 +238,13 @@ _ = view`}
         />
       </Section>
 
-      <Section title="Errors">
+      <Callout variant="info" title="Error reference">
         <p>
-          <Link
-            href="/docs/endpoints/user#errors"
-            className="text-emerald-400 hover:underline"
-          >
-            Error mapping for /auth/user →
-          </Link>
+          Every code this guide can return, with its HTTP status, is catalogued
+          in{" "}
+          <Link href="/docs/error-reference#user-management">Error Reference → User management</Link>.
         </p>
-      </Section>
+      </Callout>
 
       <Section title="Client Integration">
         <p>

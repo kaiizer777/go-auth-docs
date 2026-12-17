@@ -225,7 +225,7 @@ async function deleteAccount(csrfToken: string): Promise<void> {
         <p>
           The server-side mapping for each status is in the{" "}
           <Link
-            href="/docs/user-management#errors"
+            href="/docs/error-reference#user-management"
             className="text-emerald-300 hover:underline"
           >
             Errors section
