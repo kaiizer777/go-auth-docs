@@ -614,6 +614,229 @@ svc, err := audit.NewService(nil)
 // Exception: totp.RewrapSecrets(ctx, nil, cfg.TOTP, logger) keeps CodeDatabaseError.`}
         />
       </Section>
+      <Section title="v0.7.0 notes & fixes">
+        <p>
+          The minor change records the uuid decision for v1, followed by six
+          patch fixes: three docs or test-only corrections and three runtime
+          fixes.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Minor: uuid.UUID is the intentional v1 identifier type
+        </h3>
+        <p>
+          <code>github.com/google/uuid</code> <code>uuid.UUID</code> (v1.6.0
+          across all four modules) is intentionally retained as the public
+          identifier type for v1. <code>uuid.Nil</code> is the unset sentinel:
+          middleware and service guards reject it, and identifiers parsed from
+          untrusted strings must be parsed with <code>uuid.Parse</code> and
+          then checked against <code>uuid.Nil</code>. Plain <code>string</code>{" "}
+          was rejected because it erases the typed distinction between
+          identifier fields and ordinary strings and changes Nil parsing
+          semantics; a local newtype was rejected because it would force
+          go-auth to own the New, Parse, String, JSON, and SQL surface.
+          Replacing <code>uuid.UUID</code> in public signatures after v1 would
+          be a breaking API change with no alias or wrapper. See the{" "}
+          <Link
+            href="/docs/faq"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            FAQ
+          </Link>
+          .
+        </p>
+        <Code
+          lang="go"
+          code={`import "github.com/google/uuid"
+
+// Untrusted strings: parse first, then reject the unset sentinel.
+id, err := uuid.Parse(input)
+if err != nil {
+    return err
+}
+if id == uuid.Nil {
+    return errors.New("identifier is unset")
+}
+_ = id // uuid.UUID: comparable [16]byte identifier value`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Patch 1: Auth struct field comments name current accessors
+        </h3>
+        <p>
+          Documentation-only: no runtime behavior change. The{" "}
+          <code>goauth.Auth</code> struct comments were corrected so the{" "}
+          <code>handler</code> field points at <code>Handler()</code> and the{" "}
+          <code>magicLinkSvc</code> comment points at{" "}
+          <code>MagicLinkService()</code> and notes the field is nil when magic
+          links are disabled (the accessor then returns a fail-closed stub).
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Patch 2: Session stub test drops an unreachable assertion
+        </h3>
+        <p>
+          Test-only: no production behavior change.{" "}
+          <code>TestAuth_AccessorsWiringAndFailClosed</code> dropped an
+          unreachable <code>GetCurrentSession</code> 401 assertion: the
+          missing-context guard answers 401 before the session stub is
+          reached. The nil-service <code>Logout</code> and{" "}
+          <code>ListSessions</code> assertions remain.
+        </p>
+        <Code
+          lang="go"
+          code={`// Retained assertions on the fail-closed SessionHandler:
+sh := nilAuth.SessionHandler()
+sh.Logout(w, r) // 500, CodeInvalidConfig
+
+_, err := nilAuth.SessionService().ListSessions(ctx, uuid.New())
+// CodeInvalidConfig from the unconfigured session stub`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Patch 3: autherr nil writers fail closed with 500
+        </h3>
+        <p>
+          <code>(*autherr.Error).HTTPStatus()</code> on a nil receiver now
+          returns <code>http.StatusInternalServerError</code> (500, previously
+          200). <code>autherr.WriteJSON(w, nil)</code> now substitutes{" "}
+          <code>
+            autherr.New(autherr.CodeInternalError, &quot;internal server
+            error&quot;, nil)
+          </code>{" "}
+          and writes a sanitized 500 response with code{" "}
+          <code>CodeInternalError</code>, instead of a 200 with an empty body.
+          Both nil writers fail closed instead of looking successful.
+        </p>
+        <Code
+          lang="go"
+          code={`var e *autherr.Error
+status := e.HTTPStatus() // 500 (previously 200)
+
+autherr.WriteJSON(w, nil)
+// 500 with the sanitized envelope:
+// {"code":"INTERNAL_ERROR","message":"internal server error"}`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Patch 4: Quickstart API README uses app.Handler()
+        </h3>
+        <p>
+          Docs and example-only: no library behavior change.{" "}
+          <code>examples/quickstart-api/README.md</code> now shows{" "}
+          <code>app.Handler()</code> as a method call, matching the exported
+          accessor instead of the removed field.
+        </p>
+        <Code
+          lang="go"
+          code={`// examples/quickstart-api/README.md
+app.Handler() // method call; Handler is no longer a struct field`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Patch 5: Rate-limit window error message matches validation
+        </h3>
+        <p>
+          <code>autherr.ErrRateLimitWindowInvalid</code> now reads{" "}
+          <code>
+            &quot;rate limit window and cleanup tick cannot be negative&quot;
+          </code>{" "}
+          (previously{" "}
+          <code>&quot;must be greater than zero&quot;</code>).{" "}
+          <code>Config.Validate()</code> rejects negative window or
+          cleanup-tick values with that error, while zero values still select
+          the defaults: 15m windows and a 5m cleanup tick, with IP maxima
+          derived from the max values. Only zero selects defaults; negative
+          values are rejected.
+        </p>
+        <Code
+          lang="go"
+          code={`cfg := config.DefaultConfig()
+cfg.RateLimit.LoginWindow = 0             // selects default 15m
+cfg.RateLimit.CleanupTick = 0             // selects default 5m
+cfg.RateLimit.SignupWindow = -time.Second // rejected, not defaulted
+if err := cfg.Validate(); errors.Is(err, autherr.ErrRateLimitWindowInvalid) {
+    // "rate limit window and cleanup tick cannot be negative"
+}`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Patch 6: Unconfigured SessionHandler logout and invalidation fail
+          closed
+        </h3>
+        <p>
+          <code>Auth.SessionHandler()</code> returns{" "}
+          <code>handler.NewSessionHandler(nil, nil)</code> when{" "}
+          <code>Auth</code> is unconfigured.{" "}
+          <code>(*handler.SessionHandler).Logout</code> checks{" "}
+          <code>h.sessionSvc == nil</code> first and fails closed with a 500{" "}
+          <code>CodeInvalidConfig</code> response.{" "}
+          <code>InvalidateAllSessions</code> checks{" "}
+          <code>userID == uuid.Nil</code> first (returning{" "}
+          <code>ErrSessionNotFound</code>) and then{" "}
+          <code>h.sessionSvc == nil</code> (returning 500{" "}
+          <code>CodeInvalidConfig</code>). A configured handler still clears
+          the session and CSRF cookies and returns 200 when the request
+          carries no session.
+        </p>
+        <Code
+          lang="go"
+          code={`// Auth.SessionHandler() on a nil or unconfigured Auth:
+sh := app.SessionHandler() // handler.NewSessionHandler(nil, nil)
+sh.Logout(w, r)            // 500 CodeInvalidConfig when sessionSvc is nil
+
+// InvalidateAllSessions check order:
+// 1. userID == uuid.Nil   -> ErrSessionNotFound
+// 2. h.sessionSvc == nil  -> 500 CodeInvalidConfig
+// Configured handler with no session: clears session + CSRF cookies, 200.`}
+        />
+      </Section>
+      <Section title="Upgrading from v0.6.0">
+        <KeyTable
+          rows={[
+            [
+              "1. Bump the pins",
+              "go get github.com/kaiizer777/go-auth@v0.7.0 plus the db/gorm, db/mongo, or tests submodule at @v0.7.0.",
+            ],
+            [
+              "2. Switch Auth fields to accessors",
+              "Replace Auth field reads with Handler(), AuthService(), SessionService(), UserService(), AuditService(), PasskeyService(), MagicLinkService(), SessionHandler(), OAuthService(), and TOTPService(). Treat passkey.Service as an interface (passkey.NewService returns (Service, error)) and add RetryAfter(userID uuid.UUID) time.Duration to custom totp.Service implementations.",
+            ],
+            [
+              "3. Nest configuration",
+              "Move flat fields into Config.Password, Config.Session, Config.CSRF, and Config.RateLimit, and provider fields into ProviderConfig.Apple, ProviderConfig.Entra, and ProviderConfig.Facebook. MongoDBConfig.AllowNonTransactionalMongo is removed.",
+            ],
+            [
+              "4. Flip secure-zero flags",
+              "RequireEmailVerification -> Password.DisableEmailVerification, SessionCookieSecure -> Session.DisableSessionCookieSecure, SecurityHeaders.EnableHSTS -> SecurityHeaders.DisableHSTS, SecurityHeaders.HSTSIncludeSubdomains -> SecurityHeaders.DisableHSTSIncludeSubdomains. Leave false to keep protection on; true opts out and Validate() warns for the email and cookie flags.",
+            ],
+            [
+              "5. Consolidate rate limiters",
+              "Replace root and handler limiter options with goauth.WithRateLimiters(ratelimit.RateLimiters{...}) and handler.WithRateLimiters(...), and use the six With*RateLimiters sub-handler options where needed. Custom limiters are caller-owned; MagicLink and MagicLinkIP are configurable through the struct.",
+            ],
+            [
+              "6. Replace raw session token lookup",
+              "handler.RawSessionIDFromContext is removed; use handler.SessionIDFromContext(ctx) (uuid.UUID, bool), which returns the session record ID, not the raw token.",
+            ],
+            [
+              "7. Narrow stores to capabilities",
+              "Pass db.CoreStore to goauth.NewWithStore and read Auth.Store() as db.CoreStore; service constructors take their bundle (db.AuditStore, db.CoreStore, db.TwoFactorStore, db.AccountStore, db.PasskeyStore, db.MagicLinkBackingStore). oauth.NewServiceWithRegistry still takes db.Store. A nil store fails with autherr.CodeInvalidConfig; a non-nil store missing an enabled feature's bundle fails boot with autherr.CodeDatabaseError.",
+            ],
+            [
+              "8. Handle delete row counts",
+              "SessionStore.Delete, SessionStore.DeleteByUserID, SessionStore.DeleteExpiredByUserID, VerificationTokenStore.DeleteByUserID, and PasswordResetTokenStore.DeleteByUserID now return (int64, error); the count is the affected row count.",
+            ],
+            [
+              "9. Update error handling",
+              "Use canonical autherr.ErrSessionCookieNameInvalid, autherr.ErrSessionCookiePathInvalid, autherr.ErrSessionCookieDomainInvalid, and autherr.ErrSessionInvalid; replace autherr.WriteHTTP with autherr.WriteJSON; expect autherr.CodeInvalidConfig for nil-store constructors (totp.RewrapSecrets keeps autherr.CodeDatabaseError).",
+            ],
+            [
+              "10. Keep uuid.UUID identifiers",
+              "Public identifiers remain github.com/google/uuid uuid.UUID v1.6.0. Reject uuid.Nil and parse untrusted strings with uuid.Parse then a Nil check; replacing uuid.UUID after v1 is a breaking change with no alias or wrapper.",
+            ],
+          ]}
+        />
+      </Section>
       <Section title="v0.6.0">
         <p>
           v0.6.0 is a breaking release. Eight behaviour changes need code or
