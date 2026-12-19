@@ -117,8 +117,13 @@ export default function CoreEndpointsPage() {
       <Section title="GET /health" id="health">
         <p>
           Checks handler liveness and pings the backing database when wired via{" "}
-          <code className="text-zinc-200">handler.WithPinger</code> (or{" "}
-          <code className="text-zinc-200">handler.WithStore</code>).{" "}
+          <code className="text-zinc-200">handler.WithPinger(pinger Pinger)</code>{" "}
+          or{" "}
+          <code className="text-zinc-200">handler.WithStore(pinger Pinger)</code>{" "}
+          (both accept a{" "}
+          <code className="text-zinc-200">handler.Pinger</code>;{" "}
+          <code className="text-zinc-200">WithStore</code> only fills an unset
+          Pinger).{" "}
           <code className="text-zinc-200">/ready</code> and{" "}
           <code className="text-zinc-200">/version</code> are not mounted.
         </p>
@@ -205,7 +210,7 @@ const { csrf_token }: { csrf_token: string } = await res.json();`,
           <StatusBadge status={200} label="Anti-enumerated" />
           <StatusBadge status={400} label="INVALID_EMAIL / VALIDATION_ERROR" />
           <StatusBadge status={400} label="PASSWORD_TOO_SHORT / LONG / COMMON" />
-          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters / WithIPRateLimiters)" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters(ratelimit.RateLimiters{Signup, SignupIP}))" />
         </div>
         <JsonDrawer
           title="Request body"
@@ -264,7 +269,7 @@ const { csrf_token }: { csrf_token: string } = await res.json();`,
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Cookie / Bearer / 2FA" />
           <StatusBadge status={401} label="INVALID_CREDENTIALS" />
-          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters / WithIPRateLimiters)" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters(ratelimit.RateLimiters{Login, LoginIP}))" />
         </div>
         <JsonDrawer
           title="Request body"
@@ -398,7 +403,7 @@ if (data.two_factor_required) {
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Generic success" />
-          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters / WithIPRateLimiters)" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters(ratelimit.RateLimiters{Resend, ResendIP}))" />
         </div>
         <JsonDrawer title="Request body" data={{ email: "user@example.com" }} />
         <JsonDrawer
@@ -448,7 +453,7 @@ if (data.two_factor_required) {
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Anti-enumerated" />
-          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters / WithIPRateLimiters)" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters(ratelimit.RateLimiters{Reset, ResetIP}))" />
         </div>
         <JsonDrawer title="Request body" data={{ email: "user@example.com" }} />
         <JsonDrawer
@@ -611,9 +616,22 @@ if (res.status === 401) {
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK" />
+          <StatusBadge status={500} label="INVALID_CONFIG (unconfigured)" />
           <StatusBadge status={401} label="SESSION_INVALID" />
           <StatusBadge status={403} label="CSRF_TOKEN_INVALID" />
         </div>
+        <p>
+          A fallback unconfigured handler (<code className="text-zinc-200">Auth.SessionHandler()</code>{" "}
+          returns <code className="text-zinc-200">handler.NewSessionHandler(nil, nil)</code>{" "}
+          when unconfigured) fails closed:{" "}
+          <code className="text-zinc-200">SessionHandler.Logout</code> checks{" "}
+          <code className="text-zinc-200">h.sessionSvc == nil</code> first and
+          returns <code className="text-zinc-200">500 INVALID_CONFIG</code> (
+          <code className="text-zinc-200">autherr.CodeInvalidConfig</code>)
+          without clearing cookies. A configured handler clears the session and
+          CSRF cookies and returns <code className="text-zinc-200">200</code>{" "}
+          even when no session is present.
+        </p>
         <JsonDrawer
           title="Logout response"
           status={200}
@@ -702,9 +720,24 @@ const { sessions } = await res.json();`,
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK" />
+          <StatusBadge status={500} label="INVALID_CONFIG (unconfigured)" />
           <StatusBadge status={401} label="SESSION_INVALID" />
           <StatusBadge status={403} label="CSRF_TOKEN_INVALID" />
         </div>
+        <p>
+          On the unconfigured fallback handler,{" "}
+          <code className="text-zinc-200">InvalidateAllSessions</code> checks{" "}
+          <code className="text-zinc-200">userID == uuid.Nil</code> first and
+          returns <code className="text-zinc-200">401 SESSION_INVALID</code>{" "}
+          (wire-normalized from{" "}
+          <code className="text-zinc-200">ErrSessionNotFound</code>) when the
+          user is missing, then returns{" "}
+          <code className="text-zinc-200">500 INVALID_CONFIG</code> (
+          <code className="text-zinc-200">autherr.CodeInvalidConfig</code>) when{" "}
+          <code className="text-zinc-200">sessionSvc == nil</code>. A configured
+          handler invalidates every session, clears the session and CSRF
+          cookies, and returns <code className="text-zinc-200">200</code>.
+        </p>
         <JsonDrawer
           title="Bulk invalidation response"
           status={200}

@@ -67,7 +67,7 @@ curl -s -b cookies.txt -X POST localhost:8080/auth/signup \\
               code: `// Signup dispatches the verification email off the request path and
 // returns the created profile view.
 if _, err := svc.Signup(ctx, auth.SignupRequest{Email: "you@example.com", Password: "correct horse staple long enough"}); err != nil {
-    autherr.WriteHTTP(w, err) // e.g. autherr.CodeInvalidEmail → 400
+    autherr.WriteJSON(w, err) // e.g. autherr.CodeInvalidEmail → 400
     return
 }`,
             },
