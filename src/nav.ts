@@ -115,7 +115,7 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       {
         href: "/docs/user-management/client-integration",
-        label: "User management: Client Integration",
+        label: "Client Integration",
         blurb: "CSRF bootstrap, React profile form, session invalidation, deletion.",
         icon: "lock",
       },
