@@ -378,7 +378,7 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
           rows={[
             [
               "Config",
-              "Top-level runtime configuration with nested Password, Session, CSRF, and RateLimit groups, plus DatabaseType, DatabaseURL, BaseURL, Argon2, OAuth, TOTP, SecurityHeaders, CORS, and email settings.",
+              "Top-level runtime configuration covering nested groups and service settings.",
             ],
             [
               "Argon2Config",
@@ -386,11 +386,11 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
             ],
             [
               "ProviderConfig",
-              "Per-provider OAuth credentials (ClientID, ClientSecret with json:\"-\", RedirectURL, Scopes, Enabled) and nested provider structs: Apple (AppleConfig: TeamID, KeyID, PrivateKey with json:\"-\"), Entra (EntraConfig: Tenant, TrustedTenants, JWKSCacheTTL), and Facebook (FacebookProviderConfig: GraphVersion, AssertEmailVerified).",
+              "Per-provider OAuth credentials and nested provider structs.",
             ],
             [
               "OAuthConfig",
-              "Providers map, typed provider sections (Microsoft, Facebook, Discord, X), StateCookieName, StateCookiePath, StateTTL, StateSecret (min 32 bytes), TokenKEK, CallbackBaseURL, StateCookieSameSite. StateCookiePath follows the same cover-/auth rule as Session.CookiePath and fails with autherr.ErrOAuthStateCookiePathInvalid.",
+              "OAuth provider registry and flow settings.",
             ],
             [
               "RequestTimeout (30s)",
@@ -398,7 +398,7 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
             ],
             [
               "Session.CookiePath (\"/\")",
-              "Cookie Path for the session; must cover the mounted /auth family. / and /auth are accepted; narrower values such as /auth/oauth are rejected with autherr.ErrSessionCookiePathInvalid.",
+              "Cookie Path for the session; must cover the mounted /auth family.",
             ],
             [
               "WebAuthnConfig",
@@ -414,7 +414,7 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
             ],
             [
               "SecurityHeadersConfig",
-              "FrameOptions (\"DENY\"/\"SAMEORIGIN\"), ReferrerPolicy, ContentSecurityPolicy, HSTSMaxAge, DisableHSTS (false emits HSTS), DisableHSTSIncludeSubdomains (false emits includeSubDomains), HSTSPreload.",
+              "Security response headers policy, including HSTS controls.",
             ],
             [
               "DatabaseType*",
@@ -447,29 +447,262 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
           ]}
         />
 
-        <Callout variant="security" title="slog.LogValuer & Stringer redaction">
-          <p>
-            <code className="font-mono text-[12px]">ProviderConfig</code>,{" "}
-            <code className="font-mono text-[12px]">AppleConfig</code>,{" "}
-            <code className="font-mono text-[12px]">EntraConfig</code>,{" "}
-            <code className="font-mono text-[12px]">FacebookProviderConfig</code>,{" "}
-            <code className="font-mono text-[12px]">OAuthConfig</code>, and{" "}
-            <code className="font-mono text-[12px]">TOTPConfig</code> implement{" "}
-            <code className="font-mono text-[12px]">slog.LogValuer</code> (
-            <code className="font-mono text-[12px]">LogValue()</code>),{" "}
-            <code className="font-mono text-[12px]">fmt.Stringer</code>, and{" "}
-            <code className="font-mono text-[12px]">fmt.GoStringer</code>.
-            Secrets (<code className="font-mono text-[12px]">ClientSecret</code>,{" "}
-            <code className="font-mono text-[12px]">PrivateKey</code>,{" "}
-            <code className="font-mono text-[12px]">StateSecret</code>,{" "}
-            <code className="font-mono text-[12px]">TokenKEK</code>,{" "}
-            <code className="font-mono text-[12px]">EncryptionKey</code>,{" "}
-            <code className="font-mono text-[12px]">Keyring</code>) render as{" "}
-            <code className="font-mono text-[12px]">[REDACTED]</code> when
-            non-empty. Additionally,{" "}
-            <code className="font-mono text-[12px]">ProviderConfig.ClientSecret</code>{" "}
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Config</code>{" "}
+            nested groups:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Password</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Session</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">CSRF</code>, and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">RateLimit</code>.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Config</code>{" "}
+            top-level fields:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              DatabaseType
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              DatabaseURL
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">BaseURL</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Argon2</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">OAuth</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">TOTP</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              SecurityHeaders
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">CORS</code>, and
+            email settings.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              ProviderConfig
+            </code>{" "}
+            credentials:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">ClientID</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              ClientSecret
+            </code>{" "}
+            with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              {"json:\"-\""}
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              RedirectURL
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Scopes</code>,
             and{" "}
-            <code className="font-mono text-[12px]">AppleConfig.PrivateKey</code>{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Enabled</code>.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Apple</code> →{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              AppleConfig
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">TeamID</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">KeyID</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">PrivateKey</code>{" "}
+            with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              {"json:\"-\""}
+            </code>
+            .
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Entra</code> →{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              EntraConfig
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Tenant</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              TrustedTenants
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              JWKSCacheTTL
+            </code>
+            .
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Facebook</code>{" "}
+            →{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              FacebookProviderConfig
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              GraphVersion
+            </code>{" "}
+            and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              AssertEmailVerified
+            </code>
+            .
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              OAuthConfig
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              Providers
+            </code>{" "}
+            map, typed provider sections (
+            <code className="font-mono text-[13px] text-zinc-200">
+              Microsoft
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              Facebook
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Discord</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">X</code>),{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              StateCookieName
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              StateCookiePath
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">StateTTL</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              StateSecret
+            </code>{" "}
+            (min 32 bytes),{" "}
+            <code className="font-mono text-[13px] text-zinc-200">TokenKEK</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              CallbackBaseURL
+            </code>
+            , and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              StateCookieSameSite
+            </code>
+            .{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              StateCookiePath
+            </code>{" "}
+            follows the same cover-/auth rule as{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              Session.CookiePath
+            </code>{" "}
+            and fails with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              autherr.ErrOAuthStateCookiePathInvalid
+            </code>
+            .
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              SecurityHeadersConfig
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              FrameOptions
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">
+              &quot;DENY&quot;
+            </code>
+            /
+            <code className="font-mono text-[13px] text-zinc-200">
+              &quot;SAMEORIGIN&quot;
+            </code>
+            ),{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              ReferrerPolicy
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              ContentSecurityPolicy
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">HSTSMaxAge</code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              DisableHSTS
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">false</code>{" "}
+            emits HSTS),{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              DisableHSTSIncludeSubdomains
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">false</code>{" "}
+            emits includeSubDomains), and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              HSTSPreload
+            </code>
+            .
+          </li>
+        </ul>
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            Session.CookiePath
+          </code>{" "}
+          must cover the mounted{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth</code>{" "}
+          family:{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/</code> and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth</code> are
+          accepted; narrower values such as{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth/oauth</code>{" "}
+          are rejected with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.ErrSessionCookiePathInvalid
+          </code>
+          .
+        </p>
+
+        <Callout variant="security" title="slog.LogValuer & Stringer redaction">
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <code className="font-mono text-[12px]">ProviderConfig</code>,{" "}
+              <code className="font-mono text-[12px]">AppleConfig</code>,{" "}
+              <code className="font-mono text-[12px]">EntraConfig</code>,{" "}
+              <code className="font-mono text-[12px]">
+                FacebookProviderConfig
+              </code>
+              ,{" "}
+              <code className="font-mono text-[12px]">OAuthConfig</code>, and{" "}
+              <code className="font-mono text-[12px]">TOTPConfig</code> implement{" "}
+              <code className="font-mono text-[12px]">slog.LogValuer</code> (
+              <code className="font-mono text-[12px]">LogValue()</code>),{" "}
+              <code className="font-mono text-[12px]">fmt.Stringer</code>, and{" "}
+              <code className="font-mono text-[12px]">fmt.GoStringer</code>.
+            </li>
+          </ul>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              The secrets{" "}
+              <code className="font-mono text-[12px]">ClientSecret</code>,{" "}
+              <code className="font-mono text-[12px]">PrivateKey</code>,{" "}
+              <code className="font-mono text-[12px]">StateSecret</code>,{" "}
+              <code className="font-mono text-[12px]">TokenKEK</code>,{" "}
+              <code className="font-mono text-[12px]">EncryptionKey</code>, and{" "}
+              <code className="font-mono text-[12px]">Keyring</code> render as{" "}
+              <code className="font-mono text-[12px]">[REDACTED]</code> when
+              non-empty.
+            </li>
+          </ul>
+          <p>
+            <code className="font-mono text-[12px]">
+              ProviderConfig.ClientSecret
+            </code>{" "}
+            and{" "}
+            <code className="font-mono text-[12px]">
+              AppleConfig.PrivateKey
+            </code>{" "}
             carry{" "}
             <code className="font-mono text-[12px]">{"`json:\"-\"`"}</code> tags
             so they are excluded from JSON serialization.
