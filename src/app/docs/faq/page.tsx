@@ -77,7 +77,7 @@ export default function Faq() {
         <p>
           Multi-document transactions need a replica set. Run MongoDB with
           one: standalone nodes fail closed, and the former
-          AllowNonTransactionalMongo opt-in was removed in 0.4.0. See{" "}
+          AllowNonTransactionalMongo opt-in was removed in 0.7.0. See{" "}
           <Link href="/docs/database" className="text-emerald-300 hover:underline">
             database adapters
           </Link>
