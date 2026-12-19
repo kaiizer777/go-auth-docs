@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+@theme {
+  --color-emerald-50: #f0f9ff;
+  --color-emerald-100: #e0f2fe;
+  --color-emerald-200: #bae6fd;
+  --color-emerald-300: #38bdf8;
+  --color-emerald-400: #0ea5e9;
+  --color-emerald-500: #0284c7;
+  --color-emerald-600: #0369a1;
+  --color-emerald-700: #075985;
+  --color-teal-100: #cffafe;
+  --color-teal-300: #00add8;
+  --color-teal-400: #0891b2;
+}
+
 :root {
   color-scheme: dark;
 }
@@ -74,7 +88,7 @@ aside::-webkit-scrollbar-thumb,
 }
 
 ::selection {
-  background-color: rgba(52, 211, 153, 0.3);
+  background-color: rgba(14, 165, 233, 0.32);
 }
 
 code {
@@ -88,7 +102,7 @@ code {
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   padding: 0.125rem 0.375rem;
   font-size: 0.84em;
-  color: rgba(167, 243, 208, 0.95);
+  color: rgba(186, 230, 253, 0.95);
 }
 
 table {
@@ -99,7 +113,7 @@ table {
    Base layer so Tailwind utilities on individual elements always win. */
 @layer base {
   :focus-visible {
-    outline: 2px solid #34d399;
+    outline: 2px solid #38bdf8;
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -202,8 +216,8 @@ table {
 }
 
 .docs-code-line-highlighted {
-  background-color: rgba(52, 211, 153, 0.1);
-  border-left-color: #34d399;
+  background-color: rgba(14, 165, 233, 0.12);
+  border-left-color: #0ea5e9;
 }
 
 .docs-toc {
