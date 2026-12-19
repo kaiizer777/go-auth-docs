@@ -58,21 +58,25 @@ func WithOAuthProvider(p oauth.Provider) Option
 func WithOAuthRegistry(r oauth.Registry) Option
 func WithHooks(h hooks.Hooks) Option
 func WithHookMode(m hooks.Mode) Option
-func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, error)`}
+func WithRateLimiters(l ratelimit.RateLimiters) Option
+func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth, error)
+
+// github.com/google/uuid (uuid.UUID v1.6.0) is the committed v1 identifier
+// type; uuid.Nil is the unset sentinel.`}
         />
 
         <KeyTable
           rows={[
             [
               "NewWithStore(store, cfg, opts...)",
-              "Validates config via ValidateForExternalStore(), wires auth, session, oauth, totp, rate limiters, email.AsyncDispatcher, and Handler on a db.Store (rejects nil store with autherr.CodeDatabaseError).",
+              "Validates config via ValidateForExternalStore(), wires auth, session, oauth, totp, rate limiters, email.AsyncDispatcher, and Handler on a db.CoreStore. A nil store returns autherr.CodeInvalidConfig; a store missing an optional capability bundle (db.AuditStore, db.AccountStore, db.PasskeyStore, db.Store for OAuth, db.TwoFactorStore, db.MagicLinkBackingStore) fails boot with autherr.CodeDatabaseError.",
             ],
             [
               "Close() error",
               "Idempotent shutdown: stops limiter cleanup goroutines, drains emailDispatcher, drains the hook dispatcher, and closes the store.",
             ],
             [
-              "Store() db.Store",
+              "Store() db.CoreStore",
               "Returns the underlying storage abstraction (nil-safe on receiver).",
             ],
             [
@@ -93,11 +97,11 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
             ],
             [
               "SessionService() session.Service",
-              "Returns the configured session.Service, or a fail-closed unconfiguredSessionService returning autherr.CodeInvalidConfig (errSessionNotConfigured).",
+              "Returns the configured session.Service, or a fail-closed unconfiguredSessionService returning autherr.CodeInvalidConfig (errSessionNotConfigured). On HTTP GetCurrentSession, the missing-context guard returns ErrSessionNotFound before the stub; Logout and ListSessions reach the stub and return the unconfigured error.",
             ],
             [
               "SessionHandler() *handler.SessionHandler",
-              "Returns the HTTP handler for session management, or a fail-closed handler.NewSessionHandler(nil, nil) when unconfigured.",
+              "Returns the HTTP handler for session management, or a fail-closed handler.NewSessionHandler(nil, nil) when unconfigured. Unconfigured Logout and InvalidateAllSessions return 500 CodeInvalidConfig (InvalidateAllSessions checks userID == uuid.Nil → ErrSessionNotFound first; ListSessions returns 500 CodeInternalError after its missing-user check). A configured handler clears session and CSRF cookies and returns 200 when no session is present.",
             ],
             [
               "UserService() user.Service",
@@ -305,7 +309,7 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
 
         <KeyTable
           rows={[
-            ["WithStore(store)", "Sets Pinger if not already set (pure assembler; does not construct services)."],
+            ["WithStore(pinger Pinger)", "Accepts handler.Pinger and sets it when no Pinger is already attached (pure assembler; does not construct services)."],
             [
               "WithPinger(pinger Pinger)",
               "Attaches a Pinger for /health database checks.",
@@ -468,7 +472,9 @@ func New(code Code, message string, cause error) *Error
 func Wrap(cause error, defaultCode Code, message string) error
 func WrapOverride(cause error, code Code, message string) error
 func WriteJSON(w http.ResponseWriter, err error)
-func WriteHTTP(w http.ResponseWriter, err error)`}
+
+// (*Error)(nil).HTTPStatus() returns 500 (http.StatusInternalServerError).
+// WriteJSON(w, nil) writes 500 with {"code":"INTERNAL_ERROR","message":"internal server error"}.`}
         />
 
         <EndpointTable
@@ -541,9 +547,7 @@ func WriteHTTP(w http.ResponseWriter, err error)`}
 
         <Callout variant="warning" title="Wire sanitization rules in WriteJSON">
           <p>
-            <code className="font-mono text-[12px]">WriteJSON</code> (and its
-            alias <code className="font-mono text-[12px]">WriteHTTP</code>)
-            normalizes{" "}
+            <code className="font-mono text-[12px]">WriteJSON</code> normalizes{" "}
             <code className="font-mono text-[12px]">SESSION_NOT_FOUND</code> and{" "}
             <code className="font-mono text-[12px]">SESSION_EXPIRED</code> to{" "}
             <code className="font-mono text-[12px]">SESSION_INVALID</code> (401)
@@ -567,6 +571,41 @@ func WriteHTTP(w http.ResponseWriter, err error)`}
             while its <code className="font-mono text-[12px]">code</code> field
             is{" "}
             <code className="font-mono text-[12px]">INTERNAL_ERROR</code>.
+          </p>
+        </Callout>
+
+        <Callout
+          variant="warning"
+          title="Fail-closed nil receivers & removed v0.7.0 aliases"
+        >
+          <p>
+            <code className="font-mono text-[12px]">(*Error)(nil).HTTPStatus()</code>{" "}
+            returns <code className="font-mono text-[12px]">500</code> (
+            <code className="font-mono text-[12px]">
+              http.StatusInternalServerError
+            </code>
+            , previously <code className="font-mono text-[12px]">200</code>).
+            Calling <code className="font-mono text-[12px]">WriteJSON(w, nil)</code>{" "}
+            substitutes{" "}
+            <code className="font-mono text-[12px]">
+              New(CodeInternalError, &quot;internal server error&quot;, nil)
+            </code>{" "}
+            and writes <code className="font-mono text-[12px]">500</code> with
+            the sanitized envelope (previously <code className="font-mono text-[12px]">200</code>{" "}
+            with an empty body). <code className="font-mono text-[12px]">autherr.WriteHTTP</code>{" "}
+            was removed; serialize with{" "}
+            <code className="font-mono text-[12px]">WriteJSON</code>.
+          </p>
+          <p>
+            The duplicate alias sentinels were removed in v0.7.0:{" "}
+            <code className="font-mono text-[12px]">ErrInvalidCookieName</code> →{" "}
+            <code className="font-mono text-[12px]">ErrSessionCookieNameInvalid</code>,{" "}
+            <code className="font-mono text-[12px]">ErrInvalidCookiePath</code> →{" "}
+            <code className="font-mono text-[12px]">ErrSessionCookiePathInvalid</code>,{" "}
+            <code className="font-mono text-[12px]">ErrInvalidCookieDomain</code> →{" "}
+            <code className="font-mono text-[12px]">ErrSessionCookieDomainInvalid</code>,{" "}
+            and <code className="font-mono text-[12px]">ErrInvalidSession</code> →{" "}
+            <code className="font-mono text-[12px]">ErrSessionInvalid</code>.
           </p>
         </Callout>
 

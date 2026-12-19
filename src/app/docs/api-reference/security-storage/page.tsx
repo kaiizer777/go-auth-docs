@@ -123,8 +123,8 @@ const (
         <KeyTable
           rows={[
             [
-              "RateLimiter",
-              "The rate-limiting contract accepted by handler and root limiter options in 0.7.0; *Limiter implements it.",
+              "RateLimiter / RateLimiters",
+              "RateLimiter is the contract accepted by the limiter options; *Limiter implements it. ratelimit.RateLimiters carries 24 independent RateLimiter fields (Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend, ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP, Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP, PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP) supplied through goauth.WithRateLimiters or handler.WithRateLimiters. Nil fields keep the library default at the root layer and stay unthrottled at the standalone handler layer (nil Session/SessionIP keep a pre-attached SessionHandler's limiters).",
             ],
             [
               "ProxyHeader",
@@ -310,24 +310,68 @@ func HashToken(rawHex string) ([32]byte, error)`}
 
         <Code
           filename="db/store.go"
-          code={`type Store interface {
+          code={`// CoreStore is the always-required identity substrate.
+type CoreStore interface {
     Users() UserStore
     Sessions() SessionStore
     VerificationTokens() VerificationTokenStore
     PasswordResetTokens() PasswordResetTokenStore
-    OAuthAccounts() OAuthAccountStore
-    TOTP() TOTPStore
     ClaimedEmails() ClaimedEmailStore
-    AuditLogs() AuditLogStore
-    WebAuthn() WebAuthnStore
-    MagicLinkTokens() MagicLinkTokenStore
-
     Transaction(ctx context.Context, fn func(txStore Store) error) error
     Ping(ctx context.Context) error
     Close() error
 }
 
+// Optional capability bundles required by individual services.
+type OAuthStore interface {
+    Users() UserStore
+    Sessions() SessionStore
+    ClaimedEmails() ClaimedEmailStore
+    OAuthAccounts() OAuthAccountStore
+    Transaction(ctx context.Context, fn func(txStore Store) error) error
+}
+type TwoFactorStore interface {
+    Users() UserStore
+    TOTP() TOTPStore
+    Transaction(ctx context.Context, fn func(txStore Store) error) error
+}
+type AccountStore interface {
+    Users() UserStore
+    Sessions() SessionStore
+    VerificationTokens() VerificationTokenStore
+    PasswordResetTokens() PasswordResetTokenStore
+    ClaimedEmails() ClaimedEmailStore
+    AuditLogs() AuditLogStore
+    Transaction(ctx context.Context, fn func(txStore Store) error) error
+}
+type MagicLinkBackingStore interface {
+    Users() UserStore
+    Sessions() SessionStore
+    VerificationTokens() VerificationTokenStore
+    ClaimedEmails() ClaimedEmailStore
+    MagicLinkTokens() MagicLinkTokenStore
+    Transaction(ctx context.Context, fn func(txStore Store) error) error
+}
+type PasskeyStore interface {
+    Users() UserStore
+    WebAuthn() WebAuthnStore
+}
+type AuditStore interface {
+    AuditLogs() AuditLogStore
+}
+
+// Store is the full capability composition.
+type Store interface {
+    CoreStore
+    OAuthAccounts() OAuthAccountStore
+    TOTP() TOTPStore
+    AuditLogs() AuditLogStore
+    WebAuthn() WebAuthnStore
+    MagicLinkTokens() MagicLinkTokenStore
+}
+
 // Adapters & operator utilities (standalone submodules)
+// gormstore.GormStore and mongostore.MongoStore implement db.Store.
 // gormstore: func New(database *gorm.DB) (*GormStore, error)
 // gormstore: func BackfillClaimedEmails(ctx context.Context, database *gorm.DB) (ClaimBackfillResult, error)
 // mongostore: func New(client *mongo.Client, database *mongo.Database, allowNonTransactional bool) (*MongoStore, error)
@@ -343,15 +387,19 @@ func HashToken(rawHex string) ([32]byte, error)`}
             ],
             [
               "SessionStore",
-              "Session persistence: Create, GetByID, GetByIDHash, ListByUserID, UpdateLastActive, Delete, DeleteByIDHash, DeleteIfStale, DeleteIfStaleByIDHash, DeleteByUserID, DeleteExpired, DeleteExpiredByUserID.",
+              "Session persistence: Create, GetByID, GetByIDHash, ListByUserID, UpdateLastActive, Delete(ctx, id) (int64, error), DeleteByIDHash, DeleteIfStale, DeleteIfStaleByIDHash, DeleteByUserID(ctx, userID) (int64, error), DeleteExpired, DeleteExpiredByUserID(ctx, userID, now, idleCutoff) (int64, error).",
             ],
             [
               "VerificationTokenStore",
-              "Email verification tokens: Create, GetByTokenHash, Delete, DeleteByUserID, DeleteExpired.",
+              "Email verification tokens: Create, GetByTokenHash, Delete, DeleteByUserID(ctx, userID) (int64, error), DeleteExpired.",
             ],
             [
               "PasswordResetTokenStore",
-              "Password reset tokens with atomic ConsumeToken(ctx, tokenHash, now) plus DeleteExpired.",
+              "Password reset tokens with atomic ConsumeToken(ctx, tokenHash, now) plus DeleteByUserID(ctx, userID) (int64, error) and DeleteExpired.",
+            ],
+            [
+              "Affected-row deletes (v0.7.0)",
+              "SessionStore.Delete, SessionStore.DeleteByUserID, SessionStore.DeleteExpiredByUserID, VerificationTokenStore.DeleteByUserID, and PasswordResetTokenStore.DeleteByUserID now return (int64, error); check the affected row count when idempotent behavior matters.",
             ],
             [
               "OAuthAccountStore",
@@ -383,13 +431,43 @@ func HashToken(rawHex string) ([32]byte, error)`}
             ],
             [
               "gormstore.GormStore / New(database)",
-              "PostgreSQL 16+ / MySQL 8.0+ db.Store adapter over *gorm.DB; returns (*GormStore, error).",
+              "PostgreSQL 16+ / MySQL 8.0+ adapter implementing the full db.Store (CoreStore plus all six capability bundles) over *gorm.DB; returns (*GormStore, error).",
             ],
             [
               "mongostore.MongoStore / New / Connect",
-              "MongoDB 6.0+ db.Store adapter; returns (*MongoStore, error); set allowNonTransactional only for standalone dev instances.",
+              "MongoDB 6.0+ adapter implementing the full db.Store (CoreStore plus all six capability bundles); returns (*MongoStore, error); set allowNonTransactional only for standalone dev instances.",
+            ],
+            [
+              "Service store bundles",
+              "goauth.NewWithStore and the root facade require db.CoreStore. Service constructors take only their bundle: audit.NewService(db.AuditStore), auth.NewWithStore(cfg, db.CoreStore, dispatcher), magiclink.Dependencies.Store (db.MagicLinkBackingStore), passkey.NewService(cfg.WebAuthn, db.PasskeyStore, ...), session.NewServiceWithStore(db.CoreStore, cfg), totp.NewServiceWithStore(db.TwoFactorStore, ...), user.NewService(db.AccountStore, ...); the unexported oauth initService takes db.OAuthStore while oauth.NewServiceWithRegistry still takes db.Store. A nil store returns autherr.CodeInvalidConfig; missing optional bundles at Auth boot fail with autherr.CodeDatabaseError.",
             ],
           ]}
+        />
+
+        <Code
+          lang="go"
+          filename="delete_affected_rows.go"
+          code={`now := time.Now().UTC()
+idleCutoff := now.Add(-cfg.Session.IdleTimeout)
+
+rows, err := store.Sessions().Delete(ctx, sessionID)
+if err != nil {
+    return autherr.Wrap(err, autherr.CodeDatabaseError, "delete session")
+}
+if rows == 0 {
+    slog.InfoContext(ctx, "session already gone", "session_id", sessionID)
+}
+
+expiredRows, err := store.Sessions().DeleteExpiredByUserID(ctx, userID, now, idleCutoff)
+if err != nil {
+    return err
+}
+slog.InfoContext(ctx, "expired sessions pruned", "user_id", userID, "rows", expiredRows)
+
+// Same (int64, error) contract:
+//   store.Sessions().DeleteByUserID(ctx, userID)
+//   store.VerificationTokens().DeleteByUserID(ctx, userID)
+//   store.PasswordResetTokens().DeleteByUserID(ctx, userID)`}
         />
 
         <Callout variant="warning" title="BackfillClaimedEmails operator contract">
@@ -452,7 +530,7 @@ type Service interface {
 }
 
 // audit/service.go:49-54
-func NewService(store db.Store) (Service, error)`}
+func NewService(store db.AuditStore) (Service, error)`}
         />
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the
@@ -462,7 +540,7 @@ func NewService(store db.Store) (Service, error)`}
         <KeyTable
           rows={[
             ["VALIDATION_ERROR", "audit/service.go:69,86,91,94,97,130 · nil transactional store, nil entry or empty event_type, oversized event_type/IP/user agent, and a list filter with no user ID."],
-            ["DATABASE_ERROR", "audit/service.go:51 · nil store; also propagated from store errors."],
+            ["INVALID_CONFIG", "audit/service.go:51 · nil store returns CodeInvalidConfig; underlying store errors propagate unchanged."],
           ]}
         />
         <p>

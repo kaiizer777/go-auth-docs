@@ -28,13 +28,28 @@ export default function Errors() {
       <Section title="Returning errors">
         <Code
           code={`// One call maps code → status → JSON envelope.
-autherr.WriteHTTP(w, err)
+autherr.WriteJSON(w, err)
 
 // Sentinels unwrap cleanly with stdlib errors.Is without leaking internals:
 if errors.Is(err, autherr.ErrEmailAlreadyExists) {
     // still respond 200 — anti-enumeration, never the raw sentinel
 }`}
         />
+        <p>
+          A nil error writes the sanitized{" "}
+          <code>500 INTERNAL_ERROR</code> envelope:{" "}
+          <code>autherr.WriteJSON(w, nil)</code> substitutes{" "}
+          <code>New(CodeInternalError, &quot;internal server error&quot;, nil)</code>
+          , and <code>(*autherr.Error)(nil).HTTPStatus()</code> returns{" "}
+          <code>500</code>. The removed v0.7.0 alias sentinels map to canonical
+          names: <code>ErrInvalidCookieName</code> →{" "}
+          <code>ErrSessionCookieNameInvalid</code>,{" "}
+          <code>ErrInvalidCookiePath</code> →{" "}
+          <code>ErrSessionCookiePathInvalid</code>,{" "}
+          <code>ErrInvalidCookieDomain</code> →{" "}
+          <code>ErrSessionCookieDomainInvalid</code>, and{" "}
+          <code>ErrInvalidSession</code> → <code>ErrSessionInvalid</code>.
+        </p>
       </Section>
       <Section title="Wrapping without leaking">
         <Code
@@ -49,7 +64,7 @@ func openPool(dsn string) error {
 // Callers branch on the code and render one envelope —
 // the wrapped cause stays server-side, never on the wire.
 if err := openPool(dsn); err != nil {
-    autherr.WriteHTTP(w, err) // 503 DATABASE_UNAVAILABLE
+    autherr.WriteJSON(w, err) // 503 DATABASE_UNAVAILABLE
 }`}
         />
       </Section>
@@ -87,6 +102,7 @@ if err := openPool(dsn); err != nil {
             ["NOT_FOUND → 404", "Unknown route or resource."],
             ["METHOD_NOT_ALLOWED → 405", "Wrong HTTP method for a known route."],
             ["Internal / generic → 500", "Sanitized as INTERNAL_ERROR on the wire."],
+            ["INVALID_CONFIG (nil store) → 500", "goauth.NewWithStore and service constructors return CodeInvalidConfig for a nil store (sanitized). Exception: totp.RewrapSecrets keeps DATABASE_ERROR (totp/rewrap.go:44)."],
           ]}
         />
         <p>
