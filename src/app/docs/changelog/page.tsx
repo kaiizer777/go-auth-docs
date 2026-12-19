@@ -474,15 +474,16 @@ _ = sessionID // session record ID (uuid.UUID), not the raw session token`}
           unexported helper takes <code>db.OAuthStore</code>.{" "}
           <code>handler.WithStore(pinger Pinger)</code> wires the health-check
           when no explicit <code>handler.WithPinger(pinger Pinger)</code> is
-          set. A nil store returns <code>autherr.CodeInvalidConfig</code>; a
-          non-nil store missing the bundle for an enabled feature fails boot
-          with <code>autherr.CodeDatabaseError</code> and message{" "}
-          <code>{'store does not implement db.<Bundle>'}</code> for{" "}
-          <code>db.AuditStore</code>, <code>db.AccountStore</code>,{" "}
-          <code>db.PasskeyStore</code> (WebAuthn enabled),{" "}
-          <code>db.Store</code> (OAuth configured),{" "}
+          set. A nil store returns <code>autherr.CodeInvalidConfig</code>. A
+          non-nil store missing a required bundle fails boot with{" "}
+          <code>autherr.CodeDatabaseError</code> and message{" "}
+          <code>{'store does not implement db.<Bundle>'}</code>:{" "}
+          <code>db.AuditStore</code> and <code>db.AccountStore</code> are
+          checked unconditionally, while <code>db.PasskeyStore</code>{" "}
+          (WebAuthn enabled), <code>db.Store</code> (OAuth configured),{" "}
           <code>db.TwoFactorStore</code> (TOTP configured), and{" "}
-          <code>db.MagicLinkBackingStore</code> (magic links enabled). See{" "}
+          <code>db.MagicLinkBackingStore</code> (magic links enabled) are
+          checked only when the feature is enabled or configured. See{" "}
           <Link
             href="/docs/database"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
@@ -820,7 +821,7 @@ sh.Logout(w, r)            // 500 CodeInvalidConfig when sessionSvc is nil
             ],
             [
               "7. Narrow stores to capabilities",
-              "Pass db.CoreStore to goauth.NewWithStore and read Auth.Store() as db.CoreStore; service constructors take their bundle (db.AuditStore, db.CoreStore, db.TwoFactorStore, db.AccountStore, db.PasskeyStore, db.MagicLinkBackingStore). oauth.NewServiceWithRegistry still takes db.Store. A nil store fails with autherr.CodeInvalidConfig; a non-nil store missing an enabled feature's bundle fails boot with autherr.CodeDatabaseError.",
+              "Pass db.CoreStore to goauth.NewWithStore and read Auth.Store() as db.CoreStore; service constructors take their bundle (db.AuditStore, db.CoreStore, db.TwoFactorStore, db.AccountStore, db.PasskeyStore, db.MagicLinkBackingStore). oauth.NewServiceWithRegistry still takes db.Store. A nil store fails with autherr.CodeInvalidConfig; a non-nil store missing a required bundle fails boot with autherr.CodeDatabaseError (db.AuditStore and db.AccountStore are checked unconditionally; db.PasskeyStore, db.Store for OAuth, db.TwoFactorStore, and db.MagicLinkBackingStore are checked only when the feature is enabled or configured).",
             ],
             [
               "8. Handle delete row counts",
