@@ -81,7 +81,7 @@ func (ah *AuditHandler) ListAuditLogs(w http.ResponseWriter, r *http.Request) //
             ["handler.WithAuditService(as audit.Service) Option", "handler/handler.go:174 · attaches the service that enables the audit route."],
             ["handler.WithAuditLimiters / WithAuditIPLimiters", "handler/handler.go:262,270 · user-tier and IP-tier limiters for the list route."],
             ["Route", "handler/handler.go:666-670 · GET /auth/audit-logs inside the session block; the wrapper sets Cache-Control: no-store at 668."],
-            ["goauth.Auth.Audit audit.Service", "goauth.go:57 · the service is exposed on the root Auth struct."],
+            ["(*goauth.Auth).AuditService() audit.Service", "goauth.go:753 · fail-closed accessor for the unexported auditSvc field."],
             ["goauth.WithAuditRateLimiters / WithAuditIPRateLimiters", "goauth.go:348,359 · root options for the audit limiters."],
             ["Service construction", "goauth.go:483-486 · audit.NewService(store)."],
           ]}

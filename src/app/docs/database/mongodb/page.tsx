@@ -106,8 +106,8 @@ cfg.MongoDB = config.MongoDBConfig{
     ConnectTimeout:           10 * time.Second,
     ServerSelectionTimeout:   10 * time.Second,
     MaxConnIdleTime:          30 * time.Minute,
-    // AllowNonTransactionalMongo was removed in 0.4.0: standalone nodes fail
-    // closed and the former opt-in is rejected with autherr.ErrInvalidConfig.
+    // AllowNonTransactionalMongo was removed completely from MongoDBConfig in
+    // v0.7.0 (formerly rejected as true in 0.4.0); standalone nodes fail closed.
 }
 
 store, err := mongostore.Connect(cfg)
@@ -127,7 +127,7 @@ if err != nil {
             ["ConnectTimeout", "TCP/TLS handshake timeout for mongo-driver/v2 client connections."],
             ["ServerSelectionTimeout", "Maximum time waiting for a primary/replica-set node selection."],
             ["MaxConnIdleTime", "Maximum idle duration for pooled MongoDB sockets."],
-            ["AllowNonTransactionalMongo", "Removed in 0.4.0: setting it true is rejected with autherr.ErrInvalidConfig. Deploy a replica set instead."],
+            ["AllowNonTransactionalMongo", "Removed completely from MongoDBConfig in v0.7.0 (formerly rejected as true in 0.4.0). Deploy a replica set instead."],
           ]}
         />
       </Section>
@@ -147,17 +147,27 @@ if err != nil {
           </code>
           ), the adapter fails closed with{" "}
           <StatusBadge status={501} label="TRANSACTION_UNSUPPORTED" />. The
-          former non-transactional dev opt-in is rejected in 0.4.0 with{" "}
+          former{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            AllowNonTransactionalMongo
+          </code>{" "}
+          field was removed completely from{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            MongoDBConfig
+          </code>{" "}
+          in v0.7.0 (formerly rejected as{" "}
+          <code className="font-mono text-[13px] text-zinc-200">true</code> in
+          0.4.0 with{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             autherr.ErrInvalidConfig
           </code>
-          . Mongo read paths no longer issue{" "}
+          ). Mongo read paths no longer issue{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             updated_at
           </code>{" "}
           mutations on exclusive reads.
         </p>
-        <Callout variant="warning" title="Do not enable AllowNonTransactionalMongo in production">
+        <Callout variant="warning" title="AllowNonTransactionalMongo removed in v0.7.0">
           <p>
             Running without session isolation allows partial writes across
             users, sessions, OAuth links, and claimed emails during concurrent

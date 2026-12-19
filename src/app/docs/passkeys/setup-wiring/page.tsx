@@ -57,7 +57,7 @@ func WithPasskeyHandlerRegisterIPLimiters(limiter ratelimit.RateLimiter) Passkey
 
 // handler/passkey.go:50-77
 func NewPasskeyHandler(
-	svc *passkey.Service,
+	svc passkey.Service,
 	sessionSvc session.Service,
 	cfg *config.Config,
 	ipLimiter ratelimit.RateLimiter,
@@ -101,7 +101,7 @@ func NewPasskeyHandler(
               label: "handler/handler.go",
               filename: "handler/handler.go",
               code: `// handler/handler.go:183
-func WithPasskeyService(ps *passkey.Service) Option
+func WithPasskeyService(ps passkey.Service) Option
 
 // handler/handler.go:278
 func WithPasskeyRegisterLimiters(limiter ratelimit.RateLimiter) Option
@@ -112,8 +112,8 @@ func WithPasskeyRegisterIPLimiters(limiter ratelimit.RateLimiter) Option`,
             {
               label: "goauth.go",
               filename: "goauth.go",
-              code: `// goauth.go:58-59
-Auth.Passkey *passkey.Service // nil when WebAuthn is disabled; assigned at 725
+              code: `// goauth.go:762 (unexported passkeySvc field)
+func (a *Auth) PasskeyService() passkey.Service // fail-closed stub when WebAuthn is disabled
 
 // goauth.go:326
 func WithPasskeyRegisterRateLimiters(limiter ratelimit.RateLimiter) Option
@@ -132,7 +132,7 @@ func WithPasskeyRegisterIPRateLimiters(limiter ratelimit.RateLimiter) Option`,
 if err != nil {
 	log.Fatal(err)
 }
-// auth.Passkey is non-nil only when cfg.WebAuthn.Enabled (goauth.go:493-499).`}
+// Auth.PasskeyService() returns a fail-closed stub when cfg.WebAuthn.Enabled is false.`}
         />
         <Callout variant="note" title="Route groups">
           <p>
@@ -214,7 +214,7 @@ if err := cfg.Validate(); err != nil {
           </code>{" "}
           returns{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            (*passkey.Service, error)
+            (passkey.Service, error)
           </code>{" "}
           and validates both the store (nilcheck.IsNil) and cfg.Validate()
           (passkey/service.go:43-77). SetIPResolver supplies the resolver used
@@ -242,9 +242,9 @@ passkeySvc.SetIPResolver(ipResolver) // optional; nil falls back to r.RemoteAddr
           </code>{" "}
           and exposes it as{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            Auth.Passkey
+            Auth.PasskeyService()
           </code>{" "}
-          (goauth.go:493-499,58-59).
+          (returns a fail-closed stub when disabled).
         </p>
       </Section>
     </div>

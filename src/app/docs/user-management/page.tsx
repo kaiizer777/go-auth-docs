@@ -70,7 +70,7 @@ func (uh *UserHandler) DeleteAccount(w http.ResponseWriter, r *http.Request) // 
             ["handler.WithProfileLimiters / WithProfileIPLimiters", "handler/handler.go:246,254 · user-tier and IP-tier limiters for PATCH /auth/user."],
             ["handler.WithDeleteLimiters / WithDeleteIPLimiters", "handler/handler.go:294,302 · user-tier and IP-tier limiters for DELETE /auth/user."],
             ["Route block", "handler/handler.go:654-658 · GET, PATCH, and DELETE /auth/user, each wrapped by sessionWrap inside the session block."],
-            ["goauth.Auth.User user.Service", "goauth.go:53-54 · the service is exposed on the root Auth struct."],
+            ["(*goauth.Auth).UserService() user.Service", "goauth.go:744 · fail-closed accessor for the unexported userSvc field."],
             ["goauth.WithProfileRateLimiters / WithProfileIPRateLimiters", "goauth.go:229,240 · root options for the profile-update limiters."],
             ["goauth.WithDeleteRateLimiters / WithDeleteIPRateLimiters", "goauth.go:251,262 · root options for the account-deletion limiters."],
             ["Service construction", "goauth.go:488-491 · user.NewService(store, auditSvc, hookDispatcher, o.hooks)."],
@@ -119,9 +119,8 @@ type UserView struct {
           <code>(Service, error)</code> and fails with{" "}
           <code>DATABASE_ERROR</code> when the store is nil (38-40). The service
           holds the store, audit service, hook dispatcher, and hooks; there is
-          no config struct. <code>Auth.User</code> exposes the constructed
-          service (goauth.go:53-54), so callers can use it directly as well as
-          over HTTP.
+          no config struct. <code>Auth.UserService()</code> exposes the constructed
+          service (goauth.go:744), returning a fail-closed stub when unconfigured.
         </p>
         <Code
           lang="go"

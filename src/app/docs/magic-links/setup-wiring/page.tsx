@@ -84,8 +84,8 @@ func WithMagicLinkLimiters(emailLimiter, ipLimiter ratelimit.RateLimiter) Option
             {
               label: "goauth.go",
               filename: "goauth.go",
-              code: `// goauth.go:60-61 (assigned at 726)
-Auth.MagicLink magiclink.Service // nil when disabled
+              code: `// goauth.go:771 (unexported magicLinkSvc field)
+func (a *Auth) MagicLinkService() magiclink.Service // fail-closed stub when disabled
 
 // goauth.go:416
 func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, error)`,
@@ -163,7 +163,7 @@ type UserView struct {
             ],
             [
               "session.Session",
-              "Session payload returned in VerifyResult.Session alongside the raw token that the handler writes to the cookie.",
+              "Session payload returned in VerifyResult.Session alongside the raw token that the handler writes to the cookie (raw session tokens are never exposed via request-context accessors in v0.7.0).",
             ],
           ]}
         />

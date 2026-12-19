@@ -189,10 +189,11 @@ if err != nil {
             Multi-document transactions require a replica set. Standalone nodes
             return <StatusBadge status={501} label="TRANSACTION_UNSUPPORTED" />.
             The former{" "}
-            <code>cfg.MongoDB.AllowNonTransactionalMongo = true</code> dev
-            opt-in is rejected in 0.4.0 with{" "}
-            <code className="font-mono text-[13px] text-zinc-200">autherr.ErrInvalidConfig</code>{" "}
-            — deploy a replica set instead.
+            <code>MongoDBConfig.AllowNonTransactionalMongo</code> field was
+            removed completely from the struct in v0.7.0 (formerly rejected as{" "}
+            <code>true</code> in 0.4.0 with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.ErrInvalidConfig</code>
+            ) — deploy a replica set instead.
           </p>
         </Callout>
       </Section>
@@ -247,7 +248,7 @@ if err := store.Transaction(ctx, func(tx db.Store) error {
         <EndpointTable
           rows={[
             ["500", "DATABASE_UNSUPPORTED", "Unknown cfg.DatabaseType value."],
-            ["501", "TRANSACTION_UNSUPPORTED", "Standalone MongoDB always fails closed; the former AllowNonTransactionalMongo opt-in is rejected with autherr.ErrInvalidConfig."],
+            ["501", "TRANSACTION_UNSUPPORTED", "Standalone MongoDB always fails closed; AllowNonTransactionalMongo was removed completely from MongoDBConfig in v0.7.0 (formerly rejected as true in 0.4.0)."],
             ["500", "DATABASE_ADAPTER_FAILED", "Wired as INTERNAL_ERROR; check server logs, not the HTTP response."],
           ]}
         />

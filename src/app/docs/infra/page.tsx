@@ -75,7 +75,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
               label: "MongoDB",
               code: `// github.com/kaiizer777/go-auth/db/mongo@v0.7.0
 cfg.DatabaseType = "mongodb" // replica set required; standalone fails closed (501)
-// (the former AllowNonTransactionalMongo opt-in is rejected in 0.4.0)
+// (AllowNonTransactionalMongo was removed from MongoDBConfig in v0.7.0)
 store, err := mongostore.Connect(cfg)
 if err != nil {
     log.Fatal(err)
