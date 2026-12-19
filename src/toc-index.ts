@@ -55,6 +55,10 @@ const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
     ["React full-stack integration"],
   ],
   "/docs/changelog": [
+    ["v0.7.0"],
+    ["v0.7.0 breaking changes"],
+    ["v0.7.0 notes & fixes"],
+    ["Upgrading from v0.6.0"],
     ["v0.6.0"],
     ["v0.6.0 breaking changes"],
     ["v0.6.0 added"],
@@ -236,6 +240,7 @@ const RAW_TOC_ROUTES: Record<string, readonly TocEntry[]> = {
     ["What changed when upgrading from v0.2.0 to v0.3.0?"],
     ["What changed when upgrading from v0.4.0 to v0.5.0?"],
     ["What changed when upgrading from v0.5.0 to v0.6.0?"],
+    ["Why does go-auth expose uuid.UUID instead of string?"],
   ],
   "/docs/getting-started": [
     ["What GO-Auth is"],

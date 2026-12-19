@@ -26,8 +26,23 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
       "TrustedProxies",
       "Argon2id",
       "TOTP",
+      "v0.7.0",
+      "RateLimiters",
+      "CoreStore",
+      "DisableEmailVerification",
+      "DisableSessionCookieSecure",
+      "DisableHSTS",
+      "SessionIDFromContext",
+      "PasskeyService",
+      "MagicLinkService",
+      "uuid.UUID",
+      "WriteJSON",
     ],
     sections: [
+      { title: "v0.7.0", blurb: "v0.7.0 release overview: breaking changes, notes, and upgrade path." },
+      { title: "v0.7.0 breaking changes", blurb: "Seven breaking changes with old-to-new Go migration snippets." },
+      { title: "v0.7.0 notes & fixes", blurb: "uuid.UUID decision and six patch fixes." },
+      { title: "Upgrading from v0.6.0", blurb: "Step-by-step checklist for moving from v0.6.0 to v0.7.0." },
       { title: "v0.6.0", blurb: "v0.6.0 release overview: breaking changes and new surfaces." },
       { title: "v0.6.0 breaking changes", blurb: "Eight breaking topics with old-to-new migration snippets." },
       { title: "v0.6.0 added", blurb: "Passkeys, magic links, hooks, user management, audit logs, request timeout." },
@@ -559,6 +574,10 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
         title: "What changed when upgrading from v0.5.0 to v0.6.0?",
         blurb: "Breaking v0.6.0 changes: removed /api/auth and /sessions routes, cookie paths, TOTP construction; full notes on the changelog page.",
       },
+      {
+        title: "Why does go-auth expose uuid.UUID instead of string?",
+        blurb: "Why github.com/google/uuid v1.6.0 is retained for v1 with uuid.Nil as the unset sentinel.",
+      },
     ],
   },
   "/docs/testing": {
@@ -614,7 +633,7 @@ const PAGE_ENRICHMENTS: Record<string, PageEnrichment> = {
     ],
   },
   "/docs/errors": {
-    keywords: ["autherr", "autherr.WriteHTTP", "errors.Is", "wrap", "leak", "wire format", "status code"],
+    keywords: ["autherr", "autherr.WriteJSON", "errors.Is", "wrap", "leak", "wire format", "status code"],
   },
   "/docs/passkeys": {
     keywords: [
