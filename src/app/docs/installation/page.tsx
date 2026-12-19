@@ -17,9 +17,25 @@ export default function Installation() {
             ["PostgreSQL 16+", "Primary reference store adapter."],
             ["MySQL 8.0+", "Supported adapter; DSN secrets stay redacted in logs."],
             ["MongoDB 6.0+", "Supported adapter via the same db.Store interface."],
-            ["Storage contract", "Adapters implement db.Store (db.CoreStore plus six optional capability bundles). goauth.NewWithStore accepts any db.CoreStore and fails boot with autherr.CodeDatabaseError when an enabled feature's bundle is missing; a nil store returns autherr.CodeInvalidConfig."],
+            ["Storage contract", "Adapters implement db.Store (db.CoreStore plus six optional capability bundles)."],
           ]}
         />
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">goauth.NewWithStore</code>{" "}
+            accepts any{" "}
+            <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>.
+          </li>
+          <li>
+            It fails boot with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.CodeDatabaseError</code>{" "}
+            when an enabled feature&apos;s bundle is missing.
+          </li>
+          <li>
+            A nil store returns{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>.
+          </li>
+        </ul>
       </Section>
       <Section title="Install">
         <Code
@@ -33,7 +49,9 @@ go get github.com/kaiizer777/go-auth/db/mongo@v0.7.0  # MongoDB`}
       </Section>
       <Section title="Point at a database">
         <p>
-          <code>DatabaseType</code> selects the engine and <code>DATABASE_URL</code>{" "}
+          <code className="font-mono text-[13px] text-zinc-200">DatabaseType</code>{" "}
+          selects the engine and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">DATABASE_URL</code>{" "}
           supplies the connection string; credentials never live
           in committed config. The adapter comparison lives on the{" "}
           <Link href="/docs/database" className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60">
