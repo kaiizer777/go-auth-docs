@@ -12,18 +12,38 @@ export default function Changelog() {
       <Section title="v0.7.0">
         <p>
           v0.7.0 is a breaking release. Seven behaviour changes need code or
-          configuration migration before you bump the module pin: unexported{" "}
-          <code>goauth.Auth</code> fields behind fail-closed accessors with a{" "}
-          <code>passkey.Service</code> interface, nested{" "}
-          <code>config.Config</code> and <code>ProviderConfig</code> groups,
-          secure-zero <code>Disable*</code> opt-out flags, a single{" "}
-          <code>ratelimit.RateLimiters</code> value passed to{" "}
-          <code>WithRateLimiters</code>, removal of{" "}
-          <code>handler.RawSessionIDFromContext</code>, narrower{" "}
-          <code>db.CoreStore</code> and capability-bundle store parameters, and
-          removed error aliases, delete-method row counts, and{" "}
-          <code>autherr.CodeInvalidConfig</code> nil-store errors. The{" "}
-          <code>uuid.UUID</code> decision and six patch fixes follow below.
+          configuration migration before you bump the module pin:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            unexported <code>goauth.Auth</code> fields behind fail-closed
+            accessors with a <code>passkey.Service</code> interface
+          </li>
+          <li>
+            nested <code>config.Config</code> and <code>ProviderConfig</code>{" "}
+            groups
+          </li>
+          <li>
+            secure-zero <code>Disable*</code> opt-out flags
+          </li>
+          <li>
+            a single <code>ratelimit.RateLimiters</code> value passed to{" "}
+            <code>WithRateLimiters</code>
+          </li>
+          <li>
+            removal of <code>handler.RawSessionIDFromContext</code>
+          </li>
+          <li>
+            narrower <code>db.CoreStore</code> and capability-bundle store
+            parameters
+          </li>
+          <li>
+            removed error aliases, delete-method row counts, and{" "}
+            <code>autherr.CodeInvalidConfig</code> nil-store errors
+          </li>
+        </ul>
+        <p>
+          The <code>uuid.UUID</code> decision and six patch fixes follow below.
         </p>
         <Callout variant="warning" title="Read the breaking changes first">
           <p>
@@ -60,40 +80,87 @@ export default function Changelog() {
         <p>
           Every exported field on <code>goauth.Auth</code> is gone. The store
           is held as <code>db.CoreStore</code>, the services are private, and
-          callers read them through ten accessors:{" "}
-          <code>Handler() http.Handler</code>,{" "}
-          <code>AuthService() auth.Service</code>,{" "}
-          <code>SessionService() session.Service</code>,{" "}
-          <code>UserService() user.Service</code>,{" "}
-          <code>AuditService() audit.Service</code>,{" "}
-          <code>PasskeyService() passkey.Service</code>,{" "}
-          <code>MagicLinkService() magiclink.Service</code>,{" "}
-          <code>SessionHandler() *handler.SessionHandler</code>,{" "}
-          <code>OAuthService() oauth.Service</code>, and{" "}
-          <code>TOTPService() totp.Service</code>. Each accessor fails closed
-          when <code>Auth</code> or the field is nil instead of returning nil
-          or panicking: service accessors return unexported stubs whose errors
-          carry <code>autherr.CodeInvalidConfig</code> (for example{" "}
-          <code>&quot;session is not configured&quot;</code>),{" "}
-          <code>Handler()</code> returns a fail-closed stub that answers 500,
-          and <code>SessionHandler()</code> returns{" "}
-          <code>handler.NewSessionHandler(nil, nil)</code>.{" "}
-          <code>PurgeExpiredSessions(ctx context.Context) (int64, error)</code>{" "}
-          returns <code>(0, errSessionNotConfigured)</code> when the session
-          service is nil. <code>passkey.Service</code> is now an interface
-          with <code>BeginRegistration</code>,{" "}
-          <code>FinishRegistration</code>, <code>BeginLogin</code>,{" "}
-          <code>FinishLogin</code>, <code>ListCredentials</code>, and{" "}
-          <code>DeleteCredential</code>, and{" "}
-          <code>passkey.NewService(cfg config.WebAuthnConfig, store
-          db.PasskeyStore, hookDispatcher *hooks.Dispatcher, hookCfg
-          *hooks.Hooks, auditSvc audit.Service) (Service, error)</code>{" "}
-          returns the interface. <code>totp.Service</code> gains{" "}
-          <code>RetryAfter(userID uuid.UUID) time.Duration</code>; the
-          unconfigured stub returns <code>0</code>. Old field selectors,{" "}
-          <code>*passkey.Service</code> values, and custom{" "}
-          <code>totp.Service</code> implementations without{" "}
-          <code>RetryAfter</code> fail to compile. See the{" "}
+          callers read them through ten accessors:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>Handler() http.Handler</code>
+          </li>
+          <li>
+            <code>AuthService() auth.Service</code>
+          </li>
+          <li>
+            <code>SessionService() session.Service</code>
+          </li>
+          <li>
+            <code>UserService() user.Service</code>
+          </li>
+          <li>
+            <code>AuditService() audit.Service</code>
+          </li>
+          <li>
+            <code>PasskeyService() passkey.Service</code>
+          </li>
+          <li>
+            <code>MagicLinkService() magiclink.Service</code>
+          </li>
+          <li>
+            <code>SessionHandler() *handler.SessionHandler</code>
+          </li>
+          <li>
+            <code>OAuthService() oauth.Service</code>
+          </li>
+          <li>
+            <code>TOTPService() totp.Service</code>
+          </li>
+        </ul>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            Each accessor fails closed when <code>Auth</code> or the field is
+            nil instead of returning nil or panicking. Service accessors return
+            unexported stubs whose errors carry{" "}
+            <code>autherr.CodeInvalidConfig</code> (for example{" "}
+            <code>&quot;session is not configured&quot;</code>).
+          </li>
+          <li>
+            <code>Handler()</code> returns a fail-closed stub that answers 500.
+          </li>
+          <li>
+            <code>SessionHandler()</code> returns{" "}
+            <code>handler.NewSessionHandler(nil, nil)</code>.
+          </li>
+          <li>
+            <code>PurgeExpiredSessions(ctx context.Context) (int64, error)</code>{" "}
+            returns <code>(0, errSessionNotConfigured)</code> when the session
+            service is nil.
+          </li>
+        </ul>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>passkey.Service</code> is now an interface with{" "}
+            <code>BeginRegistration</code>, <code>FinishRegistration</code>,{" "}
+            <code>BeginLogin</code>, <code>FinishLogin</code>,{" "}
+            <code>ListCredentials</code>, and <code>DeleteCredential</code>.
+          </li>
+          <li>
+            <code>passkey.NewService(cfg config.WebAuthnConfig, store
+            db.PasskeyStore, hookDispatcher *hooks.Dispatcher, hookCfg
+            *hooks.Hooks, auditSvc audit.Service) (Service, error)</code>{" "}
+            returns the interface.
+          </li>
+          <li>
+            <code>totp.Service</code> gains{" "}
+            <code>RetryAfter(userID uuid.UUID) time.Duration</code>; the
+            unconfigured stub returns <code>0</code>.
+          </li>
+          <li>
+            Old field selectors, <code>*passkey.Service</code> values, and
+            custom <code>totp.Service</code> implementations without{" "}
+            <code>RetryAfter</code> fail to compile.
+          </li>
+        </ul>
+        <p>
+          See the{" "}
           <Link
             href="/docs/api-reference/core"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
@@ -141,37 +208,60 @@ func (s *customTOTP) RetryAfter(userID uuid.UUID) time.Duration { return 0 }`}
         </h3>
         <p>
           Flat <code>config.Config</code> fields are replaced by nested groups
-          with the same settings: <code>Config.Password PasswordConfig</code>{" "}
-          (<code>MinLength</code>, <code>MaxLength</code>,{" "}
-          <code>DisableEmailVerification</code>,{" "}
-          <code>VerificationTokenExpiry</code>,{" "}
-          <code>ResetTokenExpiry</code>),{" "}
-          <code>Config.Session SessionConfig</code> (<code>IdleTimeout</code>,{" "}
-          <code>AbsoluteMaxAge</code>, <code>CookieName</code>,{" "}
-          <code>CookieDomain</code>, <code>CookiePath</code>,{" "}
-          <code>DisableSessionCookieSecure</code>,{" "}
-          <code>CookieSameSite</code>),{" "}
-          <code>Config.CSRF CSRFConfig</code> (<code>CookieName</code>,{" "}
-          <code>HeaderName</code>, <code>CookieMaxAge</code>), and{" "}
-          <code>Config.RateLimit RateLimitConfig</code> (windows, maxima,
-          per-IP maxima, and <code>CleanupTick</code>). Provider settings move
-          under <code>ProviderConfig</code>:{" "}
-          <code>ProviderConfig.Apple AppleConfig</code> (<code>TeamID</code>,{" "}
-          <code>KeyID</code>, <code>PrivateKey</code>),{" "}
-          <code>ProviderConfig.Entra EntraConfig</code> (<code>Tenant</code>,{" "}
-          <code>TrustedTenants</code>, <code>JWKSCacheTTL</code>), and{" "}
-          <code>ProviderConfig.Facebook FacebookProviderConfig</code> (
-          <code>GraphVersion</code>, <code>AssertEmailVerified</code>). The
-          nested provider configs implement <code>LogValue()</code> so
+          with the same settings:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>Config.Password PasswordConfig</code> (<code>MinLength</code>,{" "}
+            <code>MaxLength</code>, <code>DisableEmailVerification</code>,{" "}
+            <code>VerificationTokenExpiry</code>,{" "}
+            <code>ResetTokenExpiry</code>)
+          </li>
+          <li>
+            <code>Config.Session SessionConfig</code> (<code>IdleTimeout</code>,{" "}
+            <code>AbsoluteMaxAge</code>, <code>CookieName</code>,{" "}
+            <code>CookieDomain</code>, <code>CookiePath</code>,{" "}
+            <code>DisableSessionCookieSecure</code>,{" "}
+            <code>CookieSameSite</code>)
+          </li>
+          <li>
+            <code>Config.CSRF CSRFConfig</code> (<code>CookieName</code>,{" "}
+            <code>HeaderName</code>, <code>CookieMaxAge</code>)
+          </li>
+          <li>
+            <code>Config.RateLimit RateLimitConfig</code> (windows, maxima,
+            per-IP maxima, and <code>CleanupTick</code>)
+          </li>
+        </ul>
+        <p>
+          Provider settings move under <code>ProviderConfig</code>:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>ProviderConfig.Apple AppleConfig</code> (<code>TeamID</code>,{" "}
+            <code>KeyID</code>, <code>PrivateKey</code>)
+          </li>
+          <li>
+            <code>ProviderConfig.Entra EntraConfig</code> (<code>Tenant</code>,{" "}
+            <code>TrustedTenants</code>, <code>JWKSCacheTTL</code>)
+          </li>
+          <li>
+            <code>ProviderConfig.Facebook FacebookProviderConfig</code>{" "}
+            (<code>GraphVersion</code>, <code>AssertEmailVerified</code>)
+          </li>
+        </ul>
+        <p>
+          The nested provider configs implement <code>LogValue()</code> so
           structured logs carry named fields with secret values rendered as{" "}
           <code>[REDACTED]</code> when non-empty, and provider configs mask
-          secrets in formatted output. The dead{" "}
-          <code>MongoDBConfig.AllowNonTransactionalMongo</code> field is
-          removed; <code>MongoDBConfig</code> keeps only{" "}
+          secrets in formatted output.
+        </p>
+        <p>
+          The dead <code>MongoDBConfig.AllowNonTransactionalMongo</code> field
+          is removed; <code>MongoDBConfig</code> keeps only{" "}
           <code>Database</code>, <code>DatabaseName</code>,{" "}
-          <code>ConnectTimeout</code>, <code>ServerSelectionTimeout</code>,
-          and <code>MaxConnIdleTime</code>. Old flat selectors fail to
-          compile. See{" "}
+          <code>ConnectTimeout</code>, <code>ServerSelectionTimeout</code>, and{" "}
+          <code>MaxConnIdleTime</code>. Old flat selectors fail to compile. See{" "}
           <Link
             href="/docs/configuration"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
