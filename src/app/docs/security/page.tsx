@@ -21,7 +21,7 @@ export default function Security() {
             ["X-Frame-Options: DENY", "Configurable to SAMEORIGIN; default DENY."],
             ["Referrer-Policy", "Default strict-origin-when-cross-origin."],
             ["Content-Security-Policy", "Default default-src 'self'; frame-ancestors 'none'."],
-            ["Strict-Transport-Security", "Only over TLS (active r.TLS or X-Forwarded-Proto: https); never on cleartext per RFC 6797."],
+            ["Strict-Transport-Security", "Only over TLS (active r.TLS or X-Forwarded-Proto: https); never on cleartext per RFC 6797. SecurityHeaders.DisableHSTS and DisableHSTSIncludeSubdomains default to false (emits HSTS with includeSubDomains)."],
           ]}
         />
         <Code
@@ -45,7 +45,7 @@ h := handler.SecurityHeaders(&cfg)(handler.CORS(cfg)(mux))`}
           rows={[
             ["Token", "32 CSPRNG bytes, hex-encoded; constant-time compared."],
             ["GET /auth/csrf", "Pre-auth acquisition; reuses a valid cookie to avoid multi-tab overwrites."],
-            ["Cookie contract", "HttpOnly: false, Path /, SameSite: Strict, MaxAge 24h (CSRFCookieMaxAge)."],
+            ["Cookie contract", "HttpOnly: false, Path /, SameSite: Strict, MaxAge 24h (CSRF.CookieMaxAge)."],
             ["Logout", "Clears the CSRF cookie alongside the session cookie."],
           ]}
         />

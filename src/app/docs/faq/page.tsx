@@ -208,7 +208,9 @@ export default function Faq() {
           <code className="font-mono text-[13px] text-zinc-200">404 NOT_FOUND</code>
           .{" "}
           <code className="font-mono text-[13px] text-zinc-200">SessionCookiePath</code>{" "}
-          and{" "}
+          (now{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Session.CookiePath</code>{" "}
+          in v0.7.0) and{" "}
           <code className="font-mono text-[13px] text-zinc-200">OAuth.StateCookiePath</code>{" "}
           accept only{" "}
           <code className="font-mono text-[13px] text-zinc-200">/</code> or{" "}

@@ -72,10 +72,10 @@ if _, err := svc.ResetPassword(ctx, auth.PasswordResetConfirmRequest{Token: toke
           Email verification is required for password login by default:{" "}
           <code className="font-mono text-[13px] text-zinc-200">DefaultConfig()</code>{" "}
           sets{" "}
-          <code className="font-mono text-[13px] text-zinc-200">RequireEmailVerification: true</code>
+          <code className="font-mono text-[13px] text-zinc-200">Password.DisableEmailVerification: false</code>
           , so a correct password on an unverified account still yields no
           session. Setting it to{" "}
-          <code className="font-mono text-[13px] text-zinc-200">false</code>{" "}
+          <code className="font-mono text-[13px] text-zinc-200">true</code>{" "}
           opts out and is honored, but logs a warning at startup.
         </p>
       </Section>
@@ -126,8 +126,8 @@ if err != nil {
         </p>
         <KeyTable
           rows={[
-            ["Unexported oauth / totp fields", "Access services via auth.OAuthService() and auth.TOTPService() (replaces Totp() / TotpService())."],
-            ["Fail-closed unconfigured services", "OAuthService() and TOTPService() return fail-closed implementations returning autherr.CodeInvalidConfig instead of nil."],
+            ["Unexported Auth fields", "All Auth fields are unexported in v0.7.0; access via Handler(), AuthService(), SessionService(), UserService(), AuditService(), PasskeyService(), MagicLinkService(), SessionHandler(), OAuthService(), and TOTPService()."],
+            ["Fail-closed unconfigured services", "Every accessor returns a fail-closed stub returning autherr.CodeInvalidConfig instead of nil when unconfigured or disabled (SessionHandler() returns handler.NewSessionHandler(nil, nil))."],
             ["goauth.Option", "Pass WithOAuthProvider(oauth.Provider) or WithOAuthRegistry(oauth.Registry) to NewWithStore."],
           ]}
         />

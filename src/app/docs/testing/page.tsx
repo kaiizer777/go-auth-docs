@@ -70,7 +70,7 @@ export default function Testing() {
         <p>
           Spin the real handler (either{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            auth.Handler
+            auth.Handler()
           </code>{" "}
           or the pure-assembler{" "}
           <code className="font-mono text-[13px] text-zinc-200">
@@ -85,7 +85,7 @@ export default function Testing() {
 req.Header.Set("Content-Type", "application/json")
 rec := httptest.NewRecorder()
 
-auth.Handler.ServeHTTP(rec, req)
+auth.Handler().ServeHTTP(rec, req)
 
 if rec.Code != http.StatusUnauthorized {
     t.Fatalf("want 401, got %d: %s", rec.Code, rec.Body.String())

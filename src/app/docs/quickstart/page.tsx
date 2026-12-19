@@ -39,7 +39,7 @@ if err != nil {
     log.Fatal(err)
 }
 defer auth.Close()
-http.ListenAndServe(":8080", auth.Handler)`}
+http.ListenAndServe(":8080", auth.Handler())`}
         />
       </Section>
       <Section title="First requests">
