@@ -679,40 +679,128 @@ _ = sessionID // session record ID (uuid.UUID), not the raw session token`}
         </h3>
         <p>
           <code>db.CoreStore</code> is the always-required substrate, and
-          optional capabilities are six separate interfaces.{" "}
-          <code>goauth.NewWithStore(store db.CoreStore, cfg config.Config, opts
-          ...Option) (*Auth, error)</code> accepts{" "}
-          <code>db.CoreStore</code>, and <code>(*Auth).Store()</code> returns{" "}
-          <code>db.CoreStore</code>. Service constructors take only their own
-          bundle: <code>audit.NewService(store db.AuditStore)</code>,{" "}
-          <code>auth.NewWithStore(cfg config.Config, store db.CoreStore,
-          dispatcher EmailDispatcher)</code>,{" "}
-          <code>magiclink.Dependencies.Store</code> as{" "}
-          <code>db.MagicLinkBackingStore</code> with{" "}
-          <code>MagicLinkStore db.MagicLinkTokenStore</code>,{" "}
-          <code>passkey.NewService(cfg config.WebAuthnConfig, store
-          db.PasskeyStore, ...)</code>,{" "}
-          <code>session.NewServiceWithStore(store db.CoreStore, cfg
-          *config.Config)</code>,{" "}
-          <code>totp.NewServiceWithStore(store db.TwoFactorStore, cfg
-          config.TOTPConfig, ...)</code>, and{" "}
-          <code>user.NewService(store db.AccountStore, ...)</code>.{" "}
-          <code>oauth.NewServiceWithRegistry(store db.Store, sessionSvc
-          session.Service, registry Registry, cfg *config.Config) (Service,
-          error)</code> still takes the full <code>db.Store</code>; only its
-          unexported helper takes <code>db.OAuthStore</code>.{" "}
+          optional capabilities are six separate interfaces. Service
+          constructors take only their own bundle:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>goauth.NewWithStore(store db.CoreStore, cfg config.Config, opts
+            ...Option) (*Auth, error)</code> accepts <code>db.CoreStore</code>.
+          </li>
+          <li>
+            <code>(*Auth).Store()</code> returns <code>db.CoreStore</code>.
+          </li>
+          <li>
+            <code>audit.NewService(store db.AuditStore)</code>
+          </li>
+          <li>
+            <code>auth.NewWithStore(cfg config.Config, store db.CoreStore,
+            dispatcher EmailDispatcher)</code>
+          </li>
+          <li>
+            <code>magiclink.Dependencies.Store</code> as{" "}
+            <code>db.MagicLinkBackingStore</code> with{" "}
+            <code>MagicLinkStore db.MagicLinkTokenStore</code>
+          </li>
+          <li>
+            <code>passkey.NewService(cfg config.WebAuthnConfig, store
+            db.PasskeyStore, ...)</code>
+          </li>
+          <li>
+            <code>session.NewServiceWithStore(store db.CoreStore, cfg
+            *config.Config)</code>
+          </li>
+          <li>
+            <code>totp.NewServiceWithStore(store db.TwoFactorStore, cfg
+            config.TOTPConfig, ...)</code>
+          </li>
+          <li>
+            <code>user.NewService(store db.AccountStore, ...)</code>
+          </li>
+          <li>
+            <code>oauth.NewServiceWithRegistry(store db.Store, sessionSvc
+            session.Service, registry Registry, cfg *config.Config) (Service,
+            error)</code> still takes the full <code>db.Store</code>; only its
+            unexported helper takes <code>db.OAuthStore</code>.
+          </li>
+        </ul>
+        <p>
           <code>handler.WithStore(pinger Pinger)</code> wires the health-check
           when no explicit <code>handler.WithPinger(pinger Pinger)</code> is
-          set. A nil store returns <code>autherr.CodeInvalidConfig</code>. A
-          non-nil store missing a required bundle fails boot with{" "}
-          <code>autherr.CodeDatabaseError</code> and message{" "}
-          <code>{'store does not implement db.<Bundle>'}</code>:{" "}
-          <code>db.AuditStore</code> and <code>db.AccountStore</code> are
-          checked unconditionally, while <code>db.PasskeyStore</code>{" "}
-          (WebAuthn enabled), <code>db.Store</code> (OAuth configured),{" "}
-          <code>db.TwoFactorStore</code> (TOTP configured), and{" "}
-          <code>db.MagicLinkBackingStore</code> (magic links enabled) are
-          checked only when the feature is enabled or configured. See{" "}
+          set.
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            A nil store returns <code>autherr.CodeInvalidConfig</code>.
+          </li>
+          <li>
+            A non-nil store missing a required bundle fails boot with{" "}
+            <code>autherr.CodeDatabaseError</code> and message{" "}
+            <code>{'store does not implement db.<Bundle>'}</code>.
+          </li>
+          <li>
+            <code>db.AuditStore</code> and <code>db.AccountStore</code> are
+            checked unconditionally.
+          </li>
+          <li>
+            <code>db.PasskeyStore</code> (WebAuthn enabled),{" "}
+            <code>db.Store</code> (OAuth configured),{" "}
+            <code>db.TwoFactorStore</code> (TOTP configured), and{" "}
+            <code>db.MagicLinkBackingStore</code> (magic links enabled) are
+            checked only when the feature is enabled or configured.
+          </li>
+        </ul>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>db.CoreStore</code> is always required: <code>Users()</code>,{" "}
+            <code>Sessions()</code>, <code>VerificationTokens()</code>,{" "}
+            <code>PasswordResetTokens()</code>, <code>ClaimedEmails()</code>,{" "}
+            <code>Transaction(ctx, fn func(txStore Store) error) error</code>,{" "}
+            <code>Ping(ctx)</code>, <code>Close()</code>.
+          </li>
+          <li>
+            <code>db.OAuthStore</code>: <code>Users()</code>,{" "}
+            <code>Sessions()</code>, <code>ClaimedEmails()</code>,{" "}
+            <code>OAuthAccounts()</code>, <code>Transaction(...)</code>;
+            required when OAuth providers are configured.
+          </li>
+          <li>
+            <code>db.TwoFactorStore</code>: <code>Users()</code>,{" "}
+            <code>TOTP()</code>, <code>Transaction(...)</code>; required when
+            TOTP is configured.
+          </li>
+          <li>
+            <code>db.AccountStore</code>: <code>Users()</code>,{" "}
+            <code>Sessions()</code>, <code>VerificationTokens()</code>,{" "}
+            <code>PasswordResetTokens()</code>, <code>ClaimedEmails()</code>,{" "}
+            <code>AuditLogs()</code>, <code>Transaction(...)</code>; required by{" "}
+            <code>user.NewService</code>.
+          </li>
+          <li>
+            <code>db.MagicLinkBackingStore</code>: <code>Users()</code>,{" "}
+            <code>Sessions()</code>, <code>VerificationTokens()</code>,{" "}
+            <code>ClaimedEmails()</code>, <code>MagicLinkTokens()</code>,{" "}
+            <code>Transaction(...)</code>; required when magic links are
+            enabled.
+          </li>
+          <li>
+            <code>db.PasskeyStore</code>: <code>Users()</code>,{" "}
+            <code>WebAuthn()</code>; required when WebAuthn is enabled.
+          </li>
+          <li>
+            <code>db.AuditStore</code>: <code>AuditLogs()</code>; required by{" "}
+            <code>audit.NewService</code>.
+          </li>
+          <li>
+            <code>db.Store</code>: <code>CoreStore</code> plus{" "}
+            <code>OAuthAccounts()</code>, <code>TOTP()</code>,{" "}
+            <code>AuditLogs()</code>, <code>WebAuthn()</code>,{" "}
+            <code>MagicLinkTokens()</code>; still required by{" "}
+            <code>oauth.NewServiceWithRegistry</code>.
+          </li>
+        </ul>
+        <p>
+          See{" "}
           <Link
             href="/docs/database"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
@@ -721,42 +809,6 @@ _ = sessionID // session record ID (uuid.UUID), not the raw session token`}
           </Link>
           .
         </p>
-        <KeyTable
-          rows={[
-            [
-              "db.CoreStore",
-              "Always required: Users(), Sessions(), VerificationTokens(), PasswordResetTokens(), ClaimedEmails(), Transaction(ctx, fn func(txStore Store) error) error, Ping(ctx), Close().",
-            ],
-            [
-              "db.OAuthStore",
-              "Users(), Sessions(), ClaimedEmails(), OAuthAccounts(), Transaction(...); required when OAuth providers are configured.",
-            ],
-            [
-              "db.TwoFactorStore",
-              "Users(), TOTP(), Transaction(...); required when TOTP is configured.",
-            ],
-            [
-              "db.AccountStore",
-              "Users(), Sessions(), VerificationTokens(), PasswordResetTokens(), ClaimedEmails(), AuditLogs(), Transaction(...); required by user.NewService.",
-            ],
-            [
-              "db.MagicLinkBackingStore",
-              "Users(), Sessions(), VerificationTokens(), ClaimedEmails(), MagicLinkTokens(), Transaction(...); required when magic links are enabled.",
-            ],
-            [
-              "db.PasskeyStore",
-              "Users(), WebAuthn(); required when WebAuthn is enabled.",
-            ],
-            [
-              "db.AuditStore",
-              "AuditLogs(); required by audit.NewService.",
-            ],
-            [
-              "db.Store",
-              "CoreStore plus OAuthAccounts(), TOTP(), AuditLogs(), WebAuthn(), MagicLinkTokens(); still required by oauth.NewServiceWithRegistry.",
-            ],
-          ]}
-        />
         <Code
           lang="go"
           code={`// before
@@ -786,38 +838,93 @@ h := handler.New(cfg, authSvc, handler.WithStore(coreStore), handler.WithPinger(
           7. Error aliases, delete counts, and nil-store error code polished
         </h3>
         <p>
-          Four alias sentinels are removed in favor of the canonical names:{" "}
-          <code>autherr.ErrInvalidCookieName</code> becomes{" "}
-          <code>autherr.ErrSessionCookieNameInvalid</code>,{" "}
-          <code>ErrInvalidCookiePath</code> becomes{" "}
-          <code>ErrSessionCookiePathInvalid</code>,{" "}
-          <code>ErrInvalidCookieDomain</code> becomes{" "}
-          <code>ErrSessionCookieDomainInvalid</code>, and{" "}
-          <code>ErrInvalidSession</code> becomes{" "}
-          <code>ErrSessionInvalid</code>. <code>autherr.WriteHTTP</code> is
-          removed; <code>autherr.WriteJSON(w http.ResponseWriter, err error)</code>{" "}
-          is the canonical writer. Five delete methods now return{" "}
-          <code>(int64, error)</code>, where the count is the affected row
-          count: <code>SessionStore.Delete</code>,{" "}
-          <code>SessionStore.DeleteByUserID</code>,{" "}
-          <code>SessionStore.DeleteExpiredByUserID</code>,{" "}
-          <code>VerificationTokenStore.DeleteByUserID</code>, and{" "}
-          <code>PasswordResetTokenStore.DeleteByUserID</code>. A nil store
-          passed to a service constructor now returns{" "}
+          Four alias sentinels are removed in favor of the canonical names:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>autherr.ErrInvalidCookieName</code> becomes{" "}
+            <code>autherr.ErrSessionCookieNameInvalid</code>
+          </li>
+          <li>
+            <code>ErrInvalidCookiePath</code> becomes{" "}
+            <code>ErrSessionCookiePathInvalid</code>
+          </li>
+          <li>
+            <code>ErrInvalidCookieDomain</code> becomes{" "}
+            <code>ErrSessionCookieDomainInvalid</code>
+          </li>
+          <li>
+            <code>ErrInvalidSession</code> becomes <code>ErrSessionInvalid</code>
+          </li>
+        </ul>
+        <p>
+          <code>autherr.WriteHTTP</code> is removed;{" "}
+          <code>autherr.WriteJSON(w http.ResponseWriter, err error)</code> is
+          the canonical writer.
+        </p>
+        <p>
+          Five delete methods now return <code>(int64, error)</code>, where the
+          count is the affected row count:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>SessionStore.Delete</code>
+          </li>
+          <li>
+            <code>SessionStore.DeleteByUserID</code>
+          </li>
+          <li>
+            <code>SessionStore.DeleteExpiredByUserID</code>
+          </li>
+          <li>
+            <code>VerificationTokenStore.DeleteByUserID</code>
+          </li>
+          <li>
+            <code>PasswordResetTokenStore.DeleteByUserID</code>
+          </li>
+        </ul>
+        <p>
+          A nil store passed to a service constructor now returns{" "}
           <code>autherr.CodeInvalidConfig</code> instead of{" "}
-          <code>CodeDatabaseError</code>:{" "}
-          <code>goauth.NewWithStore</code>, <code>audit.NewService</code>,{" "}
-          <code>auth.NewWithStore</code>, <code>magiclink.NewService</code>{" "}
-          (both <code>Dependencies.Store</code> and{" "}
-          <code>MagicLinkStore</code> guards),{" "}
-          <code>oauth.NewServiceWithRegistry</code> (via its store guard),{" "}
-          <code>passkey.NewService</code>,{" "}
-          <code>session.NewServiceWithStore</code>,{" "}
-          <code>totp.NewServiceWithStore</code>, and{" "}
-          <code>user.NewService</code>. Exception:{" "}
-          <code>totp.RewrapSecrets</code> keeps{" "}
-          <code>autherr.CodeDatabaseError</code> for a nil store. Removed
-          names and old delete signatures fail to compile. See{" "}
+          <code>CodeDatabaseError</code>:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>goauth.NewWithStore</code>
+          </li>
+          <li>
+            <code>audit.NewService</code>
+          </li>
+          <li>
+            <code>auth.NewWithStore</code>
+          </li>
+          <li>
+            <code>magiclink.NewService</code> (both{" "}
+            <code>Dependencies.Store</code> and <code>MagicLinkStore</code>{" "}
+            guards)
+          </li>
+          <li>
+            <code>oauth.NewServiceWithRegistry</code> (via its store guard)
+          </li>
+          <li>
+            <code>passkey.NewService</code>
+          </li>
+          <li>
+            <code>session.NewServiceWithStore</code>
+          </li>
+          <li>
+            <code>totp.NewServiceWithStore</code>
+          </li>
+          <li>
+            <code>user.NewService</code>
+          </li>
+        </ul>
+        <p>
+          Exception: <code>totp.RewrapSecrets</code> keeps{" "}
+          <code>autherr.CodeDatabaseError</code> for a nil store.
+        </p>
+        <p>
+          Removed names and old delete signatures fail to compile. See{" "}
           <Link
             href="/docs/errors"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
