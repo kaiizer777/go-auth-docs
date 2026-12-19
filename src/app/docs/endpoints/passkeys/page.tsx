@@ -472,9 +472,10 @@ if (!finish.ok) throw new Error("finish failed: " + finish.status);`,
         />
         <p>
           User and credential row identifiers use{" "}
-          <code>github.com/google/uuid</code> <code>uuid.UUID</code> (v1.6.0,
+          <code className="text-zinc-200">github.com/google/uuid</code>{" "}
+          <code className="text-zinc-200">uuid.UUID</code> (v1.6.0,
           intentionally retained as the v1 identifier type);{" "}
-          <code>uuid.Nil</code> is the unset sentinel.
+          <code className="text-zinc-200">uuid.Nil</code> is the unset sentinel.
         </p>
       </Section>
 
@@ -522,17 +523,25 @@ if (!finish.ok) throw new Error("finish failed: " + finish.status);`,
             consume the next step&apos;s quota (CHANGELOG.md:130).
           </p>
         </Callout>
-        <p>
-          Configure the registration tiers through{" "}
-          <code>goauth.WithRateLimiters(ratelimit.RateLimiters&#123;PasskeyRegister, PasskeyRegisterIP&#125;)</code>{" "}
-          or{" "}
-          <code>handler.WithRateLimiters(ratelimit.RateLimiters&#123;PasskeyRegister, PasskeyRegisterIP&#125;)</code>{" "}
-          (handler/handler.go:196); a standalone{" "}
-          <code>NewPasskeyHandler</code> accepts{" "}
-          <code>WithPasskeyHandlerRateLimiters(ratelimit.RateLimiters) PasskeyOption</code>{" "}
-          (handler/passkey.go:35). Login begin and finish reuse the shared{" "}
-          <code>LoginIP</code> limiter tier.
-        </p>
+        <p>Configure the registration tiers through:</p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code className="text-zinc-200">goauth.WithRateLimiters(ratelimit.RateLimiters&#123;PasskeyRegister, PasskeyRegisterIP&#125;)</code>
+          </li>
+          <li>
+            <code className="text-zinc-200">handler.WithRateLimiters(ratelimit.RateLimiters&#123;PasskeyRegister, PasskeyRegisterIP&#125;)</code>{" "}
+            (handler/handler.go:196)
+          </li>
+          <li>
+            A standalone <code className="text-zinc-200">NewPasskeyHandler</code> accepts{" "}
+            <code className="text-zinc-200">WithPasskeyHandlerRateLimiters(ratelimit.RateLimiters) PasskeyOption</code>{" "}
+            (handler/passkey.go:35).
+          </li>
+          <li>
+            Login begin and finish reuse the shared{" "}
+            <code className="text-zinc-200">LoginIP</code> limiter tier.
+          </li>
+        </ul>
       </Section>
 
       <Section title="Errors">
