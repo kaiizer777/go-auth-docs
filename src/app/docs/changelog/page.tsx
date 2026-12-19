@@ -1165,50 +1165,111 @@ sh.Logout(w, r)            // 500 CodeInvalidConfig when sessionSvc is nil
         />
       </Section>
       <Section title="Upgrading from v0.6.0">
-        <KeyTable
-          rows={[
-            [
-              "1. Bump the pins",
-              "go get github.com/kaiizer777/go-auth@v0.7.0 plus the db/gorm, db/mongo, or tests submodule at @v0.7.0.",
-            ],
-            [
-              "2. Switch Auth fields to accessors",
-              "Replace Auth field reads with Handler(), AuthService(), SessionService(), UserService(), AuditService(), PasskeyService(), MagicLinkService(), SessionHandler(), OAuthService(), and TOTPService(). Treat passkey.Service as an interface (passkey.NewService returns (Service, error)) and add RetryAfter(userID uuid.UUID) time.Duration to custom totp.Service implementations.",
-            ],
-            [
-              "3. Nest configuration",
-              "Move flat fields into Config.Password, Config.Session, Config.CSRF, and Config.RateLimit, and provider fields into ProviderConfig.Apple, ProviderConfig.Entra, and ProviderConfig.Facebook. MongoDBConfig.AllowNonTransactionalMongo is removed.",
-            ],
-            [
-              "4. Flip secure-zero flags",
-              "RequireEmailVerification -> Password.DisableEmailVerification, SessionCookieSecure -> Session.DisableSessionCookieSecure, SecurityHeaders.EnableHSTS -> SecurityHeaders.DisableHSTS, SecurityHeaders.HSTSIncludeSubdomains -> SecurityHeaders.DisableHSTSIncludeSubdomains. Leave false to keep protection on; true opts out and Validate() warns for the email and cookie flags.",
-            ],
-            [
-              "5. Consolidate rate limiters",
-              "Replace root and handler limiter options with goauth.WithRateLimiters(ratelimit.RateLimiters{...}) and handler.WithRateLimiters(...), and use the six With*RateLimiters sub-handler options where needed. Custom limiters are caller-owned; MagicLink and MagicLinkIP are configurable through the struct.",
-            ],
-            [
-              "6. Replace raw session token lookup",
-              "handler.RawSessionIDFromContext is removed; use handler.SessionIDFromContext(ctx) (uuid.UUID, bool), which returns the session record ID, not the raw token.",
-            ],
-            [
-              "7. Narrow stores to capabilities",
-              "Pass db.CoreStore to goauth.NewWithStore and read Auth.Store() as db.CoreStore; service constructors take their bundle (db.AuditStore, db.CoreStore, db.TwoFactorStore, db.AccountStore, db.PasskeyStore, db.MagicLinkBackingStore). oauth.NewServiceWithRegistry still takes db.Store. A nil store fails with autherr.CodeInvalidConfig; a non-nil store missing a required bundle fails boot with autherr.CodeDatabaseError (db.AuditStore and db.AccountStore are checked unconditionally; db.PasskeyStore, db.Store for OAuth, db.TwoFactorStore, and db.MagicLinkBackingStore are checked only when the feature is enabled or configured).",
-            ],
-            [
-              "8. Handle delete row counts",
-              "SessionStore.Delete, SessionStore.DeleteByUserID, SessionStore.DeleteExpiredByUserID, VerificationTokenStore.DeleteByUserID, and PasswordResetTokenStore.DeleteByUserID now return (int64, error); the count is the affected row count.",
-            ],
-            [
-              "9. Update error handling",
-              "Use canonical autherr.ErrSessionCookieNameInvalid, autherr.ErrSessionCookiePathInvalid, autherr.ErrSessionCookieDomainInvalid, and autherr.ErrSessionInvalid; replace autherr.WriteHTTP with autherr.WriteJSON; expect autherr.CodeInvalidConfig for nil-store constructors (totp.RewrapSecrets keeps autherr.CodeDatabaseError).",
-            ],
-            [
-              "10. Keep uuid.UUID identifiers",
-              "Public identifiers remain github.com/google/uuid uuid.UUID v1.6.0. Reject uuid.Nil and parse untrusted strings with uuid.Parse then a Nil check; replacing uuid.UUID after v1 is a breaking change with no alias or wrapper.",
-            ],
-          ]}
-        />
+        <ol className="list-decimal space-y-2 pl-5 text-zinc-400">
+          <li>
+            Bump the pins:{" "}
+            <code>go get github.com/kaiizer777/go-auth@v0.7.0</code> plus the{" "}
+            <code>db/gorm</code>, <code>db/mongo</code>, or{" "}
+            <code>tests</code> submodule at <code>@v0.7.0</code>.
+          </li>
+          <li>
+            Switch <code>Auth</code> fields to accessors: Replace{" "}
+            <code>Auth</code> field reads with <code>Handler()</code>,{" "}
+            <code>AuthService()</code>, <code>SessionService()</code>,{" "}
+            <code>UserService()</code>, <code>AuditService()</code>,{" "}
+            <code>PasskeyService()</code>, <code>MagicLinkService()</code>,{" "}
+            <code>SessionHandler()</code>, <code>OAuthService()</code>, and{" "}
+            <code>TOTPService()</code>. Treat <code>passkey.Service</code> as an
+            interface (<code>passkey.NewService</code> returns{" "}
+            <code>(Service, error)</code>) and add{" "}
+            <code>RetryAfter(userID uuid.UUID) time.Duration</code> to custom{" "}
+            <code>totp.Service</code> implementations.
+          </li>
+          <li>
+            Nest configuration: Move flat fields into{" "}
+            <code>Config.Password</code>, <code>Config.Session</code>,{" "}
+            <code>Config.CSRF</code>, and <code>Config.RateLimit</code>, and
+            provider fields into <code>ProviderConfig.Apple</code>,{" "}
+            <code>ProviderConfig.Entra</code>, and{" "}
+            <code>ProviderConfig.Facebook</code>.{" "}
+            <code>MongoDBConfig.AllowNonTransactionalMongo</code> is removed.
+          </li>
+          <li>
+            Flip secure-zero flags: <code>RequireEmailVerification</code>{" "}
+            -&gt; <code>Password.DisableEmailVerification</code>,{" "}
+            <code>SessionCookieSecure</code> -&gt;{" "}
+            <code>Session.DisableSessionCookieSecure</code>,{" "}
+            <code>SecurityHeaders.EnableHSTS</code> -&gt;{" "}
+            <code>SecurityHeaders.DisableHSTS</code>,{" "}
+            <code>SecurityHeaders.HSTSIncludeSubdomains</code> -&gt;{" "}
+            <code>SecurityHeaders.DisableHSTSIncludeSubdomains</code>. Leave{" "}
+            <code>false</code> to keep protection on; <code>true</code> opts
+            out and <code>Validate()</code> warns for the email and cookie
+            flags.
+          </li>
+          <li>
+            Consolidate rate limiters: Replace root and handler limiter options
+            with{" "}
+            <code>{'goauth.WithRateLimiters(ratelimit.RateLimiters{...})'}</code>{" "}
+            and <code>handler.WithRateLimiters(...)</code>, and use the six{" "}
+            <code>With*RateLimiters</code> sub-handler options where needed.
+            Custom limiters are caller-owned; <code>MagicLink</code> and{" "}
+            <code>MagicLinkIP</code> are configurable through the struct.
+          </li>
+          <li>
+            Replace raw session token lookup:{" "}
+            <code>handler.RawSessionIDFromContext</code> is removed; use{" "}
+            <code>handler.SessionIDFromContext(ctx) (uuid.UUID, bool)</code>,
+            which returns the session record ID, not the raw token.
+          </li>
+          <li>
+            Narrow stores to capabilities: Pass <code>db.CoreStore</code> to{" "}
+            <code>goauth.NewWithStore</code> and read <code>Auth.Store()</code>{" "}
+            as <code>db.CoreStore</code>; service constructors take their
+            bundle (<code>db.AuditStore</code>, <code>db.CoreStore</code>,{" "}
+            <code>db.TwoFactorStore</code>, <code>db.AccountStore</code>,{" "}
+            <code>db.PasskeyStore</code>,{" "}
+            <code>db.MagicLinkBackingStore</code>).{" "}
+            <code>oauth.NewServiceWithRegistry</code> still takes{" "}
+            <code>db.Store</code>. A nil store fails with{" "}
+            <code>autherr.CodeInvalidConfig</code>; a non-nil store missing a
+            required bundle fails boot with{" "}
+            <code>autherr.CodeDatabaseError</code> (<code>db.AuditStore</code>{" "}
+            and <code>db.AccountStore</code> are checked unconditionally;{" "}
+            <code>db.PasskeyStore</code>, <code>db.Store</code> for OAuth,{" "}
+            <code>db.TwoFactorStore</code>, and{" "}
+            <code>db.MagicLinkBackingStore</code> are checked only when the
+            feature is enabled or configured).
+          </li>
+          <li>
+            Handle delete row counts: <code>SessionStore.Delete</code>,{" "}
+            <code>SessionStore.DeleteByUserID</code>,{" "}
+            <code>SessionStore.DeleteExpiredByUserID</code>,{" "}
+            <code>VerificationTokenStore.DeleteByUserID</code>, and{" "}
+            <code>PasswordResetTokenStore.DeleteByUserID</code> now return{" "}
+            <code>(int64, error)</code>; the count is the affected row count.
+          </li>
+          <li>
+            Update error handling: Use canonical{" "}
+            <code>autherr.ErrSessionCookieNameInvalid</code>,{" "}
+            <code>autherr.ErrSessionCookiePathInvalid</code>,{" "}
+            <code>autherr.ErrSessionCookieDomainInvalid</code>, and{" "}
+            <code>autherr.ErrSessionInvalid</code>; replace{" "}
+            <code>autherr.WriteHTTP</code> with{" "}
+            <code>autherr.WriteJSON</code>; expect{" "}
+            <code>autherr.CodeInvalidConfig</code> for nil-store constructors
+            (<code>totp.RewrapSecrets</code> keeps{" "}
+            <code>autherr.CodeDatabaseError</code>).
+          </li>
+          <li>
+            Keep <code>uuid.UUID</code> identifiers: Public identifiers remain{" "}
+            <code>github.com/google/uuid</code> <code>uuid.UUID</code> v1.6.0.
+            Reject <code>uuid.Nil</code> and parse untrusted strings with{" "}
+            <code>uuid.Parse</code> then a <code>Nil</code> check; replacing{" "}
+            <code>uuid.UUID</code> after v1 is a breaking change with no alias
+            or wrapper.
+          </li>
+        </ol>
       </Section>
       <Section title="v0.6.0">
         <p>
