@@ -108,42 +108,6 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: "mail",
       },
       {
-        href: "/docs/passkeys",
-        label: "Passkeys",
-        blurb: "WebAuthn registration and login ceremonies.",
-        icon: "key",
-      },
-      {
-        href: "/docs/passkeys/setup-wiring",
-        label: "Passkeys: Setup & Wiring",
-        blurb: "Configure WebAuthn, build the service, mount routes, wire limits.",
-        icon: "key",
-      },
-      {
-        href: "/docs/passkeys/client-integration",
-        label: "Passkeys: Client Integration",
-        blurb: "What the browser sends in a ceremony, and the client calls.",
-        icon: "key",
-      },
-      {
-        href: "/docs/magic-links",
-        label: "Magic links",
-        blurb: "Passwordless email login with TOTP handoff.",
-        icon: "mail",
-      },
-      {
-        href: "/docs/magic-links/setup-wiring",
-        label: "Magic links: Setup & Wiring",
-        blurb: "Build the service: options, domain types, config, email delivery.",
-        icon: "mail",
-      },
-      {
-        href: "/docs/magic-links/landing-client-flow",
-        label: "Magic links: Landing & Client Flow",
-        blurb: "Landing shell, fragment exchange, verify, TOTP handoff, limits.",
-        icon: "mail",
-      },
-      {
         href: "/docs/user-management",
         label: "User management",
         blurb: "Self-service profile and account deletion.",
@@ -151,9 +115,57 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       {
         href: "/docs/user-management/client-integration",
-        label: "User management: Client Integration",
+        label: "Client Integration",
         blurb: "CSRF bootstrap, React profile form, session invalidation, deletion.",
         icon: "lock",
+      },
+    ],
+  },
+  {
+    title: "Passkey Authentication",
+    icon: "key",
+    links: [
+      {
+        href: "/docs/passkeys",
+        label: "Overview",
+        blurb: "WebAuthn registration and login ceremonies.",
+        icon: "key",
+      },
+      {
+        href: "/docs/passkeys/setup-wiring",
+        label: "Setup & Wiring",
+        blurb: "Configure WebAuthn, build the service, mount routes, wire limits.",
+        icon: "key",
+      },
+      {
+        href: "/docs/passkeys/client-integration",
+        label: "Client Integration",
+        blurb: "What the browser sends in a ceremony, and the client calls.",
+        icon: "key",
+      },
+    ],
+  },
+  {
+    title: "Magic Link Authentication",
+    icon: "mail",
+    links: [
+      {
+        href: "/docs/magic-links",
+        label: "Overview",
+        blurb: "Passwordless email login with TOTP handoff.",
+        icon: "mail",
+      },
+      {
+        href: "/docs/magic-links/setup-wiring",
+        label: "Setup & Wiring",
+        blurb: "Build the service: options, domain types, config, email delivery.",
+        icon: "mail",
+      },
+      {
+        href: "/docs/magic-links/landing-client-flow",
+        label: "Landing & Client Flow",
+        blurb: "Landing shell, fragment exchange, verify, TOTP handoff, limits.",
+        icon: "mail",
       },
     ],
   },

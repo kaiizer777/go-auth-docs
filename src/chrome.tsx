@@ -1540,7 +1540,7 @@ function OnThisPageInner({
           >
             <div
               data-toc-progress=""
-              className={`h-full rounded-full bg-gradient-to-r from-emerald-500/80 via-emerald-400 to-teal-300/90 shadow-[0_0_8px_rgba(16,185,129,0.4)] ${
+              className={`h-full rounded-full bg-gradient-to-r from-emerald-500/80 via-emerald-400 to-teal-300/90 shadow-[0_0_8px_rgba(0,173,216,0.45)] ${
                 transitionsEnabled ? "transition-[width] duration-150 ease-out" : ""
               }`}
               style={{ width: `${progress}%` }}
@@ -1556,7 +1556,7 @@ function OnThisPageInner({
             <div
               aria-hidden="true"
               data-toc-indicator=""
-              className={`pointer-events-none absolute left-0 top-0 w-[2.5px] rounded-full bg-gradient-to-b from-emerald-300 via-emerald-400 to-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.55),0_0_4px_rgba(52,211,153,0.8)] will-change-[transform,height,opacity] ${
+              className={`pointer-events-none absolute left-0 top-0 w-[2.5px] rounded-full bg-gradient-to-b from-emerald-300 via-emerald-400 to-emerald-500 shadow-[0_0_12px_rgba(0,173,216,0.55),0_0_4px_rgba(56,189,248,0.85)] will-change-[transform,height,opacity] ${
                 indicator.animate && transitionsEnabled
                   ? "transition-[transform,height,opacity] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)]"
                   : ""
@@ -1596,7 +1596,7 @@ function OnThisPageInner({
                         isSub ? "py-1.5 pl-6 text-[12px]" : "py-1.5 pl-3.5 text-[13px]"
                       } ${
                         isActive
-                          ? "docs-toc-link-active translate-x-0.5 bg-gradient-to-r from-emerald-500/[0.10] via-emerald-500/[0.04] to-transparent font-medium text-emerald-300 shadow-[inset_0_1px_0_rgba(52,211,153,0.12)]"
+                          ? "docs-toc-link-active translate-x-0.5 bg-gradient-to-r from-emerald-500/[0.10] via-emerald-500/[0.04] to-transparent font-medium text-emerald-300 shadow-[inset_0_1px_0_rgba(56,189,248,0.16)]"
                           : isSub
                             ? "text-zinc-500 hover:bg-white/[0.025] hover:text-zinc-300"
                             : "font-medium text-zinc-400 hover:bg-white/[0.03] hover:text-zinc-100"
