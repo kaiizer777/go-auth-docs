@@ -355,26 +355,42 @@ provider := config.ProviderConfig{
         </h3>
         <p>
           Four opt-in security booleans are inverted into opt-out flags whose
-          zero value is secure:{" "}
-          <code>RequireEmailVerification</code> becomes{" "}
-          <code>Password.DisableEmailVerification</code>;{" "}
-          <code>SessionCookieSecure</code> becomes{" "}
-          <code>Session.DisableSessionCookieSecure</code>;{" "}
-          <code>SecurityHeaders.EnableHSTS</code> becomes{" "}
-          <code>SecurityHeaders.DisableHSTS</code>; and{" "}
-          <code>SecurityHeaders.HSTSIncludeSubdomains</code> becomes{" "}
-          <code>SecurityHeaders.DisableHSTSIncludeSubdomains</code>. Leaving
-          each flag <code>false</code> keeps the protection on: email
+          zero value is secure:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>RequireEmailVerification</code> becomes{" "}
+            <code>Password.DisableEmailVerification</code>
+          </li>
+          <li>
+            <code>SessionCookieSecure</code> becomes{" "}
+            <code>Session.DisableSessionCookieSecure</code>
+          </li>
+          <li>
+            <code>SecurityHeaders.EnableHSTS</code> becomes{" "}
+            <code>SecurityHeaders.DisableHSTS</code>
+          </li>
+          <li>
+            <code>SecurityHeaders.HSTSIncludeSubdomains</code> becomes{" "}
+            <code>SecurityHeaders.DisableHSTSIncludeSubdomains</code>
+          </li>
+        </ul>
+        <p>
+          Leaving each flag <code>false</code> keeps the protection on: email
           verification remains required, session cookies remain{" "}
           <code>Secure</code>, and HSTS with <code>includeSubDomains</code> is
           emitted. Setting a flag to <code>true</code> opts out of the
-          protection and is never a way to enable security;{" "}
+          protection and is never a way to enable security.
+        </p>
+        <p>
           <code>Validate()</code> logs a warning for{" "}
           <code>DisableEmailVerification</code> and{" "}
           <code>DisableSessionCookieSecure</code>. A{" "}
           <code>SameSite=None</code> OAuth state cookie still forces{" "}
-          <code>Secure</code>. Separately,{" "}
-          <code>ProviderConfig.ClientSecret</code> and{" "}
+          <code>Secure</code>.
+        </p>
+        <p>
+          Separately, <code>ProviderConfig.ClientSecret</code> and{" "}
           <code>AppleConfig.PrivateKey</code> now carry{" "}
           <code>{'json:"-"'}</code>, so marshaling a config to JSON does not
           leak them; <code>LogValue()</code> redaction remains in force.
@@ -417,51 +433,169 @@ cfg.Session.DisableSessionCookieSecure = true
         </h3>
         <p>
           The per-endpoint limiter options are replaced by one 24-field{" "}
-          <code>ratelimit.RateLimiters</code> struct: <code>Login</code>,{" "}
-          <code>LoginIP</code>, <code>Signup</code>, <code>SignupIP</code>,{" "}
-          <code>Reset</code>, <code>ResetIP</code>, <code>Resend</code>,{" "}
-          <code>ResendIP</code>, <code>Profile</code>,{" "}
-          <code>ProfileIP</code>, <code>Delete</code>, <code>DeleteIP</code>,{" "}
-          <code>Session</code>, <code>SessionIP</code>, <code>Logout</code>,{" "}
-          <code>LogoutIP</code>, <code>OAuthIP</code>, <code>TOTP</code>,{" "}
-          <code>MagicLink</code>, <code>MagicLinkIP</code>,{" "}
-          <code>PasskeyRegister</code>, <code>PasskeyRegisterIP</code>,{" "}
-          <code>Audit</code>, and <code>AuditIP</code>. Each field needs its
-          own limiter instance; assigning one instance to two fields merges
-          their buckets into one quota. At the root,{" "}
-          <code>goauth.WithRateLimiters(l ratelimit.RateLimiters) Option</code>{" "}
-          overwrites non-nil fields, so repeated calls compose field by field;
-          nil and typed-nil fields leave the prior value in place (the library
-          default resolved from <code>cfg.RateLimit</code> and feature config
-          when nothing set it earlier). Custom limiters are caller-owned:{" "}
-          <code>Auth.Close</code> does not close them or stop their cleanup
-          goroutines. On the handler,{" "}
-          <code>
-            handler.WithRateLimiters(l ratelimit.RateLimiters) Option
-          </code>{" "}
-          assigns every field, so a second call wholly replaces the first and
-          nil fields leave the matching endpoint unthrottled;{" "}
-          <code>Session</code> and <code>SessionIP</code> are the exception —
-          a nil value keeps a pre-attached <code>SessionHandler</code>&apos;s
-          limiters. Six standalone sub-handler options take the same struct
-          and read only their own fields:{" "}
-          <code>handler.WithAuthRateLimiters</code>,{" "}
-          <code>handler.WithSessionHandlerRateLimiters</code>,{" "}
-          <code>handler.WithPasskeyHandlerRateLimiters</code>,{" "}
-          <code>handler.WithUserRateLimiters</code>,{" "}
-          <code>handler.WithAuditHandlerRateLimiters</code>, and{" "}
-          <code>handler.WithMagicLinkHandlerRateLimiters</code>. The{" "}
-          <code>MagicLink</code> and <code>MagicLinkIP</code> limiters are now
-          customizable through <code>WithRateLimiters</code> at both layers.
-          This replaces 54 removed{" "}
-          <code>func With*</code> declarations: 18 in <code>goauth.go</code>{" "}
-          and 36 in the <code>handler</code> package (19{" "}
+          <code>ratelimit.RateLimiters</code> struct:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>Login</code>
+          </li>
+          <li>
+            <code>LoginIP</code>
+          </li>
+          <li>
+            <code>Signup</code>
+          </li>
+          <li>
+            <code>SignupIP</code>
+          </li>
+          <li>
+            <code>Reset</code>
+          </li>
+          <li>
+            <code>ResetIP</code>
+          </li>
+          <li>
+            <code>Resend</code>
+          </li>
+          <li>
+            <code>ResendIP</code>
+          </li>
+          <li>
+            <code>Profile</code>
+          </li>
+          <li>
+            <code>ProfileIP</code>
+          </li>
+          <li>
+            <code>Delete</code>
+          </li>
+          <li>
+            <code>DeleteIP</code>
+          </li>
+          <li>
+            <code>Session</code>
+          </li>
+          <li>
+            <code>SessionIP</code>
+          </li>
+          <li>
+            <code>Logout</code>
+          </li>
+          <li>
+            <code>LogoutIP</code>
+          </li>
+          <li>
+            <code>OAuthIP</code>
+          </li>
+          <li>
+            <code>TOTP</code>
+          </li>
+          <li>
+            <code>MagicLink</code>
+          </li>
+          <li>
+            <code>MagicLinkIP</code>
+          </li>
+          <li>
+            <code>PasskeyRegister</code>
+          </li>
+          <li>
+            <code>PasskeyRegisterIP</code>
+          </li>
+          <li>
+            <code>Audit</code>
+          </li>
+          <li>
+            <code>AuditIP</code>
+          </li>
+        </ul>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            Each field needs its own limiter instance.
+          </li>
+          <li>
+            Assigning one instance to two fields merges their buckets into one
+            quota.
+          </li>
+          <li>
+            Custom limiters are caller-owned: <code>Auth.Close</code> does not
+            close them or stop their cleanup goroutines.
+          </li>
+        </ul>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            At the root,{" "}
+            <code>goauth.WithRateLimiters(l ratelimit.RateLimiters) Option</code>{" "}
+            overwrites non-nil fields, so repeated calls compose field by field.
+          </li>
+          <li>
+            Nil and typed-nil fields leave the prior value in place.
+          </li>
+          <li>
+            The library default is resolved from <code>cfg.RateLimit</code> and
+            feature config when nothing set it earlier.
+          </li>
+        </ul>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            On the handler,{" "}
+            <code>
+              handler.WithRateLimiters(l ratelimit.RateLimiters) Option
+            </code>{" "}
+            assigns every field.
+          </li>
+          <li>
+            A second call wholly replaces the first.
+          </li>
+          <li>
+            Nil fields leave the matching endpoint unthrottled.
+          </li>
+          <li>
+            <code>Session</code> and <code>SessionIP</code> are the exception:
+            a nil value keeps a pre-attached <code>SessionHandler</code>&apos;s
+            limiters.
+          </li>
+        </ul>
+        <p>
+          Six standalone sub-handler options take the same struct and read only
+          their own fields:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>handler.WithAuthRateLimiters</code>
+          </li>
+          <li>
+            <code>handler.WithSessionHandlerRateLimiters</code>
+          </li>
+          <li>
+            <code>handler.WithPasskeyHandlerRateLimiters</code>
+          </li>
+          <li>
+            <code>handler.WithUserRateLimiters</code>
+          </li>
+          <li>
+            <code>handler.WithAuditHandlerRateLimiters</code>
+          </li>
+          <li>
+            <code>handler.WithMagicLinkHandlerRateLimiters</code>
+          </li>
+        </ul>
+        <p>
+          The <code>MagicLink</code> and <code>MagicLinkIP</code> limiters are
+          now customizable through <code>WithRateLimiters</code> at both
+          layers.
+        </p>
+        <p>
+          This replaces 54 removed <code>func With*</code> declarations: 18 in{" "}
+          <code>goauth.go</code> and 36 in the <code>handler</code> package (19{" "}
           <code>handler/handler.go</code>, 6 <code>handler/auth.go</code>, 2{" "}
-          <code>handler/session.go</code>, 2 <code>handler/passkey.go</code>,
-          4 <code>handler/user.go</code>, 2 <code>handler/audit.go</code>, and
-          1 <code>handler/magic_link.go</code>), matching the upstream
-          changelog count of 54 rate-limiter options. Removed option calls
-          fail to compile. See{" "}
+          <code>handler/session.go</code>, 2 <code>handler/passkey.go</code>, 4{" "}
+          <code>handler/user.go</code>, 2 <code>handler/audit.go</code>, and 1{" "}
+          <code>handler/magic_link.go</code>), matching the upstream changelog
+          count of 54 rate-limiter options.
+        </p>
+        <p>
+          Removed option calls fail to compile. See{" "}
           <Link
             href="/docs/rate-limiting"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
@@ -509,11 +643,16 @@ authH := handler.NewAuthHandler(authSvc, handler.WithAuthRateLimiters(limiters))
         <p>
           Exported <code>handler.RawSessionIDFromContext(ctx) (string, bool)</code>{" "}
           is removed; the raw session token is never exposed through exported
-          request-context accessors.{" "}
+          request-context accessors.
+        </p>
+        <p>
           <code>handler.SessionIDFromContext(ctx context.Context) (uuid.UUID,
           bool)</code> remains and returns the session record ID, not the raw
           token. Callers holding a request context must switch to{" "}
-          <code>SessionIDFromContext</code>; old calls fail to compile. See{" "}
+          <code>SessionIDFromContext</code>; old calls fail to compile.
+        </p>
+        <p>
+          See{" "}
           <Link
             href="/docs/sessions"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
