@@ -43,9 +43,9 @@ export default function AppleOAuthPage() {
         <KeyTable
           rows={[
             ["ClientID", "Apple Services ID (e.g. com.example.web)."],
-            ["TeamID", "10-character Apple Developer Team ID."],
-            ["KeyID", "10-character Key ID for the Sign in with Apple .p8 key."],
-            ["PrivateKey", "PEM-encoded PKCS#8 P-256 private key used to sign 5-minute ES256 client secrets."],
+            ["Apple.TeamID", "10-character Apple Developer Team ID."],
+            ["Apple.KeyID", "10-character Key ID for the Sign in with Apple .p8 key."],
+            ["Apple.PrivateKey", "PEM-encoded PKCS#8 P-256 private key used to sign 5-minute ES256 client secrets (tagged json:\"-\" and redacted via LogValue()/String()/GoString())."],
             ["RedirectURL", "Exact HTTPS callback URL (/auth/oauth/apple/callback)."],
             ["Scopes", "Optional override; defaults to name, email."],
           ]}
@@ -108,10 +108,12 @@ import (
 
 func registerApple(registry *oauth.ProviderRegistry) error {
 	provider := oauth.NewAppleProvider(config.ProviderConfig{
-		ClientID:    os.Getenv("APPLE_SERVICES_ID"),
-		TeamID:      os.Getenv("APPLE_TEAM_ID"),
-		KeyID:       os.Getenv("APPLE_KEY_ID"),
-		PrivateKey:  os.Getenv("APPLE_PRIVATE_KEY_PEM"), // PKCS#8 P-256 .p8 contents
+		ClientID: os.Getenv("APPLE_SERVICES_ID"),
+		Apple: config.AppleConfig{
+			TeamID:     os.Getenv("APPLE_TEAM_ID"),
+			KeyID:      os.Getenv("APPLE_KEY_ID"),
+			PrivateKey: os.Getenv("APPLE_PRIVATE_KEY_PEM"), // PKCS#8 P-256 .p8 contents (json:"-")
+		},
 		RedirectURL: "https://app.example.com/auth/oauth/apple/callback",
 	})
 	return registry.Register(provider)

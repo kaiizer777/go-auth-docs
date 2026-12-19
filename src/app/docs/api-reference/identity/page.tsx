@@ -42,14 +42,14 @@ type EmailDispatcher interface {
     DispatchPasswordReset(ctx context.Context, payload email.PasswordResetEmailPayload) error
 }
 
-func NewWithStore(cfg config.Config, store db.Store, dispatcher EmailDispatcher) (Service, error)`}
+func NewWithStore(cfg config.Config, store db.CoreStore, dispatcher EmailDispatcher) (Service, error)`}
         />
 
         <KeyTable
           rows={[
             [
               "NewWithStore(cfg, store, dispatcher)",
-              "Validates cfg via ValidateForExternalStore() and constructs an auth.Service on a db.Store with an Argon2id dummy hash and EmailDispatcher.",
+              "Validates cfg via ValidateForExternalStore() and constructs an auth.Service on a db.CoreStore with an Argon2id dummy hash and EmailDispatcher. A nil store returns autherr.CodeInvalidConfig.",
             ],
             [
               "Signup(ctx, req)",
@@ -81,6 +81,17 @@ func NewWithStore(cfg config.Config, store db.Store, dispatcher EmailDispatcher)
             ],
           ]}
         />
+
+        <Callout variant="note" title="uuid.UUID is the committed v1 identifier type">
+          <p>
+            <code>github.com/google/uuid</code> (<code>uuid.UUID</code>, v1.6.0
+            across all modules) is intentionally retained as the public
+            identifier type for v1; <code>uuid.Nil</code> is the unset sentinel.
+            Plain <code>string</code> and a local newtype were evaluated and
+            rejected; replacing <code>uuid.UUID</code> after v1 would be a
+            breaking API change with no alias or wrapper.
+          </p>
+        </Callout>
       </Section>
 
       <Section title="session — Sessions, cookies & bearer">
@@ -105,18 +116,18 @@ func NewWithStore(cfg config.Config, store db.Store, dispatcher EmailDispatcher)
     PurgeExpired(ctx context.Context) (int64, error)
 }
 
-func NewServiceWithStore(store db.Store, cfg *config.Config) (Service, error)`}
+func NewServiceWithStore(store db.CoreStore, cfg *config.Config) (Service, error)`}
         />
 
         <KeyTable
           rows={[
             [
               "NewServiceWithStore(store, cfg)",
-              "Constructs a session.Service backed by db.Store (returns an error if store is nil).",
+              "Constructs a session.Service backed by db.CoreStore; a nil store returns autherr.CodeInvalidConfig.",
             ],
             [
               "SetSessionCookie(w, rawID, cfg)",
-              "Writes the session cookie with MaxAge set to SessionAbsoluteMaxAge.",
+              "Writes the session cookie with MaxAge set to Session.AbsoluteMaxAge.",
             ],
             [
               "SetSessionCookieWithExpiry(w, rawID, expiresAt, cfg)",
@@ -172,6 +183,7 @@ func NewServiceWithStore(store db.Store, cfg *config.Config) (Service, error)`}
 }
 
 func NewServiceWithRegistry(store db.Store, sessionSvc session.Service, registry Registry, cfg *config.Config) (Service, error)
+// unexported helper: func initService(store db.OAuthStore, cfg *config.Config) (*config.Config, *crypto.TokenSealer, error)
 func NewRegistry() *ProviderRegistry
 func NewProvider(id string, cfg config.ProviderConfig, oCfg ...*config.OAuthConfig) (Provider, error)
 func GeneratePKCE() (*PKCEChallenge, error)
@@ -180,6 +192,10 @@ func RetryAfterFromError(err error) (int, bool)`}
 
         <KeyTable
           rows={[
+            [
+              "NewServiceWithRegistry(store db.Store, ...)",
+              "Constructor still takes the full db.Store; only the unexported initService helper takes db.OAuthStore (oauth/service.go:117,133). A nil store returns autherr.CodeInvalidConfig.",
+            ],
             [
               "Provider",
               "Core adapter contract: ID(), AuthURL(state, codeChallenge), ExchangeCode(ctx, code, codeVerifier), FetchUserInfo(ctx, tokens).",
@@ -256,10 +272,11 @@ func RetryAfterFromError(err error) (int, bool)`}
     ConsumeChallengeToken(ctx context.Context, rawToken string) (*db.UserView, error)
     DisableTOTP(ctx context.Context, userID uuid.UUID, password, code string) error
     Status(ctx context.Context, userID uuid.UUID) (bool, error)
+    RetryAfter(userID uuid.UUID) time.Duration
 }
 
 func NewServiceWithStore(
-    store db.Store,
+    store db.TwoFactorStore,
     cfg config.TOTPConfig,
     hashParams crypto.HashParams,
     limiter Limiter,
@@ -284,6 +301,10 @@ func NewServiceWithStore(
             [
               "Invalid hashParams",
               "NewServiceWithStore validates the Argon2id parameters at construction and returns CodeInvalidConfig when they are invalid.",
+            ],
+            [
+              "NewServiceWithStore nil store",
+              "Returns autherr.CodeInvalidConfig when store is nil. RewrapSecrets keeps autherr.CodeDatabaseError for a nil store (totp/rewrap.go:44).",
             ],
             [
               "RewrapSecrets(ctx, store, cfg, logger) (int, error)",
@@ -376,52 +397,41 @@ func NewServiceWithStore(
         <Code
           lang="go"
           filename="passkey/service.go"
-          code={`// passkey/service.go:28
-type Service struct
+          code={`// passkey/service.go:28-35
+type Service interface {
+	BeginRegistration(ctx context.Context, userID uuid.UUID) (*protocol.CredentialCreation, error)
+	FinishRegistration(ctx context.Context, userID uuid.UUID, name string, r *http.Request) (*db.WebAuthnCredential, error)
+	BeginLogin(ctx context.Context, email string) (*protocol.CredentialAssertion, error)
+	FinishLogin(ctx context.Context, r *http.Request) (*db.User, error)
+	ListCredentials(ctx context.Context, userID uuid.UUID) ([]*db.WebAuthnCredential, error)
+	DeleteCredential(ctx context.Context, userID, credID uuid.UUID, r *http.Request) error
+}
 
-// passkey/service.go:39-41
-func (s *Service) SetIPResolver(r *ratelimit.IPResolver)
+// SetIPResolver is on the unexported *service concrete type (passkey/service.go:50-52).
+func (s *service) SetIPResolver(r *ratelimit.IPResolver)
 
-// passkey/service.go:44-77
+// passkey/service.go:55-61
 func NewService(
 	cfg config.WebAuthnConfig,
-	store db.Store,
+	store db.PasskeyStore,
 	hookDispatcher *hooks.Dispatcher,
 	hookCfg *hooks.Hooks,
 	auditSvc audit.Service,
-) (*Service, error)
-
-// passkey/service.go:80-114
-func (s *Service) BeginRegistration(ctx context.Context, userID uuid.UUID) (*protocol.CredentialCreation, error)
-
-// passkey/service.go:117-191
-func (s *Service) FinishRegistration(ctx context.Context, userID uuid.UUID, name string, r *http.Request) (*db.WebAuthnCredential, error)
-
-// passkey/service.go:195-207
-func (s *Service) BeginLogin(ctx context.Context, _ string) (*protocol.CredentialAssertion, error)
-
-// passkey/service.go:210-293
-func (s *Service) FinishLogin(ctx context.Context, r *http.Request) (*db.User, error)
-
-// passkey/service.go:296-304
-func (s *Service) ListCredentials(ctx context.Context, userID uuid.UUID) ([]*db.WebAuthnCredential, error)
-
-// passkey/service.go:307-324
-func (s *Service) DeleteCredential(ctx context.Context, userID uuid.UUID, credID uuid.UUID, r *http.Request) error`}
+) (Service, error)`}
         />
         <KeyTable
           rows={[
             [
               "Service",
-              "WebAuthn ceremonies and credential management backed by db.Store; holds the webauthn instance, config, hook dispatcher, audit service, and optional IP resolver.",
+              "Interface for WebAuthn ceremonies and credential management. Concrete *service is unexported and holds the webauthn instance, config, hook dispatcher, audit service, and optional IP resolver.",
             ],
             [
               "SetIPResolver",
-              "Supplies the resolver for the IP recorded in passkey audit events and hook payloads; a nil resolver falls back to r.RemoteAddr.",
+              "Method on the unexported *service struct supplying the resolver for the IP recorded in passkey audit events and hook payloads; a nil resolver falls back to r.RemoteAddr.",
             ],
             [
               "NewService",
-              "Validates the store with nilcheck.IsNil and cfg.Validate(), builds the go-webauthn relying party, and returns the service.",
+              "Validates the store with nilcheck.IsNil (a nil store returns autherr.CodeInvalidConfig) and cfg.Validate(), builds the go-webauthn relying party, and returns the service.",
             ],
             [
               "BeginRegistration",
@@ -451,14 +461,14 @@ func (s *Service) DeleteCredential(ctx context.Context, userID uuid.UUID, credID
         />
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the
-          package exports none at v0.6.0. Failures surface as{" "}
+          package exports none at v0.7.0. Failures surface as{" "}
           <code className="font-mono text-[13px] text-zinc-200">autherr</code>{" "}
           values, and store errors pass through unchanged
           (passkey/service.go:89,93,150,154,183,258,285,316-317).
         </p>
         <KeyTable
           rows={[
-            ["DATABASE_ERROR", "passkey/service.go:52"],
+            ["INVALID_CONFIG", "passkey/service.go:63 · nil store."],
             ["INTERNAL_ERROR", "passkey/service.go:67,108,147,229"],
             ["VALIDATION_ERROR", "passkey/service.go:85,127,131,216,314"],
             ["INVALID_TOKEN", "passkey/service.go:140,143,225"],
@@ -505,7 +515,7 @@ type VerifyResult struct {
 // magiclink/service.go:40-49
 type Dependencies struct {
 	Config          *config.Config
-	Store           db.Store
+	Store           db.MagicLinkBackingStore
 	MagicLinkStore  db.MagicLinkTokenStore
 	SessionSvc      session.Service
 	EmailDispatcher email.Dispatcher
@@ -533,14 +543,14 @@ func NewService(deps Dependencies) (Service, error)`}
             ],
             [
               "NewService",
-              "Validates required dependencies with nilcheck.IsNil and returns (Service, error). Fails fast instead of returning a half-wired service.",
+              "Validates required dependencies with nilcheck.IsNil and returns (Service, error): nil Config, Store (db.MagicLinkBackingStore), or MagicLinkStore return autherr.CodeInvalidConfig; nil SessionSvc or EmailDispatcher return autherr.CodeInternalError. Fails fast instead of returning a half-wired service.",
             ],
           ]}
         />
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the{" "}
           <code className="font-mono text-[13px] text-zinc-200">magiclink</code>{" "}
-          package exports none at v0.6.0. Failures surface as{" "}
+          package exports none at v0.7.0. Failures surface as{" "}
           <code className="font-mono text-[13px] text-zinc-200">autherr</code>{" "}
           values instead:
         </p>
@@ -581,11 +591,7 @@ func NewService(deps Dependencies) (Service, error)`}
           <code className="font-mono text-[13px] text-zinc-200">
             INVALID_CONFIG
           </code>{" "}
-          for a nil config (65),{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            DATABASE_ERROR
-          </code>{" "}
-          for a nil store or magic-link store (68,71), and{" "}
+          for a nil config, store, or magic-link store (65,68,71), and{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             INTERNAL_ERROR
           </code>{" "}
@@ -625,11 +631,11 @@ type Service interface {
 }
 
 // user/service.go:37-47
-func NewService(store db.Store, auditSvc audit.Service, hookDispatcher *hooks.Dispatcher, h hooks.Hooks) (Service, error)`}
+func NewService(store db.AccountStore, auditSvc audit.Service, hookDispatcher *hooks.Dispatcher, h hooks.Hooks) (Service, error)`}
         />
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the
-          package exports none at v0.6.0. Failures surface as{" "}
+          package exports none at v0.7.0. Failures surface as{" "}
           <code>autherr</code> codes instead:
         </p>
         <KeyTable
@@ -639,7 +645,7 @@ func NewService(store db.Store, auditSvc audit.Service, hookDispatcher *hooks.Di
             ["EMAIL_ALREADY_EXISTS", "user/service.go:89 · the claimed-email path returns autherr.ErrEmailClaimed when the new address belongs to another account."],
             ["USER_NOT_FOUND / NOT_FOUND", "user/service.go:53-55,79 · propagated from the store lookup."],
             ["INTERNAL_ERROR", "user/service.go:153 · nil audit service inside the transaction."],
-            ["DATABASE_ERROR", "user/service.go:39 · nil store; also propagated from store errors."],
+            ["INVALID_CONFIG", "user/service.go:39 · nil store returns CodeInvalidConfig; store errors propagate unchanged."],
           ]}
         />
         <p>

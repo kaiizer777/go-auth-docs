@@ -22,13 +22,32 @@ export default function PostgresDatabase() {
         <p>
           PostgreSQL is the reference{" "}
           <code className="font-mono text-[13px] text-zinc-200">db.Store</code>{" "}
-          implementation. Calling{" "}
+          implementation:{" "}
+          <code className="font-mono text-[13px] text-zinc-200">gormstore.GormStore</code>{" "}
+          implements the full{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.Store</code>{" "}
+          (<code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>{" "}
+          plus the six optional capability bundles), while{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            goauth.NewWithStore
+          </code>{" "}
+          accepts any{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>{" "}
+          and fails boot with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.CodeDatabaseError
+          </code>{" "}
+          when an enabled feature&apos;s bundle is missing (a nil store returns{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.CodeInvalidConfig
+          </code>
+          ). Calling{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             gormstore.Connect(cfg)
           </code>{" "}
           from{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            github.com/kaiizer777/go-auth/db/gorm@v0.6.0
+            github.com/kaiizer777/go-auth/db/gorm@v0.7.0
           </code>{" "}
           with{" "}
           <code className="font-mono text-[13px] text-zinc-200">
@@ -113,6 +132,48 @@ if err != nil {
 auth, err := goauth.NewWithStore(store, cfg)`,
             },
           ]}
+        />
+        <p>
+          Five delete methods changed to return{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            (int64, error)
+          </code>{" "}
+          in v0.7.0:{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            SessionStore.Delete
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            SessionStore.DeleteByUserID
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            SessionStore.DeleteExpiredByUserID
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            VerificationTokenStore.DeleteByUserID
+          </code>
+          , and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            PasswordResetTokenStore.DeleteByUserID
+          </code>
+          . Identifiers are{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            github.com/google/uuid
+          </code>{" "}
+          <code className="font-mono text-[13px] text-zinc-200">uuid.UUID</code>{" "}
+          values (v1.6.0, intentionally retained as the v1 identifier type);{" "}
+          <code className="font-mono text-[13px] text-zinc-200">uuid.Nil</code>{" "}
+          is the unset sentinel.
+        </p>
+        <Code
+          lang="go"
+          code={`rows, err := store.Sessions().Delete(ctx, sessionID)
+if err != nil {
+    return autherr.Wrap(err, autherr.CodeDatabaseError, "delete session")
+}
+slog.InfoContext(ctx, "deleted session rows", "rows", rows)`}
         />
       </Section>
 

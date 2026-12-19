@@ -47,7 +47,7 @@ export default function Passkeys() {
             ],
             [
               "Store contract",
-              "db.Store.WebAuthn() db.WebAuthnStore (db/store.go:346).",
+              "db.PasskeyStore (Users(), WebAuthn()) is the passkey service bundle (db/store.go:381-383); db.Store.WebAuthn() exposes db.WebAuthnStore on the full composition (db/store.go:400).",
             ],
             [
               "Models",

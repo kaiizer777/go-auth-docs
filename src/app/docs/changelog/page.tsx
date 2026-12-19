@@ -7,8 +7,837 @@ export default function Changelog() {
       <PageHeader
         kicker="Changelog"
         title="Changelog"
-        lede="Release notes and migration guidance for GO-Auth. v0.6.0 adds passkeys, magic links, lifecycle hooks, user management, and audit logs, and removes the /api/auth aliases and legacy /sessions routes. The v0.5.0 record below is kept as history."
+        lede="Release notes and migration guidance for GO-Auth. v0.7.0 is the current release: seven breaking changes, the uuid.UUID identifier decision, and six patch fixes. The v0.6.0 and v0.5.0 records below are preserved as history."
       />
+      <Section title="v0.7.0">
+        <p>
+          v0.7.0 is a breaking release. Seven behaviour changes need code or
+          configuration migration before you bump the module pin: unexported{" "}
+          <code>goauth.Auth</code> fields behind fail-closed accessors with a{" "}
+          <code>passkey.Service</code> interface, nested{" "}
+          <code>config.Config</code> and <code>ProviderConfig</code> groups,
+          secure-zero <code>Disable*</code> opt-out flags, a single{" "}
+          <code>ratelimit.RateLimiters</code> value passed to{" "}
+          <code>WithRateLimiters</code>, removal of{" "}
+          <code>handler.RawSessionIDFromContext</code>, narrower{" "}
+          <code>db.CoreStore</code> and capability-bundle store parameters, and
+          removed error aliases, delete-method row counts, and{" "}
+          <code>autherr.CodeInvalidConfig</code> nil-store errors. The{" "}
+          <code>uuid.UUID</code> decision and six patch fixes follow below.
+        </p>
+        <Callout variant="warning" title="Read the breaking changes first">
+          <p>
+            Do not bump to v0.7.0 until you have worked through the{" "}
+            <a
+              href="#v0-7-0-breaking-changes"
+              className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+            >
+              breaking changes
+            </a>{" "}
+            below and the{" "}
+            <a
+              href="#upgrading-from-v0-6-0"
+              className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+            >
+              upgrade checklist
+            </a>
+            . Removed helpers, changed signatures, and narrowed store
+            parameters fail with a compile error or fail closed at runtime, not
+            a warning.
+          </p>
+        </Callout>
+      </Section>
+      <Section title="v0.7.0 breaking changes">
+        <p>
+          Each topic below names the removed or changed surface, shows the old
+          shape and the v0.7.0 replacement, and states what fails if you skip
+          the migration.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          1. Auth fields are unexported and accessors fail closed
+        </h3>
+        <p>
+          Every exported field on <code>goauth.Auth</code> is gone. The store
+          is held as <code>db.CoreStore</code>, the services are private, and
+          callers read them through ten accessors:{" "}
+          <code>Handler() http.Handler</code>,{" "}
+          <code>AuthService() auth.Service</code>,{" "}
+          <code>SessionService() session.Service</code>,{" "}
+          <code>UserService() user.Service</code>,{" "}
+          <code>AuditService() audit.Service</code>,{" "}
+          <code>PasskeyService() passkey.Service</code>,{" "}
+          <code>MagicLinkService() magiclink.Service</code>,{" "}
+          <code>SessionHandler() *handler.SessionHandler</code>,{" "}
+          <code>OAuthService() oauth.Service</code>, and{" "}
+          <code>TOTPService() totp.Service</code>. Each accessor fails closed
+          when <code>Auth</code> or the field is nil instead of returning nil
+          or panicking: service accessors return unexported stubs whose errors
+          carry <code>autherr.CodeInvalidConfig</code> (for example{" "}
+          <code>&quot;session is not configured&quot;</code>),{" "}
+          <code>Handler()</code> returns a fail-closed stub that answers 500,
+          and <code>SessionHandler()</code> returns{" "}
+          <code>handler.NewSessionHandler(nil, nil)</code>.{" "}
+          <code>PurgeExpiredSessions(ctx context.Context) (int64, error)</code>{" "}
+          returns <code>(0, errSessionNotConfigured)</code> when the session
+          service is nil. <code>passkey.Service</code> is now an interface
+          with <code>BeginRegistration</code>,{" "}
+          <code>FinishRegistration</code>, <code>BeginLogin</code>,{" "}
+          <code>FinishLogin</code>, <code>ListCredentials</code>, and{" "}
+          <code>DeleteCredential</code>, and{" "}
+          <code>passkey.NewService(cfg config.WebAuthnConfig, store
+          db.PasskeyStore, hookDispatcher *hooks.Dispatcher, hookCfg
+          *hooks.Hooks, auditSvc audit.Service) (Service, error)</code>{" "}
+          returns the interface. <code>totp.Service</code> gains{" "}
+          <code>RetryAfter(userID uuid.UUID) time.Duration</code>; the
+          unconfigured stub returns <code>0</code>. Old field selectors,{" "}
+          <code>*passkey.Service</code> values, and custom{" "}
+          <code>totp.Service</code> implementations without{" "}
+          <code>RetryAfter</code> fail to compile. See the{" "}
+          <Link
+            href="/docs/api-reference/core"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            core API reference
+          </Link>
+          .
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+var authSvc auth.Service = app.Auth
+var passkeySvc *passkey.Service = app.Passkey
+
+// after
+authSvc := app.AuthService()
+passkeySvc := app.PasskeyService() // passkey.Service interface
+
+// nil or unconfigured Auth fails closed, never nil-dereferences:
+var a *goauth.Auth
+_ = a.Handler()                       // fail-closed http.Handler (500)
+n, err := a.PurgeExpiredSessions(ctx) // 0, CodeInvalidConfig
+_ = n`}
+        />
+        <Code
+          lang="go"
+          code={`// passkey.Service is an interface; NewService returns (Service, error).
+svc, err := passkey.NewService(
+    cfg.WebAuthn,
+    passkeyStore,
+    hookDispatcher,
+    &cfg.Hooks,
+    auditSvc,
+)
+if err != nil {
+    // CodeInvalidConfig when the store is nil
+}
+
+// custom totp.Service implementations must add RetryAfter:
+func (s *customTOTP) RetryAfter(userID uuid.UUID) time.Duration { return 0 }`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          2. Config settings are grouped into nested structs
+        </h3>
+        <p>
+          Flat <code>config.Config</code> fields are replaced by nested groups
+          with the same settings: <code>Config.Password PasswordConfig</code>{" "}
+          (<code>MinLength</code>, <code>MaxLength</code>,{" "}
+          <code>DisableEmailVerification</code>,{" "}
+          <code>VerificationTokenExpiry</code>,{" "}
+          <code>ResetTokenExpiry</code>),{" "}
+          <code>Config.Session SessionConfig</code> (<code>IdleTimeout</code>,{" "}
+          <code>AbsoluteMaxAge</code>, <code>CookieName</code>,{" "}
+          <code>CookieDomain</code>, <code>CookiePath</code>,{" "}
+          <code>DisableSessionCookieSecure</code>,{" "}
+          <code>CookieSameSite</code>),{" "}
+          <code>Config.CSRF CSRFConfig</code> (<code>CookieName</code>,{" "}
+          <code>HeaderName</code>, <code>CookieMaxAge</code>), and{" "}
+          <code>Config.RateLimit RateLimitConfig</code> (windows, maxima,
+          per-IP maxima, and <code>CleanupTick</code>). Provider settings move
+          under <code>ProviderConfig</code>:{" "}
+          <code>ProviderConfig.Apple AppleConfig</code> (<code>TeamID</code>,{" "}
+          <code>KeyID</code>, <code>PrivateKey</code>),{" "}
+          <code>ProviderConfig.Entra EntraConfig</code> (<code>Tenant</code>,{" "}
+          <code>TrustedTenants</code>, <code>JWKSCacheTTL</code>), and{" "}
+          <code>ProviderConfig.Facebook FacebookProviderConfig</code> (
+          <code>GraphVersion</code>, <code>AssertEmailVerified</code>). The
+          nested provider configs implement <code>LogValue()</code> so
+          structured logs carry named fields with secret values rendered as{" "}
+          <code>[REDACTED]</code> when non-empty, and provider configs mask
+          secrets in formatted output. The dead{" "}
+          <code>MongoDBConfig.AllowNonTransactionalMongo</code> field is
+          removed; <code>MongoDBConfig</code> keeps only{" "}
+          <code>Database</code>, <code>DatabaseName</code>,{" "}
+          <code>ConnectTimeout</code>, <code>ServerSelectionTimeout</code>,
+          and <code>MaxConnIdleTime</code>. Old flat selectors fail to
+          compile. See{" "}
+          <Link
+            href="/docs/configuration"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            configuration
+          </Link>
+          .
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+cfg := config.DefaultConfig()
+cfg.PasswordMinLength = 12
+cfg.PasswordMaxLength = 128
+cfg.VerificationTokenExpiry = 30 * time.Minute
+cfg.PasswordResetTokenExpiry = 30 * time.Minute
+cfg.SessionIdleTimeout = 30 * time.Minute
+cfg.SessionAbsoluteMaxAge = 24 * time.Hour
+cfg.SessionCookieName = "sid"
+cfg.SessionCookieDomain = ""
+cfg.SessionCookiePath = "/"
+cfg.SessionCookieSecure = true
+cfg.SessionCookieSameSite = http.SameSiteLaxMode
+cfg.CSRFCookieName = "csrf_token"
+cfg.CSRFHeaderName = "X-CSRF-Token"
+cfg.CSRFCookieMaxAge = 24 * time.Hour
+cfg.RateLimitLoginWindow = 15 * time.Minute
+cfg.RateLimitLoginMax = 10
+cfg.RateLimitLoginIPMax = 100
+cfg.RateLimitCleanupTick = 5 * time.Minute
+cfg.MongoDB.AllowNonTransactionalMongo = true
+
+// after
+cfg := config.DefaultConfig()
+cfg.Password.MinLength = 12
+cfg.Password.MaxLength = 128
+cfg.Password.VerificationTokenExpiry = 30 * time.Minute
+cfg.Password.ResetTokenExpiry = 30 * time.Minute
+cfg.Session.IdleTimeout = 30 * time.Minute
+cfg.Session.AbsoluteMaxAge = 24 * time.Hour
+cfg.Session.CookieName = "sid"
+cfg.Session.CookieDomain = ""
+cfg.Session.CookiePath = "/"
+cfg.Session.DisableSessionCookieSecure = false // zero value keeps Secure on
+cfg.Session.CookieSameSite = http.SameSiteLaxMode
+cfg.CSRF.CookieName = "csrf_token"
+cfg.CSRF.HeaderName = "X-CSRF-Token"
+cfg.CSRF.CookieMaxAge = 24 * time.Hour
+cfg.RateLimit.LoginWindow = 15 * time.Minute
+cfg.RateLimit.LoginMax = 10
+cfg.RateLimit.LoginIPMax = 100
+cfg.RateLimit.CleanupTick = 5 * time.Minute
+// MongoDBConfig.AllowNonTransactionalMongo removed.`}
+        />
+        <Code
+          lang="go"
+          code={`// before — flat provider fields on config.ProviderConfig
+provider := config.ProviderConfig{
+    ClientID:     "your-client-id",
+    ClientSecret: "your-client-secret",
+    Enabled:      true,
+    TeamID:       "your-team-id",
+    KeyID:        "your-key-id",
+    PrivateKey:   privateKeyPEM, // never commit real key material
+}
+
+// after — per-provider nested config
+provider := config.ProviderConfig{
+    ClientID:     "your-client-id",
+    ClientSecret: "your-client-secret",
+    Enabled:      true,
+    Apple: config.AppleConfig{
+        TeamID:     "your-team-id",
+        KeyID:      "your-key-id",
+        PrivateKey: privateKeyPEM, // excluded from JSON via json:"-"
+    },
+    Entra: config.EntraConfig{
+        Tenant:         "common",
+        TrustedTenants: []string{},
+        JWKSCacheTTL:   24 * time.Hour,
+    },
+    Facebook: config.FacebookProviderConfig{
+        GraphVersion:        "v19.0",
+        AssertEmailVerified: false,
+    },
+}`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          3. Secure-zero Disable* flags replace opt-in security booleans
+        </h3>
+        <p>
+          Four opt-in security booleans are inverted into opt-out flags whose
+          zero value is secure:{" "}
+          <code>RequireEmailVerification</code> becomes{" "}
+          <code>Password.DisableEmailVerification</code>;{" "}
+          <code>SessionCookieSecure</code> becomes{" "}
+          <code>Session.DisableSessionCookieSecure</code>;{" "}
+          <code>SecurityHeaders.EnableHSTS</code> becomes{" "}
+          <code>SecurityHeaders.DisableHSTS</code>; and{" "}
+          <code>SecurityHeaders.HSTSIncludeSubdomains</code> becomes{" "}
+          <code>SecurityHeaders.DisableHSTSIncludeSubdomains</code>. Leaving
+          each flag <code>false</code> keeps the protection on: email
+          verification remains required, session cookies remain{" "}
+          <code>Secure</code>, and HSTS with <code>includeSubDomains</code> is
+          emitted. Setting a flag to <code>true</code> opts out of the
+          protection and is never a way to enable security;{" "}
+          <code>Validate()</code> logs a warning for{" "}
+          <code>DisableEmailVerification</code> and{" "}
+          <code>DisableSessionCookieSecure</code>. A{" "}
+          <code>SameSite=None</code> OAuth state cookie still forces{" "}
+          <code>Secure</code>. Separately,{" "}
+          <code>ProviderConfig.ClientSecret</code> and{" "}
+          <code>AppleConfig.PrivateKey</code> now carry{" "}
+          <code>{'json:"-"'}</code>, so marshaling a config to JSON does not
+          leak them; <code>LogValue()</code> redaction remains in force.
+        </p>
+        <Callout variant="security" title="Secure by default">
+          <p>
+            The zero value of every <code>Disable*</code> flag keeps its
+            protection enabled. <code>true</code> is always an explicit
+            opt-out — never describe or treat it as enabling security. The
+            two warning flags (<code>DisableEmailVerification</code> and{" "}
+            <code>DisableSessionCookieSecure</code>) are logged during
+            validation but are honored as given.
+          </p>
+        </Callout>
+        <Code
+          lang="go"
+          code={`// before — true enabled the protection
+cfg.RequireEmailVerification = true
+cfg.SessionCookieSecure = true
+cfg.SecurityHeaders.EnableHSTS = true
+cfg.SecurityHeaders.HSTSIncludeSubdomains = true
+
+// after — false (zero value) keeps the protection; true opts out
+cfg.Password.DisableEmailVerification = false
+cfg.Session.DisableSessionCookieSecure = false
+cfg.SecurityHeaders.DisableHSTS = false
+cfg.SecurityHeaders.DisableHSTSIncludeSubdomains = false
+
+// Local plain-HTTP development opt-out; Validate() logs a warning:
+cfg.Session.DisableSessionCookieSecure = true
+
+// Secrets excluded from JSON marshaling (fields declare json:"-"):
+//   config.ProviderConfig.ClientSecret
+//   config.AppleConfig.PrivateKey
+// LogValue() renders non-empty secrets as [REDACTED].`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          4. Rate-limiter options consolidate into ratelimit.RateLimiters
+        </h3>
+        <p>
+          The per-endpoint limiter options are replaced by one 24-field{" "}
+          <code>ratelimit.RateLimiters</code> struct: <code>Login</code>,{" "}
+          <code>LoginIP</code>, <code>Signup</code>, <code>SignupIP</code>,{" "}
+          <code>Reset</code>, <code>ResetIP</code>, <code>Resend</code>,{" "}
+          <code>ResendIP</code>, <code>Profile</code>,{" "}
+          <code>ProfileIP</code>, <code>Delete</code>, <code>DeleteIP</code>,{" "}
+          <code>Session</code>, <code>SessionIP</code>, <code>Logout</code>,{" "}
+          <code>LogoutIP</code>, <code>OAuthIP</code>, <code>TOTP</code>,{" "}
+          <code>MagicLink</code>, <code>MagicLinkIP</code>,{" "}
+          <code>PasskeyRegister</code>, <code>PasskeyRegisterIP</code>,{" "}
+          <code>Audit</code>, and <code>AuditIP</code>. Each field needs its
+          own limiter instance; assigning one instance to two fields merges
+          their buckets into one quota. At the root,{" "}
+          <code>goauth.WithRateLimiters(l ratelimit.RateLimiters) Option</code>{" "}
+          overwrites non-nil fields, so repeated calls compose field by field;
+          nil and typed-nil fields leave the prior value in place (the library
+          default resolved from <code>cfg.RateLimit</code> and feature config
+          when nothing set it earlier). Custom limiters are caller-owned:{" "}
+          <code>Auth.Close</code> does not close them or stop their cleanup
+          goroutines. On the handler,{" "}
+          <code>
+            handler.WithRateLimiters(l ratelimit.RateLimiters) Option
+          </code>{" "}
+          assigns every field, so a second call wholly replaces the first and
+          nil fields leave the matching endpoint unthrottled;{" "}
+          <code>Session</code> and <code>SessionIP</code> are the exception —
+          a nil value keeps a pre-attached <code>SessionHandler</code>&apos;s
+          limiters. Six standalone sub-handler options take the same struct
+          and read only their own fields:{" "}
+          <code>handler.WithAuthRateLimiters</code>,{" "}
+          <code>handler.WithSessionHandlerRateLimiters</code>,{" "}
+          <code>handler.WithPasskeyHandlerRateLimiters</code>,{" "}
+          <code>handler.WithUserRateLimiters</code>,{" "}
+          <code>handler.WithAuditHandlerRateLimiters</code>, and{" "}
+          <code>handler.WithMagicLinkHandlerRateLimiters</code>. The{" "}
+          <code>MagicLink</code> and <code>MagicLinkIP</code> limiters are now
+          customizable through <code>WithRateLimiters</code> at both layers.
+          This replaces 54 removed{" "}
+          <code>func With*</code> declarations: 18 in <code>goauth.go</code>{" "}
+          and 36 in the <code>handler</code> package (19{" "}
+          <code>handler/handler.go</code>, 6 <code>handler/auth.go</code>, 2{" "}
+          <code>handler/session.go</code>, 2 <code>handler/passkey.go</code>,
+          4 <code>handler/user.go</code>, 2 <code>handler/audit.go</code>, and
+          1 <code>handler/magic_link.go</code>), matching the upstream
+          changelog count of 54 rate-limiter options. Removed option calls
+          fail to compile. See{" "}
+          <Link
+            href="/docs/rate-limiting"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            rate limiting
+          </Link>
+          .
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+app, err := goauth.NewWithStore(store, cfg,
+    goauth.WithRateLimiters(loginLim, resetLim, signupLim),
+    goauth.WithIPRateLimiters(loginIPLim, resetIPLim, signupIPLim),
+    goauth.WithTOTPLimiter(totpLim),
+)
+h := handler.New(cfg, authSvc,
+    handler.WithRateLimiters(loginLim, resetLim, signupLim),
+    handler.WithIPRateLimiters(loginIPLim, resetIPLim, signupIPLim),
+    handler.WithMagicLinkLimiters(magicLim, magicIPLim),
+)
+
+// after
+limiters := ratelimit.RateLimiters{
+    Login:       loginLim,
+    LoginIP:     loginIPLim,
+    Reset:       resetLim,
+    ResetIP:     resetIPLim,
+    Signup:      signupLim,
+    SignupIP:    signupIPLim,
+    TOTP:        totpLim,
+    MagicLink:   magicLim,
+    MagicLinkIP: magicIPLim,
+}
+app, err := goauth.NewWithStore(store, cfg, goauth.WithRateLimiters(limiters))
+h := handler.New(cfg, authSvc, handler.WithRateLimiters(limiters))
+
+// Standalone sub-handler options also take the struct:
+authH := handler.NewAuthHandler(authSvc, handler.WithAuthRateLimiters(limiters))`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          5. Raw session token context helper removed
+        </h3>
+        <p>
+          Exported <code>handler.RawSessionIDFromContext(ctx) (string, bool)</code>{" "}
+          is removed; the raw session token is never exposed through exported
+          request-context accessors.{" "}
+          <code>handler.SessionIDFromContext(ctx context.Context) (uuid.UUID,
+          bool)</code> remains and returns the session record ID, not the raw
+          token. Callers holding a request context must switch to{" "}
+          <code>SessionIDFromContext</code>; old calls fail to compile. See{" "}
+          <Link
+            href="/docs/sessions"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            sessions
+          </Link>
+          .
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+rawID, ok := handler.RawSessionIDFromContext(r.Context())
+
+// after
+sessionID, ok := handler.SessionIDFromContext(r.Context())
+if !ok {
+    // no authenticated session identifier in context
+}
+_ = sessionID // session record ID (uuid.UUID), not the raw session token`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          6. Store parameters narrow to db.CoreStore and capability bundles
+        </h3>
+        <p>
+          <code>db.CoreStore</code> is the always-required substrate, and
+          optional capabilities are six separate interfaces.{" "}
+          <code>goauth.NewWithStore(store db.CoreStore, cfg config.Config, opts
+          ...Option) (*Auth, error)</code> accepts{" "}
+          <code>db.CoreStore</code>, and <code>(*Auth).Store()</code> returns{" "}
+          <code>db.CoreStore</code>. Service constructors take only their own
+          bundle: <code>audit.NewService(store db.AuditStore)</code>,{" "}
+          <code>auth.NewWithStore(cfg config.Config, store db.CoreStore,
+          dispatcher EmailDispatcher)</code>,{" "}
+          <code>magiclink.Dependencies.Store</code> as{" "}
+          <code>db.MagicLinkBackingStore</code> with{" "}
+          <code>MagicLinkStore db.MagicLinkTokenStore</code>,{" "}
+          <code>passkey.NewService(cfg config.WebAuthnConfig, store
+          db.PasskeyStore, ...)</code>,{" "}
+          <code>session.NewServiceWithStore(store db.CoreStore, cfg
+          *config.Config)</code>,{" "}
+          <code>totp.NewServiceWithStore(store db.TwoFactorStore, cfg
+          config.TOTPConfig, ...)</code>, and{" "}
+          <code>user.NewService(store db.AccountStore, ...)</code>.{" "}
+          <code>oauth.NewServiceWithRegistry(store db.Store, sessionSvc
+          session.Service, registry Registry, cfg *config.Config) (Service,
+          error)</code> still takes the full <code>db.Store</code>; only its
+          unexported helper takes <code>db.OAuthStore</code>.{" "}
+          <code>handler.WithStore(pinger Pinger)</code> wires the health-check
+          when no explicit <code>handler.WithPinger(pinger Pinger)</code> is
+          set. A nil store returns <code>autherr.CodeInvalidConfig</code>. A
+          non-nil store missing a required bundle fails boot with{" "}
+          <code>autherr.CodeDatabaseError</code> and message{" "}
+          <code>{'store does not implement db.<Bundle>'}</code>:{" "}
+          <code>db.AuditStore</code> and <code>db.AccountStore</code> are
+          checked unconditionally, while <code>db.PasskeyStore</code>{" "}
+          (WebAuthn enabled), <code>db.Store</code> (OAuth configured),{" "}
+          <code>db.TwoFactorStore</code> (TOTP configured), and{" "}
+          <code>db.MagicLinkBackingStore</code> (magic links enabled) are
+          checked only when the feature is enabled or configured. See{" "}
+          <Link
+            href="/docs/database"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            database
+          </Link>
+          .
+        </p>
+        <KeyTable
+          rows={[
+            [
+              "db.CoreStore",
+              "Always required: Users(), Sessions(), VerificationTokens(), PasswordResetTokens(), ClaimedEmails(), Transaction(ctx, fn func(txStore Store) error) error, Ping(ctx), Close().",
+            ],
+            [
+              "db.OAuthStore",
+              "Users(), Sessions(), ClaimedEmails(), OAuthAccounts(), Transaction(...); required when OAuth providers are configured.",
+            ],
+            [
+              "db.TwoFactorStore",
+              "Users(), TOTP(), Transaction(...); required when TOTP is configured.",
+            ],
+            [
+              "db.AccountStore",
+              "Users(), Sessions(), VerificationTokens(), PasswordResetTokens(), ClaimedEmails(), AuditLogs(), Transaction(...); required by user.NewService.",
+            ],
+            [
+              "db.MagicLinkBackingStore",
+              "Users(), Sessions(), VerificationTokens(), ClaimedEmails(), MagicLinkTokens(), Transaction(...); required when magic links are enabled.",
+            ],
+            [
+              "db.PasskeyStore",
+              "Users(), WebAuthn(); required when WebAuthn is enabled.",
+            ],
+            [
+              "db.AuditStore",
+              "AuditLogs(); required by audit.NewService.",
+            ],
+            [
+              "db.Store",
+              "CoreStore plus OAuthAccounts(), TOTP(), AuditLogs(), WebAuthn(), MagicLinkTokens(); still required by oauth.NewServiceWithRegistry.",
+            ],
+          ]}
+        />
+        <Code
+          lang="go"
+          code={`// before
+app, err := goauth.NewWithStore(store, cfg) // store was db.Store
+
+// after
+app, err := goauth.NewWithStore(coreStore, cfg) // store is db.CoreStore
+if err != nil {
+    // CodeInvalidConfig: nil coreStore
+    // CodeDatabaseError: an enabled feature's capability bundle is missing
+}
+core := app.Store() // db.CoreStore
+
+// Service constructors take only their bundle:
+auditSvc, err := audit.NewService(store) // db.AuditStore
+userSvc, err := user.NewService(store, auditSvc, hookDisp, h) // db.AccountStore
+sessionSvc, err := session.NewServiceWithStore(store, &cfg) // db.CoreStore
+totpSvc, err := totp.NewServiceWithStore(store, cfg.TOTP, hashParams, limiter, logger) // db.TwoFactorStore
+passkeySvc, err := passkey.NewService(cfg.WebAuthn, store, hookDisp, &cfg.Hooks, auditSvc) // db.PasskeyStore
+oauthSvc, err := oauth.NewServiceWithRegistry(fullStore, sessionSvc, registry, &cfg) // still db.Store
+
+// Health check takes a Pinger instead of a full store:
+h := handler.New(cfg, authSvc, handler.WithStore(coreStore), handler.WithPinger(coreStore))`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          7. Error aliases, delete counts, and nil-store error code polished
+        </h3>
+        <p>
+          Four alias sentinels are removed in favor of the canonical names:{" "}
+          <code>autherr.ErrInvalidCookieName</code> becomes{" "}
+          <code>autherr.ErrSessionCookieNameInvalid</code>,{" "}
+          <code>ErrInvalidCookiePath</code> becomes{" "}
+          <code>ErrSessionCookiePathInvalid</code>,{" "}
+          <code>ErrInvalidCookieDomain</code> becomes{" "}
+          <code>ErrSessionCookieDomainInvalid</code>, and{" "}
+          <code>ErrInvalidSession</code> becomes{" "}
+          <code>ErrSessionInvalid</code>. <code>autherr.WriteHTTP</code> is
+          removed; <code>autherr.WriteJSON(w http.ResponseWriter, err error)</code>{" "}
+          is the canonical writer. Five delete methods now return{" "}
+          <code>(int64, error)</code>, where the count is the affected row
+          count: <code>SessionStore.Delete</code>,{" "}
+          <code>SessionStore.DeleteByUserID</code>,{" "}
+          <code>SessionStore.DeleteExpiredByUserID</code>,{" "}
+          <code>VerificationTokenStore.DeleteByUserID</code>, and{" "}
+          <code>PasswordResetTokenStore.DeleteByUserID</code>. A nil store
+          passed to a service constructor now returns{" "}
+          <code>autherr.CodeInvalidConfig</code> instead of{" "}
+          <code>CodeDatabaseError</code>:{" "}
+          <code>goauth.NewWithStore</code>, <code>audit.NewService</code>,{" "}
+          <code>auth.NewWithStore</code>, <code>magiclink.NewService</code>{" "}
+          (both <code>Dependencies.Store</code> and{" "}
+          <code>MagicLinkStore</code> guards),{" "}
+          <code>oauth.NewServiceWithRegistry</code> (via its store guard),{" "}
+          <code>passkey.NewService</code>,{" "}
+          <code>session.NewServiceWithStore</code>,{" "}
+          <code>totp.NewServiceWithStore</code>, and{" "}
+          <code>user.NewService</code>. Exception:{" "}
+          <code>totp.RewrapSecrets</code> keeps{" "}
+          <code>autherr.CodeDatabaseError</code> for a nil store. Removed
+          names and old delete signatures fail to compile. See{" "}
+          <Link
+            href="/docs/errors"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            error handling
+          </Link>
+          .
+        </p>
+        <Code
+          lang="go"
+          code={`// before
+var err error = autherr.ErrInvalidCookieName
+autherr.WriteHTTP(w, err)
+err = sessions.Delete(ctx, sessionID) // error only
+
+// after
+var err error = autherr.ErrSessionCookieNameInvalid
+autherr.WriteJSON(w, err)
+count, err := sessions.Delete(ctx, sessionID) // affected row count
+
+// Nil-store constructor error code changed:
+svc, err := audit.NewService(nil)
+// v0.6.0: CodeDatabaseError; v0.7.0: CodeInvalidConfig ("store is required")
+// Exception: totp.RewrapSecrets(ctx, nil, cfg.TOTP, logger) keeps CodeDatabaseError.`}
+        />
+      </Section>
+      <Section title="v0.7.0 notes & fixes">
+        <p>
+          The minor change records the uuid decision for v1, followed by six
+          patch fixes: three docs or test-only corrections and three runtime
+          fixes.
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Minor: uuid.UUID is the intentional v1 identifier type
+        </h3>
+        <p>
+          <code>github.com/google/uuid</code> <code>uuid.UUID</code> (v1.6.0
+          across all four modules) is intentionally retained as the public
+          identifier type for v1. <code>uuid.Nil</code> is the unset sentinel:
+          middleware and service guards reject it, and identifiers parsed from
+          untrusted strings must be parsed with <code>uuid.Parse</code> and
+          then checked against <code>uuid.Nil</code>. Plain <code>string</code>{" "}
+          was rejected because it erases the typed distinction between
+          identifier fields and ordinary strings and changes Nil parsing
+          semantics; a local newtype was rejected because it would force
+          go-auth to own the New, Parse, String, JSON, and SQL surface.
+          Replacing <code>uuid.UUID</code> in public signatures after v1 would
+          be a breaking API change with no alias or wrapper. See the{" "}
+          <Link
+            href="/docs/faq"
+            className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
+          >
+            FAQ
+          </Link>
+          .
+        </p>
+        <Code
+          lang="go"
+          code={`import "github.com/google/uuid"
+
+// Untrusted strings: parse first, then reject the unset sentinel.
+id, err := uuid.Parse(input)
+if err != nil {
+    return err
+}
+if id == uuid.Nil {
+    return errors.New("identifier is unset")
+}
+_ = id // uuid.UUID: comparable [16]byte identifier value`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Patch 1: Auth struct field comments name current accessors
+        </h3>
+        <p>
+          Documentation-only: no runtime behavior change. The{" "}
+          <code>goauth.Auth</code> struct comments were corrected so the{" "}
+          <code>handler</code> field points at <code>Handler()</code> and the{" "}
+          <code>magicLinkSvc</code> comment points at{" "}
+          <code>MagicLinkService()</code> and notes the field is nil when magic
+          links are disabled (the accessor then returns a fail-closed stub).
+        </p>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Patch 2: Session stub test drops an unreachable assertion
+        </h3>
+        <p>
+          Test-only: no production behavior change.{" "}
+          <code>TestAuth_AccessorsWiringAndFailClosed</code> dropped an
+          unreachable <code>GetCurrentSession</code> 401 assertion: the
+          missing-context guard answers 401 before the session stub is
+          reached. The nil-service <code>Logout</code> and{" "}
+          <code>ListSessions</code> assertions remain.
+        </p>
+        <Code
+          lang="go"
+          code={`// Retained assertions on the fail-closed SessionHandler:
+sh := nilAuth.SessionHandler()
+sh.Logout(w, r) // 500, CodeInvalidConfig
+
+_, err := nilAuth.SessionService().ListSessions(ctx, uuid.New())
+// CodeInvalidConfig from the unconfigured session stub`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Patch 3: autherr nil writers fail closed with 500
+        </h3>
+        <p>
+          <code>(*autherr.Error).HTTPStatus()</code> on a nil receiver now
+          returns <code>http.StatusInternalServerError</code> (500, previously
+          200). <code>autherr.WriteJSON(w, nil)</code> now substitutes{" "}
+          <code>
+            autherr.New(autherr.CodeInternalError, &quot;internal server
+            error&quot;, nil)
+          </code>{" "}
+          and writes a sanitized 500 response with code{" "}
+          <code>CodeInternalError</code>, instead of a 200 with an empty body.
+          Both nil writers fail closed instead of looking successful.
+        </p>
+        <Code
+          lang="go"
+          code={`var e *autherr.Error
+status := e.HTTPStatus() // 500 (previously 200)
+
+autherr.WriteJSON(w, nil)
+// 500 with the sanitized envelope:
+// {"code":"INTERNAL_ERROR","message":"internal server error"}`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Patch 4: Quickstart API README uses app.Handler()
+        </h3>
+        <p>
+          Docs and example-only: no library behavior change.{" "}
+          <code>examples/quickstart-api/README.md</code> now shows{" "}
+          <code>app.Handler()</code> as a method call, matching the exported
+          accessor instead of the removed field.
+        </p>
+        <Code
+          lang="go"
+          code={`// examples/quickstart-api/README.md
+app.Handler() // method call; Handler is no longer a struct field`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Patch 5: Rate-limit window error message matches validation
+        </h3>
+        <p>
+          <code>autherr.ErrRateLimitWindowInvalid</code> now reads{" "}
+          <code>
+            &quot;rate limit window and cleanup tick cannot be negative&quot;
+          </code>{" "}
+          (previously{" "}
+          <code>&quot;must be greater than zero&quot;</code>).{" "}
+          <code>Config.Validate()</code> rejects negative window or
+          cleanup-tick values with that error, while zero values still select
+          the defaults: 15m windows and a 5m cleanup tick, with IP maxima
+          derived from the max values. Only zero selects defaults; negative
+          values are rejected.
+        </p>
+        <Code
+          lang="go"
+          code={`cfg := config.DefaultConfig()
+cfg.RateLimit.LoginWindow = 0             // selects default 15m
+cfg.RateLimit.CleanupTick = 0             // selects default 5m
+cfg.RateLimit.SignupWindow = -time.Second // rejected, not defaulted
+if err := cfg.Validate(); errors.Is(err, autherr.ErrRateLimitWindowInvalid) {
+    // "rate limit window and cleanup tick cannot be negative"
+}`}
+        />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Patch 6: Unconfigured SessionHandler logout and invalidation fail
+          closed
+        </h3>
+        <p>
+          <code>Auth.SessionHandler()</code> returns{" "}
+          <code>handler.NewSessionHandler(nil, nil)</code> when{" "}
+          <code>Auth</code> is unconfigured.{" "}
+          <code>(*handler.SessionHandler).Logout</code> checks{" "}
+          <code>h.sessionSvc == nil</code> first and fails closed with a 500{" "}
+          <code>CodeInvalidConfig</code> response.{" "}
+          <code>InvalidateAllSessions</code> checks{" "}
+          <code>userID == uuid.Nil</code> first (returning{" "}
+          <code>ErrSessionNotFound</code>) and then{" "}
+          <code>h.sessionSvc == nil</code> (returning 500{" "}
+          <code>CodeInvalidConfig</code>). A configured handler still clears
+          the session and CSRF cookies and returns 200 when the request
+          carries no session.
+        </p>
+        <Code
+          lang="go"
+          code={`// Auth.SessionHandler() on a nil or unconfigured Auth:
+sh := app.SessionHandler() // handler.NewSessionHandler(nil, nil)
+sh.Logout(w, r)            // 500 CodeInvalidConfig when sessionSvc is nil
+
+// InvalidateAllSessions check order:
+// 1. userID == uuid.Nil   -> ErrSessionNotFound
+// 2. h.sessionSvc == nil  -> 500 CodeInvalidConfig
+// Configured handler with no session: clears session + CSRF cookies, 200.`}
+        />
+      </Section>
+      <Section title="Upgrading from v0.6.0">
+        <KeyTable
+          rows={[
+            [
+              "1. Bump the pins",
+              "go get github.com/kaiizer777/go-auth@v0.7.0 plus the db/gorm, db/mongo, or tests submodule at @v0.7.0.",
+            ],
+            [
+              "2. Switch Auth fields to accessors",
+              "Replace Auth field reads with Handler(), AuthService(), SessionService(), UserService(), AuditService(), PasskeyService(), MagicLinkService(), SessionHandler(), OAuthService(), and TOTPService(). Treat passkey.Service as an interface (passkey.NewService returns (Service, error)) and add RetryAfter(userID uuid.UUID) time.Duration to custom totp.Service implementations.",
+            ],
+            [
+              "3. Nest configuration",
+              "Move flat fields into Config.Password, Config.Session, Config.CSRF, and Config.RateLimit, and provider fields into ProviderConfig.Apple, ProviderConfig.Entra, and ProviderConfig.Facebook. MongoDBConfig.AllowNonTransactionalMongo is removed.",
+            ],
+            [
+              "4. Flip secure-zero flags",
+              "RequireEmailVerification -> Password.DisableEmailVerification, SessionCookieSecure -> Session.DisableSessionCookieSecure, SecurityHeaders.EnableHSTS -> SecurityHeaders.DisableHSTS, SecurityHeaders.HSTSIncludeSubdomains -> SecurityHeaders.DisableHSTSIncludeSubdomains. Leave false to keep protection on; true opts out and Validate() warns for the email and cookie flags.",
+            ],
+            [
+              "5. Consolidate rate limiters",
+              "Replace root and handler limiter options with goauth.WithRateLimiters(ratelimit.RateLimiters{...}) and handler.WithRateLimiters(...), and use the six With*RateLimiters sub-handler options where needed. Custom limiters are caller-owned; MagicLink and MagicLinkIP are configurable through the struct.",
+            ],
+            [
+              "6. Replace raw session token lookup",
+              "handler.RawSessionIDFromContext is removed; use handler.SessionIDFromContext(ctx) (uuid.UUID, bool), which returns the session record ID, not the raw token.",
+            ],
+            [
+              "7. Narrow stores to capabilities",
+              "Pass db.CoreStore to goauth.NewWithStore and read Auth.Store() as db.CoreStore; service constructors take their bundle (db.AuditStore, db.CoreStore, db.TwoFactorStore, db.AccountStore, db.PasskeyStore, db.MagicLinkBackingStore). oauth.NewServiceWithRegistry still takes db.Store. A nil store fails with autherr.CodeInvalidConfig; a non-nil store missing a required bundle fails boot with autherr.CodeDatabaseError (db.AuditStore and db.AccountStore are checked unconditionally; db.PasskeyStore, db.Store for OAuth, db.TwoFactorStore, and db.MagicLinkBackingStore are checked only when the feature is enabled or configured).",
+            ],
+            [
+              "8. Handle delete row counts",
+              "SessionStore.Delete, SessionStore.DeleteByUserID, SessionStore.DeleteExpiredByUserID, VerificationTokenStore.DeleteByUserID, and PasswordResetTokenStore.DeleteByUserID now return (int64, error); the count is the affected row count.",
+            ],
+            [
+              "9. Update error handling",
+              "Use canonical autherr.ErrSessionCookieNameInvalid, autherr.ErrSessionCookiePathInvalid, autherr.ErrSessionCookieDomainInvalid, and autherr.ErrSessionInvalid; replace autherr.WriteHTTP with autherr.WriteJSON; expect autherr.CodeInvalidConfig for nil-store constructors (totp.RewrapSecrets keeps autherr.CodeDatabaseError).",
+            ],
+            [
+              "10. Keep uuid.UUID identifiers",
+              "Public identifiers remain github.com/google/uuid uuid.UUID v1.6.0. Reject uuid.Nil and parse untrusted strings with uuid.Parse then a Nil check; replacing uuid.UUID after v1 is a breaking change with no alias or wrapper.",
+            ],
+          ]}
+        />
+      </Section>
       <Section title="v0.6.0">
         <p>
           v0.6.0 is a breaking release. Eight behaviour changes need code or

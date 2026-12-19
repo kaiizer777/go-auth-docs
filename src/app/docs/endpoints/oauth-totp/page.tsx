@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   Callout,
   Code,
@@ -35,6 +36,18 @@ export default function OAuthTOTPEndpointsPage() {
           These routes are mounted on <code className="text-zinc-200">/auth</code>{" "}
           only; the old <code className="text-zinc-200">/api/auth/*</code>{" "}
           aliases return 404 in 0.6.0.
+        </p>
+        <p>
+          Configure OAuth and TOTP rate limits through{" "}
+          <code className="text-zinc-200">
+            WithRateLimiters(ratelimit.RateLimiters&#123;OAuthIP, TOTP&#125;)
+          </code>{" "}
+          on <code className="text-zinc-200">goauth</code> or the standalone{" "}
+          <code className="text-zinc-200">handler</code>; see the{" "}
+          <Link href="/docs/rate-limiting" className="text-emerald-300 hover:underline">
+            rate limiting reference
+          </Link>
+          .
         </p>
       </Section>
 

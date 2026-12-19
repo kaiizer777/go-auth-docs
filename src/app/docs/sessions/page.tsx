@@ -173,11 +173,40 @@ curl -X POST localhost:8080/auth/login \\
             ["Delete account → DELETE /auth/user", "Clears the session and CSRF cookies like logout."],
           ]}
         />
+        <p>
+          Fallback wiring fails closed: <code>Auth.SessionHandler()</code>{" "}
+          returns <code>handler.NewSessionHandler(nil, nil)</code> when
+          unconfigured, and <code>SessionHandler.Logout</code> /{" "}
+          <code>SessionHandler.InvalidateAllSessions</code> return{" "}
+          <code>500 INVALID_CONFIG</code> (<code>autherr.CodeInvalidConfig</code>)
+          when <code>h.sessionSvc == nil</code>.{" "}
+          <code>InvalidateAllSessions</code> checks{" "}
+          <code>userID == uuid.Nil</code> first and returns{" "}
+          <code>401 SESSION_INVALID</code> (wire-normalized from{" "}
+          <code>ErrSessionNotFound</code>) on the missing-user path;{" "}
+          <code>Logout</code> checks <code>h.sessionSvc == nil</code> first. A
+          configured handler still clears the session and CSRF cookies and
+          returns <code>200</code> when no session is present.
+        </p>
+        <p>
+          <code>Auth.SessionService()</code> returns a fail-closed{" "}
+          <code>unconfiguredSessionService</code> stub whose methods return{" "}
+          <code>errSessionNotConfigured</code> (<code>CodeInvalidConfig</code>)
+          when the session service is nil (for example,{" "}
+          <code>ListSessions</code> returns that error). The stub is not
+          reached through the HTTP <code>GetCurrentSession</code> path when no
+          session context is present, because the missing-context guard returns{" "}
+          <code>ErrSessionNotFound</code> first; direct{" "}
+          <code>SessionHandler.Logout</code> /{" "}
+          <code>InvalidateAllSessions</code> calls on an unconfigured handler
+          hit the nil-service guards described above.
+        </p>
       </Section>
       <Section title="Protecting a handler">
         <Code
           lang="go"
           code={`// Construct the session service (returns (session.Service, error)) and wire the handler:
+// store implements db.CoreStore; a nil store returns autherr.CodeInvalidConfig.
 sessionSvc, err := session.NewServiceWithStore(store, cfg)
 if err != nil {
     log.Fatal(err)
@@ -194,12 +223,12 @@ mux.Handle("/api/profile", handler.RequireAuth(sessionSvc, cfg)(http.HandlerFunc
 // (never sess.IDHash, the stored 64-hex digest). The raw ID is never logged.
 rawID, err := session.ReadSessionCookie(r, cfg) // or session.ReadBearerToken(r) for bearer transport
 if err != nil {
-    autherr.WriteHTTP(w, err) // missing or invalid session → 401
+    autherr.WriteJSON(w, err) // missing or invalid session → 401
     return
 }
 newSess, newRawID, err := sessionSvc.RotateSession(ctx, rawID, ip, userAgent)
 if err != nil {
-    autherr.WriteHTTP(w, err) // expired or invalid session → 401
+    autherr.WriteJSON(w, err) // expired or invalid session → 401
     return
 }
 _ = sessionHandler

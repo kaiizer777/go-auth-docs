@@ -5,7 +5,7 @@ import { Callout, KeyTable, PageHeader, Section } from "@/components";
 export const metadata: Metadata = {
   title: "Magic links · Landing & Client Flow — go-auth",
   description:
-    "The magic-link HTTP surface in go-auth 0.6.0: token landing shell, fragment exchange, verify responses, TOTP handoff, rate limits, hooks, audit events, and errors.",
+    "The magic-link HTTP surface in go-auth 0.7.0: token landing shell, fragment exchange, verify responses, TOTP handoff, rate limits, hooks, audit events, and errors.",
 };
 
 export default function MagicLinksLandingClientFlow() {

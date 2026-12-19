@@ -37,7 +37,10 @@ export default function EmailClaims() {
           <code>magiclink.Dependencies.EmailDispatcher</code>). The core{" "}
           <code>auth</code> subpackage still takes the narrower{" "}
           <code>auth.EmailDispatcher</code> (verification and reset only) with
-          the <code>(cfg, store, dispatcher)</code> argument order.
+          the <code>(cfg, store, dispatcher)</code> argument order, where{" "}
+          <code>store</code> is a{" "}
+          <code>db.CoreStore</code> (a nil store returns{" "}
+          <code>autherr.CodeInvalidConfig</code>).
         </p>
         <KeyTable
           rows={[
@@ -184,7 +187,10 @@ if err := dispatcher.Shutdown(shutdownCtx); err != nil {
           To prevent race conditions and duplicate account ownership across
           primary and OAuth/linked identities, <code>go-auth</code> tracks
           ownership in the <code>claimed_emails</code> table via{" "}
-          <code>db.ClaimedEmailStore</code>.
+          <code>db.ClaimedEmailStore</code>. User identifiers use{" "}
+          <code>github.com/google/uuid</code> <code>uuid.UUID</code> (v1.6.0,
+          intentionally retained as the v1 identifier type);{" "}
+          <code>uuid.Nil</code> is the unset sentinel.
         </p>
         <KeyTable
           rows={[

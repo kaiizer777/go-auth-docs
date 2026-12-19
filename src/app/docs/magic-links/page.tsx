@@ -14,7 +14,7 @@ export default function MagicLinksOverview() {
       <PageHeader
         kicker="Guides"
         title="Overview & Flow"
-        lede="Passwordless sign-in by email in go-auth 0.6.0: initiate, deliver, land, and verify, with anti-enumeration guarantees and a single-use hashed token lifecycle."
+        lede="Passwordless sign-in by email in go-auth 0.7.0: initiate, deliver, land, and verify, with anti-enumeration guarantees and a single-use hashed token lifecycle."
       />
 
       <Section title="Flow at a glance">

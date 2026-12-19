@@ -11,7 +11,7 @@ import {
 export const metadata: Metadata = {
   title: "Audit logs: Overview & Wiring — go-auth",
   description:
-    "Bounded, user-scoped audit queries in go-auth 0.6.0: GET /auth/audit-logs, limit and offset caps, empty-array responses, UTF-8-safe field truncation, and per-user and per-IP rate limits.",
+    "Bounded, user-scoped audit queries in go-auth 0.7.0: GET /auth/audit-logs, limit and offset caps, empty-array responses, UTF-8-safe field truncation, and per-user and per-IP rate limits.",
 };
 
 export default function AuditLogsPage() {
@@ -20,7 +20,7 @@ export default function AuditLogsPage() {
       <PageHeader
         kicker="Guides"
         title="Overview & Wiring"
-        lede="Bounded, user-scoped audit queries in go-auth 0.6.0: list only your own security events through GET /auth/audit-logs, with hard limit and offset caps, UTF-8-safe field truncation, and per-user plus per-IP rate limits."
+        lede="Bounded, user-scoped audit queries in go-auth 0.7.0: list only your own security events through GET /auth/audit-logs, with hard limit and offset caps, UTF-8-safe field truncation, and per-user plus per-IP rate limits."
       />
 
       <Section title="Overview">
@@ -69,28 +69,28 @@ export default function AuditLogsPage() {
           lang="go"
           code={`// handler/audit.go
 type AuditHandler struct // :17
-type AuditOption func(*AuditHandler) // :23
+type AuditOption func(*AuditHandler) // :25
 func WithAuditHandlerIPResolver(resolver *ratelimit.IPResolver) AuditOption // :28
-func WithAuditHandlerLimiters(limiter ratelimit.RateLimiter) AuditOption // :35
-func WithAuditHandlerIPLimiters(limiter ratelimit.RateLimiter) AuditOption // :42
-func NewAuditHandler(svc audit.Service, opts ...AuditOption) *AuditHandler // :50
-func (ah *AuditHandler) ListAuditLogs(w http.ResponseWriter, r *http.Request) // :64`}
+func WithAuditHandlerRateLimiters(l ratelimit.RateLimiters) AuditOption // :37
+func NewAuditHandler(svc audit.Service, opts ...AuditOption) *AuditHandler // :46
+func (ah *AuditHandler) ListAuditLogs(w http.ResponseWriter, r *http.Request) // :60`}
         />
         <KeyTable
           rows={[
-            ["handler.WithAuditService(as audit.Service) Option", "handler/handler.go:174 · attaches the service that enables the audit route."],
-            ["handler.WithAuditLimiters / WithAuditIPLimiters", "handler/handler.go:262,270 · user-tier and IP-tier limiters for the list route."],
-            ["Route", "handler/handler.go:666-670 · GET /auth/audit-logs inside the session block; the wrapper sets Cache-Control: no-store at 668."],
-            ["goauth.Auth.Audit audit.Service", "goauth.go:57 · the service is exposed on the root Auth struct."],
-            ["goauth.WithAuditRateLimiters / WithAuditIPRateLimiters", "goauth.go:348,359 · root options for the audit limiters."],
-            ["Service construction", "goauth.go:483-486 · audit.NewService(store)."],
+            ["handler.WithAuditService(as audit.Service) Option", "handler/handler.go:166 · attaches the service that enables the audit route."],
+            ["handler.WithRateLimiters(ratelimit.RateLimiters{Audit, AuditIP})", "handler/handler.go:196 · sets Audit/AuditIP on Handler; Handler passes them to NewAuditHandler through WithAuditHandlerRateLimiters (handler/handler.go:551-553)."],
+            ["handler.WithAuditHandlerRateLimiters(ratelimit.RateLimiters) AuditOption", "handler/audit.go:37 · standalone AuditOption for NewAuditHandler; reads Audit and AuditIP (nil fields leave the matching tier unthrottled)."],
+            ["Route", "handler/handler.go:556-560 · GET /auth/audit-logs inside the session block; the wrapper sets Cache-Control: no-store at 558."],
+            ["(*goauth.Auth).AuditService() audit.Service", "goauth.go:753 · fail-closed accessor for the unexported auditSvc field."],
+            ["goauth.WithRateLimiters(ratelimit.RateLimiters{Audit, AuditIP})", "goauth.go:141 · root option setting the Audit/AuditIP limiter fields (nil fields keep the library defaults)."],
+            ["Service construction", "goauth.go:334-338 · store asserted to db.AuditStore (missing bundle fails boot with autherr.CodeDatabaseError), then audit.NewService(auditStore)."],
           ]}
         />
         <KeyTable
           rows={[
-            ["audit.NewService(store)", "audit/service.go:48-54 · returns (Service, error); nil store is DATABASE_ERROR."],
-            ["Service methods", "Record, RecordTx, LogRecorded, and List (audit/service.go:31-42)."],
-            ["Store surface", "db.Store.AuditLogs() db.AuditLogStore (db/store.go:344)."],
+            ["audit.NewService(store db.AuditStore)", "audit/service.go:49-54 · returns (Service, error); a nil store returns INVALID_CONFIG (autherr.CodeInvalidConfig)."],
+            ["Service methods", "Record, RecordTx, LogRecorded, and List (audit/service.go:32-42)."],
+            ["Store surface", "db.AuditStore.AuditLogs() db.AuditLogStore (db/store.go:387-389); db.Store embeds AuditStore and exposes AuditLogs() (db/store.go:399)."],
             ["Table", "audit_logs (db/gorm/models.go:431)."],
             ["Migration", "000016_create_audit_logs (up and down), with MySQL variants under db/gorm/migrations/mysql."],
           ]}
@@ -139,7 +139,13 @@ type AuditLogFilter struct {
         />
         <p>
           The store surface is{" "}
-          <code>db.Store.AuditLogs() db.AuditLogStore</code> (db/store.go:344).{" "}
+          <code>db.AuditStore.AuditLogs() db.AuditLogStore</code>{" "}
+          (db/store.go:387-389); the full{" "}
+          <code>db.Store</code> embeds the bundle and exposes{" "}
+          <code>AuditLogs()</code> (db/store.go:399). Identifiers use{" "}
+          <code>github.com/google/uuid</code> <code>uuid.UUID</code> (v1.6.0,
+          intentionally retained as the v1 identifier type);{" "}
+          <code>uuid.Nil</code> is the unset sentinel.{" "}
           <code>AuditLog</code> is the secret-free record; the password and
           token fields live on other models, not here.
         </p>
@@ -148,10 +154,10 @@ type AuditLogFilter struct {
       <Section title="Listing endpoint">
         <p>
           The route sits behind <code>RequireAuth</code> plus CSRF ({" "}
-          <code>handler/handler.go:666-670</code>; <code>sessionWrap</code> is
-          auth then CSRF at 621-623). <code>Cache-Control: no-store</code> is
-          set twice on purpose: by the route wrapper (668) and by the handler
-          itself (handler/audit.go:65).
+          <code>handler/handler.go:556-560</code>; <code>sessionWrap</code> is
+          auth then CSRF at 507-509). <code>Cache-Control: no-store</code> is
+          set twice on purpose: by the route wrapper (558) and by the handler
+          itself (handler/audit.go:61).
         </p>
         <p>
           See the{" "}

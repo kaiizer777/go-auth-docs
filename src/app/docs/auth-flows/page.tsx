@@ -30,7 +30,7 @@ export default function AuthFlows() {
             ["POST /auth/signup", "Create account; verification email dispatched asynchronously."],
             ["POST /auth/verify", "Consume the single-use verification token."],
             ["POST /auth/login", "Authenticate; returns a session or a 2FA challenge."],
-            ["GET /auth/session", "Current session; session_id is the stored digest, never the raw token."],
+            ["GET /auth/session", "Current session; session_id is the stored digest, never the raw token (raw session tokens are never exposed via request-context accessors in v0.7.0; handler.SessionIDFromContext returns (uuid.UUID, bool))."],
             ["POST /auth/logout", "Server-side invalidation plus cookie clearance."],
           ]}
         />
@@ -116,7 +116,7 @@ curl -s -X POST localhost:8080/auth/totp/verify \\
 // only when the account has TOTP enrolled.
 user, err := svc.Login(ctx, auth.LoginRequest{Email: email, Password: password})
 if err != nil {
-    autherr.WriteHTTP(w, err)
+    autherr.WriteJSON(w, err)
     return
 }
 
@@ -124,16 +124,16 @@ if err != nil {
 // TOTP.MaxAttemptsPerWindow (excess attempts return 429).
 tok, err := totpSvc.ValidateChallengeToken(ctx, challenge)
 if err != nil {
-    autherr.WriteHTTP(w, err) // expired or invalid challenge token → 401
+    autherr.WriteJSON(w, err) // expired or invalid challenge token → 401
     return
 }
 if err := totpSvc.VerifyCode(ctx, tok.UserID, code, clientIP); err != nil {
-    autherr.WriteHTTP(w, err) // replayed or invalid TOTP code → 400
+    autherr.WriteJSON(w, err) // replayed or invalid TOTP code → 400
     return
 }
 user, err = totpSvc.ConsumeChallengeToken(ctx, challenge)
 if err != nil {
-    autherr.WriteHTTP(w, err)
+    autherr.WriteJSON(w, err)
     return
 }
 // → issue the session cookie or bearer token via sessionSvc.CreateSession.`,
@@ -288,7 +288,7 @@ user, err := svc.ResetPassword(ctx, auth.PasswordResetConfirmRequest{
     NewPassword: newPassword,
 })
 if err != nil {
-    autherr.WriteHTTP(w, err) // invalid/expired token or password policy failure → 400
+    autherr.WriteJSON(w, err) // invalid/expired token or password policy failure → 400
     return
 }
 _ = user`}
@@ -307,12 +307,12 @@ _ = user`}
           lang="go"
           code={`// POST /auth/logout or DELETE /auth/session: single session.
 if err := sessionSvc.InvalidateSession(ctx, rawID); err != nil {
-    autherr.WriteHTTP(w, err)
+    autherr.WriteJSON(w, err)
 }
 
 // DELETE /auth/sessions: every session for the user.
 if err := sessionSvc.InvalidateAllUserSessions(ctx, userID); err != nil {
-    autherr.WriteHTTP(w, err)
+    autherr.WriteJSON(w, err)
 }
 
 // POST /auth/session/rotate: fresh ID on privilege escalation

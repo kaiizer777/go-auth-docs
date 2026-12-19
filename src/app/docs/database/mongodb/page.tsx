@@ -96,7 +96,7 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             {
               label: "MongoDB",
               lang: "go",
-              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.6.0 (separate Go submodule)
+              code: `// github.com/kaiizer777/go-auth/db/mongo@v0.7.0 (separate Go submodule)
 cfg := config.DefaultConfig()
 cfg.BaseURL = "https://app.example.com"
 cfg.DatabaseType = "mongodb"
@@ -106,8 +106,8 @@ cfg.MongoDB = config.MongoDBConfig{
     ConnectTimeout:           10 * time.Second,
     ServerSelectionTimeout:   10 * time.Second,
     MaxConnIdleTime:          30 * time.Minute,
-    // AllowNonTransactionalMongo was removed in 0.4.0: standalone nodes fail
-    // closed and the former opt-in is rejected with autherr.ErrInvalidConfig.
+    // AllowNonTransactionalMongo was removed completely from MongoDBConfig in
+    // v0.7.0 (formerly rejected as true in 0.4.0); standalone nodes fail closed.
 }
 
 store, err := mongostore.Connect(cfg)
@@ -127,8 +127,33 @@ if err != nil {
             ["ConnectTimeout", "TCP/TLS handshake timeout for mongo-driver/v2 client connections."],
             ["ServerSelectionTimeout", "Maximum time waiting for a primary/replica-set node selection."],
             ["MaxConnIdleTime", "Maximum idle duration for pooled MongoDB sockets."],
-            ["AllowNonTransactionalMongo", "Removed in 0.4.0: setting it true is rejected with autherr.ErrInvalidConfig. Deploy a replica set instead."],
+            ["AllowNonTransactionalMongo", "Removed completely from MongoDBConfig in v0.7.0 (formerly rejected as true in 0.4.0). Deploy a replica set instead."],
           ]}
+        />
+        <p>
+          <code>mongostore.MongoStore</code> implements the full{" "}
+          <code>db.Store</code> (<code>db.CoreStore</code> plus the six
+          optional capability bundles:{" "}
+          <code>OAuthStore</code>, <code>TwoFactorStore</code>,{" "}
+          <code>AccountStore</code>, <code>MagicLinkBackingStore</code>,{" "}
+          <code>PasskeyStore</code>, and <code>AuditStore</code>);{" "}
+          <code>goauth.NewWithStore</code> accepts any <code>db.CoreStore</code>{" "}
+          and fails boot with <code>autherr.CodeDatabaseError</code> when an
+          enabled feature&apos;s bundle is missing. The five v1-polish delete
+          methods return <code>(int64, error)</code>:{" "}
+          <code>SessionStore.Delete</code>,{" "}
+          <code>SessionStore.DeleteByUserID</code>,{" "}
+          <code>SessionStore.DeleteExpiredByUserID</code>,{" "}
+          <code>VerificationTokenStore.DeleteByUserID</code>, and{" "}
+          <code>PasswordResetTokenStore.DeleteByUserID</code>.
+        </p>
+        <Code
+          lang="go"
+          code={`rows, err := store.Sessions().DeleteByUserID(ctx, userID)
+if err != nil {
+    return autherr.Wrap(err, autherr.CodeDatabaseError, "delete sessions")
+}
+log.Printf("cleared %d sessions for user %s", rows, userID)`}
         />
       </Section>
 
@@ -147,17 +172,27 @@ if err != nil {
           </code>
           ), the adapter fails closed with{" "}
           <StatusBadge status={501} label="TRANSACTION_UNSUPPORTED" />. The
-          former non-transactional dev opt-in is rejected in 0.4.0 with{" "}
+          former{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            AllowNonTransactionalMongo
+          </code>{" "}
+          field was removed completely from{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            MongoDBConfig
+          </code>{" "}
+          in v0.7.0 (formerly rejected as{" "}
+          <code className="font-mono text-[13px] text-zinc-200">true</code> in
+          0.4.0 with{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             autherr.ErrInvalidConfig
           </code>
-          . Mongo read paths no longer issue{" "}
+          ). Mongo read paths no longer issue{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             updated_at
           </code>{" "}
           mutations on exclusive reads.
         </p>
-        <Callout variant="warning" title="Do not enable AllowNonTransactionalMongo in production">
+        <Callout variant="warning" title="AllowNonTransactionalMongo removed in v0.7.0">
           <p>
             Running without session isolation allows partial writes across
             users, sessions, OAuth links, and claimed emails during concurrent

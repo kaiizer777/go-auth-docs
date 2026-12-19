@@ -144,6 +144,9 @@ async function loginWithOptional2FA(
           lang="go"
           filename="totp_service.go"
           code={`// Construct totp.Service directly (fails fast on nil store or invalid TOTPConfig).
+// store implements db.TwoFactorStore (Users(), TOTP(), Transaction); a nil store
+// returns autherr.CodeInvalidConfig. totp.RewrapSecrets keeps autherr.CodeDatabaseError
+// for a nil store (totp/rewrap.go:44).
 // Standalone configs using external stores should validate via cfg.ValidateForExternalStore().
 // hashParams drives backup-code hashing and dummy-hash verification; invalid parameters return CodeInvalidConfig.
 totpSvc, err := totp.NewServiceWithStore(
@@ -168,7 +171,7 @@ if err != nil {
 // containing Secret, OTPURI, and base64 PNG QRCode.
 res, err := totpSvc.Enroll(ctx, userID) // EMAIL_NOT_VERIFIED → 403, TOTP_ALREADY_ENABLED → 409
 if err != nil {
-    autherr.WriteHTTP(w, err)
+    autherr.WriteJSON(w, err)
     return
 }
 _ = res // { secret, otp_uri, qr_code }
@@ -176,7 +179,7 @@ _ = res // { secret, otp_uri, qr_code }
 // ConfirmEnrollment verifies the first 6-digit code and returns 10 Argon2id-hashed backup codes.
 backupCodes, err := totpSvc.ConfirmEnrollment(ctx, userID, code) // TOTP_CODE_INVALID → 400
 if err != nil {
-    autherr.WriteHTTP(w, err)
+    autherr.WriteJSON(w, err)
     return
 }
 _ = backupCodes
@@ -194,7 +197,7 @@ if !totpLimiter.Allow(ratelimit.TOTPIPKey(ip)) {
 }
 tok, err := totpSvc.ValidateChallengeToken(ctx, rawToken) // TWO_FACTOR_TOKEN_INVALID/EXPIRED → 401
 if err != nil {
-    autherr.WriteHTTP(w, err)
+    autherr.WriteJSON(w, err)
     return
 }
 if !totpLimiter.Allow(ratelimit.TOTPUserKey(tok.UserID.String())) {
@@ -203,22 +206,22 @@ if !totpLimiter.Allow(ratelimit.TOTPUserKey(tok.UserID.String())) {
 }
 if err := totpSvc.VerifyCode(ctx, tok.UserID, code, ip); err != nil {
     if _, attemptErr := totpSvc.RecordTokenAttempt(ctx, rawToken); attemptErr != nil {
-        autherr.WriteHTTP(w, attemptErr) // TWO_FACTOR_MAX_ATTEMPTS_EXCEEDED → 429
+        autherr.WriteJSON(w, attemptErr) // TWO_FACTOR_MAX_ATTEMPTS_EXCEEDED → 429
         return
     }
-    autherr.WriteHTTP(w, err) // TOTP_CODE_INVALID / TOTP_CODE_REPLAYED → 400
+    autherr.WriteJSON(w, err) // TOTP_CODE_INVALID / TOTP_CODE_REPLAYED → 400
     return
 }
 user, err := totpSvc.ConsumeChallengeToken(ctx, rawToken)
 if err != nil {
-    autherr.WriteHTTP(w, err)
+    autherr.WriteJSON(w, err)
     return
 }
 _ = user
 
 // DisableTOTP requires either password or code (totp_code).
 if err := totpSvc.DisableTOTP(ctx, userID, password, code); err != nil {
-    autherr.WriteHTTP(w, err)
+    autherr.WriteJSON(w, err)
     return
 }
 enabled, err := totpSvc.Status(ctx, userID)`}
@@ -229,7 +232,11 @@ enabled, err := totpSvc.Status(ctx, userID)`}
           <code>AttemptWindow</code> / <code>MaxAttemptsPerWindow</code>{" "}
           (defaults: 5 attempts per 5 minutes).{" "}
           <code>DisableTOTP</code> is
-          throttled per user before any credential check.
+          throttled per user before any credential check. User-scoped
+          signatures use <code>uuid.UUID</code> (
+          <code>github.com/google/uuid</code> v1.6.0, intentionally retained as
+          the v1 identifier type) with <code>uuid.Nil</code> as the unset
+          sentinel.
         </p>
       </Section>
 

@@ -24,7 +24,7 @@ if err := cfg.Validate(); err != nil {
     log.Fatalf("invalid config: %v", err) // autherr.CodeInvalidConfig → fix before serving
 }
 
-// When supplying an external db.Store (e.g. goauth.NewWithStore or auth.NewWithStore),
+// When supplying an external db.CoreStore (e.g. goauth.NewWithStore or auth.NewWithStore),
 // ValidateForExternalStore() validates and normalizes config while skipping DatabaseURL:
 if err := cfg.ValidateForExternalStore(); err != nil {
     log.Fatalf("invalid config: %v", err)
@@ -98,29 +98,29 @@ cfg.AllowedMethods = []string{"GET", "POST", "DELETE", "OPTIONS"}`}
       <Section title="Sessions & CSRF">
         <KeyTable
           rows={[
-            ["SessionIdleTimeout (30m)", "Sliding window refreshed on activity."],
-            ["SessionAbsoluteMaxAge (24h)", "Hard lifetime cap regardless of activity."],
-            ["SessionCookieSecure (true)", "Cookies require HTTPS by default; false is supported for plain-HTTP localhost only — unsafe anywhere else."],
-            ["SessionCookiePath (\"/\")", "Cookie Path for the session; it must cover the mounted /auth family. / and /auth are accepted; narrower values such as /auth/oauth are rejected with autherr.ErrSessionCookiePathInvalid."],
-            ["CSRFCookieMaxAge (24h)", "Lifetime of the Double Submit CSRF cookie."],
-            ["RequireEmailVerification (true)", "DefaultConfig requires verified email for password login; unverified credentials yield no session. Set false to opt out (honored, logs a warning)."],
+            ["Session.IdleTimeout (30m)", "Sliding window refreshed on activity."],
+            ["Session.AbsoluteMaxAge (24h)", "Hard lifetime cap regardless of activity."],
+            ["Session.DisableSessionCookieSecure (false)", "Zero value keeps Secure on session, CSRF, and GET-redirect OAuth state cookies (SameSite=None OAuth state cookies always stay Secure); true is for plain-HTTP local dev only."],
+            ["Session.CookiePath (\"/\")", "Cookie Path for the session; it must cover the mounted /auth family. / and /auth are accepted; narrower values such as /auth/oauth are rejected with autherr.ErrSessionCookiePathInvalid."],
+            ["CSRF.CookieMaxAge (24h)", "Lifetime of the Double Submit CSRF cookie."],
+            ["Password.DisableEmailVerification (false)", "Zero value requires verified email for password login; unverified credentials yield no session. Set true to opt out (honored, logs a warning)."],
           ]}
         />
         <Code
           code={`// Shorten idle windows on shared devices; keep the absolute cap.
-cfg.SessionIdleTimeout = 15 * time.Minute
-cfg.SessionAbsoluteMaxAge = 12 * time.Hour`}
+cfg.Session.IdleTimeout = 15 * time.Minute
+cfg.Session.AbsoluteMaxAge = 12 * time.Hour`}
         />
         <Callout variant="warning" title="Migrating from a narrower cookie path">
           <p>
             A deployment that previously set a narrower{" "}
-            <code className="font-mono text-[13px] text-zinc-200">SessionCookiePath</code>{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Session.CookiePath</code>{" "}
             must expire the old cookie at its previous{" "}
             <code className="font-mono text-[13px] text-zinc-200">Path</code>{" "}
             (and{" "}
             <code className="font-mono text-[13px] text-zinc-200">Domain</code>,
             if set) or change{" "}
-            <code className="font-mono text-[13px] text-zinc-200">SessionCookieName</code>.
+            <code className="font-mono text-[13px] text-zinc-200">Session.CookieName</code>.
             Otherwise the more-specific stale cookie shadows the new one on that
             route family until it expires.
           </p>
@@ -188,7 +188,7 @@ cfg.SessionAbsoluteMaxAge = 12 * time.Hour`}
           (and{" "}
           <code className="font-mono text-[13px] text-zinc-200">ValidateForExternalStore</code>{" "}
           when using an external{" "}
-          <code className="font-mono text-[13px] text-zinc-200">db.Store</code>
+          <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>
           ), mapping to{" "}
           <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>.
           Unknown{" "}
@@ -209,7 +209,16 @@ cfg.SessionAbsoluteMaxAge = 12 * time.Hour`}
           <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>,
           and a{" "}
           <code className="font-mono text-[13px] text-zinc-200">RequestTimeout</code>{" "}
-          outside 1s-60s fails validation too. Redact connection strings in diagnostics with{" "}
+          outside 1s-60s fails validation too. Rate-limit windows and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">RateLimit.CleanupTick</code>{" "}
+          reject negative values with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr.ErrRateLimitWindowInvalid</code>{" "}
+          (<code className="font-mono text-[13px] text-zinc-200">
+            &quot;rate limit window and cleanup tick cannot be negative&quot;
+          </code>
+          ); zero values select defaults of <code className="font-mono text-[13px] text-zinc-200">15m</code>{" "}
+          windows and a <code className="font-mono text-[13px] text-zinc-200">5m</code>{" "}
+          cleanup tick. Redact connection strings in diagnostics with{" "}
           <code className="font-mono text-[13px] text-zinc-200">config.RedactURL</code>:
         </p>
         <Code

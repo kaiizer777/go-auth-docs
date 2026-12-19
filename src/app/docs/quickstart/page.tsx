@@ -11,8 +11,8 @@ export default function Quickstart() {
       />
       <Section title="Install">
         <Code
-          code={`go get github.com/kaiizer777/go-auth@v0.6.0
-go get github.com/kaiizer777/go-auth/db/gorm@v0.6.0`}
+          code={`go get github.com/kaiizer777/go-auth@v0.7.0
+go get github.com/kaiizer777/go-auth/db/gorm@v0.7.0`}
           lang="sh"
         />
       </Section>
@@ -39,7 +39,7 @@ if err != nil {
     log.Fatal(err)
 }
 defer auth.Close()
-http.ListenAndServe(":8080", auth.Handler)`}
+http.ListenAndServe(":8080", auth.Handler())`}
         />
       </Section>
       <Section title="First requests">
@@ -67,7 +67,7 @@ curl -s -b cookies.txt -X POST localhost:8080/auth/signup \\
               code: `// Signup dispatches the verification email off the request path and
 // returns the created profile view.
 if _, err := svc.Signup(ctx, auth.SignupRequest{Email: "you@example.com", Password: "correct horse staple long enough"}); err != nil {
-    autherr.WriteHTTP(w, err) // e.g. autherr.CodeInvalidEmail → 400
+    autherr.WriteJSON(w, err) // e.g. autherr.CodeInvalidEmail → 400
     return
 }`,
             },

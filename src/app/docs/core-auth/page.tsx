@@ -39,14 +39,14 @@ export default function CoreAuth() {
           code={`// POST /auth/verify — single-use: the token is consumed
 // with a DELETE on its SHA-256 digest, so replay fails.
 if _, err := svc.VerifyEmail(ctx, auth.VerifyEmailRequest{Token: token}); err != nil {
-    autherr.WriteHTTP(w, err) // invalid or expired token → 400
+    autherr.WriteJSON(w, err) // invalid or expired token → 400
     return
 }
 
 // POST /auth/password/reset — consumes the token, sets the new
 // password, and purges every other outstanding reset token.
 if _, err := svc.ResetPassword(ctx, auth.PasswordResetConfirmRequest{Token: token, NewPassword: newPassword}); err != nil {
-    autherr.WriteHTTP(w, err) // invalid token or password policy failure → 400
+    autherr.WriteJSON(w, err) // invalid token or password policy failure → 400
     return
 }`}
         />
@@ -72,10 +72,10 @@ if _, err := svc.ResetPassword(ctx, auth.PasswordResetConfirmRequest{Token: toke
           Email verification is required for password login by default:{" "}
           <code className="font-mono text-[13px] text-zinc-200">DefaultConfig()</code>{" "}
           sets{" "}
-          <code className="font-mono text-[13px] text-zinc-200">RequireEmailVerification: true</code>
+          <code className="font-mono text-[13px] text-zinc-200">Password.DisableEmailVerification: false</code>
           , so a correct password on an unverified account still yields no
           session. Setting it to{" "}
-          <code className="font-mono text-[13px] text-zinc-200">false</code>{" "}
+          <code className="font-mono text-[13px] text-zinc-200">true</code>{" "}
           opts out and is honored, but logs a warning at startup.
         </p>
       </Section>
@@ -84,7 +84,7 @@ if _, err := svc.ResetPassword(ctx, auth.PasswordResetConfirmRequest{Token: toke
           code={`// POST /auth/password/reset-request — always 200, even for unknown
 // addresses. Dispatch happens only when the account exists.
 if err := svc.RequestPasswordReset(ctx, auth.PasswordResetRequest{Email: email}); err != nil {
-    autherr.WriteHTTP(w, err) // transport failure only; unknown email still 200
+    autherr.WriteJSON(w, err) // transport failure only; unknown email still 200
     return
 }
 // Response shape is identical either way: no oracle for attackers.`}
@@ -95,13 +95,13 @@ if err := svc.RequestPasswordReset(ctx, auth.PasswordResetRequest{Email: email})
           code={`// Signup dispatches the verification email asynchronously via the
 // configured dispatcher and returns the created profile view.
 if _, err := svc.Signup(ctx, auth.SignupRequest{Email: email, Password: password}); err != nil {
-    autherr.WriteHTTP(w, err) // e.g. autherr.CodeInvalidEmail, blocklist hits → 400
+    autherr.WriteJSON(w, err) // e.g. autherr.CodeInvalidEmail, blocklist hits → 400
 }
 
 // Login verifies credentials; the handler emits a 2FA challenge for TOTP users.
 user, err := svc.Login(ctx, auth.LoginRequest{Email: email, Password: password})
 if err != nil {
-    autherr.WriteHTTP(w, err) // invalid credentials → 401, timing-equalized
+    autherr.WriteJSON(w, err) // invalid credentials → 401, timing-equalized
     return
 }
 // TOTP enrolled → handler returns {"two_factor_required": true, ...}; else it mints a session.`}
@@ -121,13 +121,20 @@ if err != nil {
           facade wires services, an async email dispatcher, and HTTP handlers
           from{" "}
           <code className="font-mono text-[13px] text-zinc-200">goauth.NewWithStore(store, cfg, opts...)</code>
-          , validating configuration with{" "}
+          , where{" "}
+          <code className="font-mono text-[13px] text-zinc-200">store</code> is
+          a <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>{" "}
+          (a nil store returns <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>;
+          a store missing an enabled feature&apos;s optional capability bundle
+          fails boot with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr.CodeDatabaseError</code>),
+          validating configuration with{" "}
           <code className="font-mono text-[13px] text-zinc-200">cfg.ValidateForExternalStore()</code>.
         </p>
         <KeyTable
           rows={[
-            ["Unexported oauth / totp fields", "Access services via auth.OAuthService() and auth.TOTPService() (replaces Totp() / TotpService())."],
-            ["Fail-closed unconfigured services", "OAuthService() and TOTPService() return fail-closed implementations returning autherr.CodeInvalidConfig instead of nil."],
+            ["Unexported Auth fields", "All Auth fields are unexported in v0.7.0; access via Handler(), AuthService(), SessionService(), UserService(), AuditService(), PasskeyService(), MagicLinkService(), SessionHandler(), OAuthService(), and TOTPService()."],
+            ["Fail-closed unconfigured services", "Every accessor returns a fail-closed stub returning autherr.CodeInvalidConfig instead of nil when unconfigured or disabled (SessionHandler() returns handler.NewSessionHandler(nil, nil))."],
             ["goauth.Option", "Pass WithOAuthProvider(oauth.Provider) or WithOAuthRegistry(oauth.Registry) to NewWithStore."],
           ]}
         />

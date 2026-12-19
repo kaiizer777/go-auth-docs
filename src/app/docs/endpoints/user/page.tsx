@@ -257,18 +257,32 @@ if (res.ok) {
       <Section title="Rate limits">
         <KeyTable
           rows={[
-            ["Two tiers each", "Profile update and account deletion each have a per-user and a per-IP limiter, checked before any store work (handler/user.go:124-143,176-195)."],
+            ["Two tiers each", "Profile update and account deletion each have a per-user and a per-IP limiter, checked before any store work (handler/user.go:106-123,158-175)."],
             ["IP key", "ratelimit.IPKey(ip)."],
-            ["Profile user key", "ratelimit.ProfileUserKey(uid.String()) (handler/user.go:134)."],
-            ["Delete user key", "ratelimit.DeleteUserKey(uid.String()) (handler/user.go:186)."],
+            ["Profile user key", "ratelimit.ProfileUserKey(uid.String()) (handler/user.go:114)."],
+            ["Delete user key", "ratelimit.DeleteUserKey(uid.String()) (handler/user.go:166)."],
             ["Excess", "429 with Retry-After, written by ratelimit.WriteRateLimitError."],
             ["Sources", "CHANGELOG.md:32,44 · the same limiter pattern for session endpoints is at 50."],
           ]}
         />
         <p>
           Limiters are optional: a nil limiter leaves the endpoint unthrottled
-          (handler/user.go:71-73). Wire them with the handler or root options
-          listed in the wiring section.
+          (handler/user.go:65-72). Wire them through{" "}
+          <code className="text-zinc-200">
+            goauth.WithRateLimiters(ratelimit.RateLimiters&#123;Profile,
+            ProfileIP, Delete, DeleteIP&#125;)
+          </code>{" "}
+          or{" "}
+          <code className="text-zinc-200">
+            handler.WithRateLimiters(ratelimit.RateLimiters&#123;Profile,
+            ProfileIP, Delete, DeleteIP&#125;)
+          </code>{" "}
+          (handler/handler.go:196); a standalone{" "}
+          <code className="text-zinc-200">NewUserHandler</code> accepts the{" "}
+          <code className="text-zinc-200">
+            WithUserRateLimiters(ratelimit.RateLimiters) UserOption
+          </code>{" "}
+          helper (handler/user.go:42).
         </p>
       </Section>
 

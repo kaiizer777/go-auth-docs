@@ -67,7 +67,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         href: "/docs/changelog",
         label: "Changelog",
-        blurb: "v0.6.0 breaking changes and migration notes.",
+        blurb: "v0.7.0 breaking changes and migration notes.",
         icon: "clock",
       },
     ],

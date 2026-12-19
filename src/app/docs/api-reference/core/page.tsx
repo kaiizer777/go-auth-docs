@@ -39,15 +39,18 @@ export default function CoreApiReferencePage() {
         <Code
           filename="goauth.go"
           code={`type Auth struct {
-    Handler        http.Handler
-    Auth           auth.Service
-    Session        session.Service
-    SessionHandler *handler.SessionHandler
-    User           user.Service
-    Audit          audit.Service
-    Passkey        *passkey.Service
-    MagicLink      magiclink.Service
-    // oauth and totp are unexported; access via OAuthService() / TOTPService()
+    // All fields are unexported in v0.7.0; use the fail-closed accessors below.
+    store          db.CoreStore
+    handler        http.Handler
+    authSvc        auth.Service
+    sessionSvc     session.Service
+    userSvc        user.Service
+    auditSvc       audit.Service
+    passkeySvc     passkey.Service
+    magicLinkSvc   magiclink.Service
+    oauth          oauth.Service
+    totp           totp.Service
+    sessionHandler *handler.SessionHandler
 }
 
 type Option func(*options)
@@ -55,21 +58,25 @@ func WithOAuthProvider(p oauth.Provider) Option
 func WithOAuthRegistry(r oauth.Registry) Option
 func WithHooks(h hooks.Hooks) Option
 func WithHookMode(m hooks.Mode) Option
-func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, error)`}
+func WithRateLimiters(l ratelimit.RateLimiters) Option
+func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth, error)
+
+// github.com/google/uuid (uuid.UUID v1.6.0) is the committed v1 identifier
+// type; uuid.Nil is the unset sentinel.`}
         />
 
         <KeyTable
           rows={[
             [
               "NewWithStore(store, cfg, opts...)",
-              "Validates config via ValidateForExternalStore(), wires auth, session, oauth, totp, rate limiters, email.AsyncDispatcher, and Handler on a db.Store (rejects nil store with autherr.CodeDatabaseError).",
+              "Validates config via ValidateForExternalStore(), wires auth, session, oauth, totp, rate limiters, email.AsyncDispatcher, and Handler on a db.CoreStore. A nil store returns autherr.CodeInvalidConfig; a store missing an optional capability bundle (db.AuditStore, db.AccountStore, db.PasskeyStore, db.Store for OAuth, db.TwoFactorStore, db.MagicLinkBackingStore) fails boot with autherr.CodeDatabaseError.",
             ],
             [
               "Close() error",
               "Idempotent shutdown: stops limiter cleanup goroutines, drains emailDispatcher, drains the hook dispatcher, and closes the store.",
             ],
             [
-              "Store() db.Store",
+              "Store() db.CoreStore",
               "Returns the underlying storage abstraction (nil-safe on receiver).",
             ],
             [
@@ -81,40 +88,52 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
               "Double Submit Cookie CSRF middleware bound to cfg (Bearer requests exempt).",
             ],
             [
+              "Handler() http.Handler",
+              "Returns the root HTTP handler, or a fail-closed unconfiguredHandler returning autherr.CodeInvalidConfig (errAuthNotConfigured).",
+            ],
+            [
+              "AuthService() auth.Service",
+              "Returns the core auth.Service, or a fail-closed unconfiguredAuthService returning autherr.CodeInvalidConfig (errAuthNotConfigured).",
+            ],
+            [
               "SessionService() session.Service",
-              "Returns the configured session.Service.",
+              "Returns the configured session.Service, or a fail-closed unconfiguredSessionService returning autherr.CodeInvalidConfig (errSessionNotConfigured). On HTTP GetCurrentSession, the missing-context guard returns ErrSessionNotFound before the stub; Logout and ListSessions reach the stub and return the unconfigured error.",
             ],
             [
-              "User user.Service",
-              "Self-service profile and account lifecycle service.",
+              "SessionHandler() *handler.SessionHandler",
+              "Returns the HTTP handler for session management, or a fail-closed handler.NewSessionHandler(nil, nil) when unconfigured. Unconfigured Logout and InvalidateAllSessions return 500 CodeInvalidConfig (InvalidateAllSessions checks userID == uuid.Nil → ErrSessionNotFound first; ListSessions returns 500 CodeInternalError after its missing-user check). A configured handler clears session and CSRF cookies and returns 200 when no session is present.",
             ],
             [
-              "Audit audit.Service",
-              "Security audit log service.",
+              "UserService() user.Service",
+              "Returns the self-service user.Service, or a fail-closed unconfiguredUserService returning autherr.CodeInvalidConfig (errUserNotConfigured).",
             ],
             [
-              "Passkey *passkey.Service",
-              "WebAuthn / passkey service; nil when WebAuthn is disabled.",
+              "AuditService() audit.Service",
+              "Returns the security audit.Service, or a fail-closed unconfiguredAuditService returning autherr.CodeInvalidConfig (errAuditNotConfigured).",
             ],
             [
-              "MagicLink magiclink.Service",
-              "Passwordless magic link service; nil when disabled.",
+              "PasskeyService() passkey.Service",
+              "Returns the WebAuthn / passkey.Service, or a fail-closed unconfiguredPasskeyService returning autherr.CodeInvalidConfig (errPasskeyNotConfigured) when disabled.",
             ],
             [
-              "Root limiter options",
-              "WithResendRateLimiters, WithProfileRateLimiters, WithDeleteRateLimiters, WithSessionRateLimiters, WithLogoutRateLimiters, WithPasskeyRegisterRateLimiters, WithAuditRateLimiters, plus their ...IP... variants, supply custom per-endpoint limiters; see /docs/rate-limiting for the full matrix.",
+              "MagicLinkService() magiclink.Service",
+              "Returns the passwordless magiclink.Service, or a fail-closed unconfiguredMagicLinkService returning autherr.CodeInvalidConfig (errMagicLinkNotConfigured) when disabled.",
+            ],
+            [
+              "WithRateLimiters(l ratelimit.RateLimiters) Option",
+              "Supplies custom limiters for the 24 ratelimit.RateLimiters fields (Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend, ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP, Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP, PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP). Non-nil fields overwrite; repeated calls compose field by field; nil and typed-nil fields leave the prior value (library default when unset). Custom limiters are caller-owned; see /docs/rate-limiting.",
             ],
             [
               "OAuthService() oauth.Service",
-              "Returns the configured oauth.Service, or a fail-closed unconfigured implementation returning autherr.CodeInvalidConfig.",
+              "Returns the configured oauth.Service, or a fail-closed unconfiguredOAuthService returning autherr.CodeInvalidConfig (errOAuthNotConfigured).",
             ],
             [
               "TOTPService() totp.Service",
-              "Returns the configured totp.Service, or a fail-closed unconfigured implementation returning autherr.CodeInvalidConfig.",
+              "Returns the configured totp.Service, or a fail-closed unconfiguredTOTPService returning autherr.CodeInvalidConfig (errTOTPNotConfigured).",
             ],
             [
               "PurgeExpiredSessions(ctx) (int64, error)",
-              "Deletes sessions past absolute or idle expiry across all users.",
+              "Deletes sessions past absolute or idle expiry across all users; returns (0, errSessionNotConfigured) on a nil receiver or unconfigured sessionSvc.",
             ],
             [
               "EmailDispatcher() email.Dispatcher",
@@ -145,7 +164,7 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
           rows={[
             [
               "Config",
-              "Top-level runtime configuration: DatabaseType, DatabaseURL, BaseURL, Argon2, OAuth, TOTP, SecurityHeaders, session, cookie, CORS, rate-limit, and email settings.",
+              "Top-level runtime configuration with nested Password, Session, CSRF, and RateLimit groups, plus DatabaseType, DatabaseURL, BaseURL, Argon2, OAuth, TOTP, SecurityHeaders, CORS, and email settings.",
             ],
             [
               "Argon2Config",
@@ -153,18 +172,18 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
             ],
             [
               "ProviderConfig",
-              "Per-provider OAuth credentials (ClientID, ClientSecret, RedirectURL, Scopes, Enabled), Apple keys (TeamID, KeyID, PrivateKey), Entra Tenant (mandatory when enabled)/TrustedTenants/JWKSCacheTTL, and Facebook GraphVersion/AssertEmailVerified.",
+              "Per-provider OAuth credentials (ClientID, ClientSecret with json:\"-\", RedirectURL, Scopes, Enabled) and nested provider structs: Apple (AppleConfig: TeamID, KeyID, PrivateKey with json:\"-\"), Entra (EntraConfig: Tenant, TrustedTenants, JWKSCacheTTL), and Facebook (FacebookProviderConfig: GraphVersion, AssertEmailVerified).",
             ],
             [
               "OAuthConfig",
-              "Providers map, typed provider sections (Microsoft, Facebook, Discord, X), StateCookieName, StateCookiePath, StateTTL, StateSecret (min 32 bytes), TokenKEK, CallbackBaseURL, StateCookieSameSite. StateCookiePath follows the same cover-/auth rule as SessionCookiePath and fails with autherr.ErrOAuthStateCookiePathInvalid.",
+              "Providers map, typed provider sections (Microsoft, Facebook, Discord, X), StateCookieName, StateCookiePath, StateTTL, StateSecret (min 32 bytes), TokenKEK, CallbackBaseURL, StateCookieSameSite. StateCookiePath follows the same cover-/auth rule as Session.CookiePath and fails with autherr.ErrOAuthStateCookiePathInvalid.",
             ],
             [
               "RequestTimeout (30s)",
               "Per-request execution deadline in the default handler chain. Zero resolves to the 30s default, the accepted range is 1s-60s, and the guard cannot be disabled by configuration. Expiry produces a 503 timeout response.",
             ],
             [
-              "SessionCookiePath (\"/\")",
+              "Session.CookiePath (\"/\")",
               "Cookie Path for the session; must cover the mounted /auth family. / and /auth are accepted; narrower values such as /auth/oauth are rejected with autherr.ErrSessionCookiePathInvalid.",
             ],
             [
@@ -181,7 +200,7 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
             ],
             [
               "SecurityHeadersConfig",
-              "FrameOptions (\"DENY\"/\"SAMEORIGIN\"), ReferrerPolicy, ContentSecurityPolicy, HSTSMaxAge, EnableHSTS, HSTSIncludeSubdomains, HSTSPreload.",
+              "FrameOptions (\"DENY\"/\"SAMEORIGIN\"), ReferrerPolicy, ContentSecurityPolicy, HSTSMaxAge, DisableHSTS (false emits HSTS), DisableHSTSIncludeSubdomains (false emits includeSubDomains), HSTSPreload.",
             ],
             [
               "DatabaseType*",
@@ -217,6 +236,9 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
         <Callout variant="security" title="slog.LogValuer & Stringer redaction">
           <p>
             <code className="font-mono text-[12px]">ProviderConfig</code>,{" "}
+            <code className="font-mono text-[12px]">AppleConfig</code>,{" "}
+            <code className="font-mono text-[12px]">EntraConfig</code>,{" "}
+            <code className="font-mono text-[12px]">FacebookProviderConfig</code>,{" "}
             <code className="font-mono text-[12px]">OAuthConfig</code>, and{" "}
             <code className="font-mono text-[12px]">TOTPConfig</code> implement{" "}
             <code className="font-mono text-[12px]">slog.LogValuer</code> (
@@ -230,7 +252,13 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
             <code className="font-mono text-[12px]">EncryptionKey</code>,{" "}
             <code className="font-mono text-[12px]">Keyring</code>) render as{" "}
             <code className="font-mono text-[12px]">[REDACTED]</code> when
-            non-empty.
+            non-empty. Additionally,{" "}
+            <code className="font-mono text-[12px]">ProviderConfig.ClientSecret</code>{" "}
+            and{" "}
+            <code className="font-mono text-[12px]">AppleConfig.PrivateKey</code>{" "}
+            carry{" "}
+            <code className="font-mono text-[12px]">{"`json:\"-\"`"}</code> tags
+            so they are excluded from JSON serialization.
           </p>
         </Callout>
       </Section>
@@ -281,7 +309,7 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
 
         <KeyTable
           rows={[
-            ["WithStore(store)", "Sets Pinger if not already set (pure assembler; does not construct services)."],
+            ["WithStore(pinger Pinger)", "Accepts handler.Pinger and sets it when no Pinger is already attached (pure assembler; does not construct services)."],
             [
               "WithPinger(pinger Pinger)",
               "Attaches a Pinger for /health database checks.",
@@ -299,24 +327,12 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
               "Attaches an OAuthService and OAuthRegistry.",
             ],
             [
-              "WithRateLimiters(login, reset, signup)",
-              "Attaches account-tier ratelimit.RateLimiter instances.",
-            ],
-            [
-              "WithIPRateLimiters(loginIP, resetIP, signupIP)",
-              "Attaches IP-tier ratelimit.RateLimiter instances.",
-            ],
-            [
-              "WithOAuthIPLimiters(oauthIP)",
-              "Attaches an IP-tier ratelimit.RateLimiter for OAuth initiate/callback routes.",
+              "WithRateLimiters(l ratelimit.RateLimiters)",
+              "Configures custom limiters for the 24 fields (Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend, ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP, Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP, PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP). Every field is assigned, so a second call wholly replaces the first; nil fields leave the matching endpoint unthrottled (nil Session/SessionIP keep a pre-attached SessionHandler's limiters).",
             ],
             [
               "WithTOTPService(svc)",
               "Attaches a totp.Service to Handler.",
-            ],
-            [
-              "WithTOTPLimiter(limiter)",
-              "Accepts a ratelimit.RateLimiter for TOTP verification routes.",
             ],
             [
               "RequestTimeout(d)",
@@ -324,11 +340,11 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
             ],
             [
               "NewUserHandler(svc, resolver, opts...)",
-              "0.6.0 removed the config.Config parameter; resolver may be nil (socket peer). Options: WithUserConfig, WithUserProfileLimiters, WithUserProfileIPLimiters, WithUserDeleteLimiters, WithUserDeleteIPLimiters. It passes the resolved client IP and user agent into user.Service.UpdateProfile / DeleteAccount, whose signatures gained those parameters in 0.6.0; profile responses carry Cache-Control: no-store.",
+              "0.6.0 removed the config.Config parameter; resolver may be nil (socket peer). Options: WithUserConfig and WithUserRateLimiters (handler/user.go:33,42). It passes the resolved client IP and user agent into user.Service.UpdateProfile / DeleteAccount, whose signatures gained those parameters in 0.6.0; profile responses carry Cache-Control: no-store.",
             ],
             [
               "NewAuditHandler(svc, opts...)",
-              "0.6.0 removed the config.Config parameter. Options: WithAuditHandlerIPResolver, WithAuditHandlerLimiters, WithAuditHandlerIPLimiters.",
+              "0.6.0 removed the config.Config parameter. Options: WithAuditHandlerIPResolver and WithAuditHandlerRateLimiters (handler/audit.go:28,37).",
             ],
             [
               "WithUserService(us)",
@@ -340,7 +356,7 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
             ],
             [
               "WithPasskeyService(ps)",
-              "Attaches a *passkey.Service for the WebAuthn / passkey routes.",
+              "Attaches a passkey.Service interface implementation for the WebAuthn / passkey routes.",
             ],
             [
               "WithMagicLinkService(svc)",
@@ -353,10 +369,6 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
             [
               "WithHookDispatcher(d)",
               "Injects a *hooks.Dispatcher for lifecycle hook callbacks.",
-            ],
-            [
-              "Dedicated limiter options",
-              "WithResendLimiters, WithProfileLimiters, WithDeleteLimiters, WithSessionLimiters, WithLogoutLimiters, WithPasskeyRegisterLimiters, WithAuditLimiters, WithMagicLinkLimiters, and their IP-tier variants; see /docs/rate-limiting.",
             ],
           ]}
         />
@@ -388,10 +400,6 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
               "SessionIDFromContext(ctx) (uuid.UUID, bool)",
               "Extracts authenticated session UUID; returns false if missing or uuid.Nil.",
             ],
-            [
-              "RawSessionIDFromContext(ctx) (string, bool)",
-              "Extracts the raw session token stored under an unexported redactedToken wrapper.",
-            ],
           ]}
         />
 
@@ -401,9 +409,12 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
             transport binding (cookie sessions only via cookie; bearer sessions
             only via{" "}
             <code className="font-mono text-[12px]">Authorization: Bearer</code>)
-            and stores the raw token in context as{" "}
-            <code className="font-mono text-[12px]">redactedToken</code> so
-            dumping context values does not leak raw tokens.{" "}
+            and never exposes raw session tokens via request-context accessors
+            (in v0.7.0,{" "}
+            <code className="font-mono text-[12px]">RawSessionIDFromContext</code>{" "}
+            was removed; use{" "}
+            <code className="font-mono text-[12px]">SessionIDFromContext</code>{" "}
+            for the session UUID).{" "}
             <code className="font-mono text-[12px]">SecurityHeaders</code> locks
             baseline headers at write time;{" "}
             <code className="font-mono text-[12px]">Recovery</code> catches
@@ -461,7 +472,9 @@ func New(code Code, message string, cause error) *Error
 func Wrap(cause error, defaultCode Code, message string) error
 func WrapOverride(cause error, code Code, message string) error
 func WriteJSON(w http.ResponseWriter, err error)
-func WriteHTTP(w http.ResponseWriter, err error)`}
+
+// (*Error)(nil).HTTPStatus() returns 500 (http.StatusInternalServerError).
+// WriteJSON(w, nil) writes 500 with {"code":"INTERNAL_ERROR","message":"internal server error"}.`}
         />
 
         <EndpointTable
@@ -534,9 +547,7 @@ func WriteHTTP(w http.ResponseWriter, err error)`}
 
         <Callout variant="warning" title="Wire sanitization rules in WriteJSON">
           <p>
-            <code className="font-mono text-[12px]">WriteJSON</code> (and its
-            alias <code className="font-mono text-[12px]">WriteHTTP</code>)
-            normalizes{" "}
+            <code className="font-mono text-[12px]">WriteJSON</code> normalizes{" "}
             <code className="font-mono text-[12px]">SESSION_NOT_FOUND</code> and{" "}
             <code className="font-mono text-[12px]">SESSION_EXPIRED</code> to{" "}
             <code className="font-mono text-[12px]">SESSION_INVALID</code> (401)
@@ -560,6 +571,41 @@ func WriteHTTP(w http.ResponseWriter, err error)`}
             while its <code className="font-mono text-[12px]">code</code> field
             is{" "}
             <code className="font-mono text-[12px]">INTERNAL_ERROR</code>.
+          </p>
+        </Callout>
+
+        <Callout
+          variant="warning"
+          title="Fail-closed nil receivers & removed v0.7.0 aliases"
+        >
+          <p>
+            <code className="font-mono text-[12px]">(*Error)(nil).HTTPStatus()</code>{" "}
+            returns <code className="font-mono text-[12px]">500</code> (
+            <code className="font-mono text-[12px]">
+              http.StatusInternalServerError
+            </code>
+            , previously <code className="font-mono text-[12px]">200</code>).
+            Calling <code className="font-mono text-[12px]">WriteJSON(w, nil)</code>{" "}
+            substitutes{" "}
+            <code className="font-mono text-[12px]">
+              New(CodeInternalError, &quot;internal server error&quot;, nil)
+            </code>{" "}
+            and writes <code className="font-mono text-[12px]">500</code> with
+            the sanitized envelope (previously <code className="font-mono text-[12px]">200</code>{" "}
+            with an empty body). <code className="font-mono text-[12px]">autherr.WriteHTTP</code>{" "}
+            was removed; serialize with{" "}
+            <code className="font-mono text-[12px]">WriteJSON</code>.
+          </p>
+          <p>
+            The duplicate alias sentinels were removed in v0.7.0:{" "}
+            <code className="font-mono text-[12px]">ErrInvalidCookieName</code> →{" "}
+            <code className="font-mono text-[12px]">ErrSessionCookieNameInvalid</code>,{" "}
+            <code className="font-mono text-[12px]">ErrInvalidCookiePath</code> →{" "}
+            <code className="font-mono text-[12px]">ErrSessionCookiePathInvalid</code>,{" "}
+            <code className="font-mono text-[12px]">ErrInvalidCookieDomain</code> →{" "}
+            <code className="font-mono text-[12px]">ErrSessionCookieDomainInvalid</code>,{" "}
+            and <code className="font-mono text-[12px]">ErrInvalidSession</code> →{" "}
+            <code className="font-mono text-[12px]">ErrSessionInvalid</code>.
           </p>
         </Callout>
 
@@ -691,7 +737,7 @@ func (d *Dispatcher) OnMagicLinkFailed(ctx context.Context, e Event) error // ho
         />
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the
-          package exports none at v0.6.0. There is also no hooks config
+          package exports none at v0.7.0. There is also no hooks config
           struct: mode and timeout are constructor arguments to{" "}
           <code>NewDispatcher</code> (hooks/dispatcher.go:31-46).
         </p>

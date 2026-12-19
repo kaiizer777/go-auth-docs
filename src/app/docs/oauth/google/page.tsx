@@ -43,7 +43,7 @@ export default function GoogleOAuthPage() {
         <KeyTable
           rows={[
             ["ClientID", "Google OAuth 2.0 client ID from Google Cloud Console."],
-            ["ClientSecret", "Google OAuth 2.0 client secret (redacted via slog.LogValuer)."],
+            ["ClientSecret", "Google OAuth 2.0 client secret (json:\"-\" and redacted via slog.LogValuer)."],
             ["RedirectURL", "Exact registered callback URL (/auth/oauth/google/callback)."],
             ["Scopes", "Optional override; defaults to openid, email, profile."],
             ["Enabled", "bool; set true to enable the provider."],

@@ -97,7 +97,7 @@ export default function OAuth() {
 	Providers: map[string]config.ProviderConfig{
 		"google": {
 			ClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
-			ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"), // redacted via slog.LogValuer
+			ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"), // json:"-" and redacted via slog.LogValuer
 			RedirectURL:  "https://app.example.com/auth/oauth/google/callback",
 		},
 	},
@@ -466,7 +466,12 @@ export function OAuthButtons({ linkMode = false }: { linkMode?: boolean }) {
           <p>
             Client secrets, app secrets, <code>StateSecret</code>,{" "}
             <code>TokenKEK</code>, and provider tokens are redacted via{" "}
-            <code>slog.LogValuer</code> across all adapters.
+            <code>slog.LogValuer</code> (<code>LogValue()</code>) across{" "}
+            <code>ProviderConfig</code>, <code>AppleConfig</code>,{" "}
+            <code>EntraConfig</code>, and <code>FacebookProviderConfig</code>;{" "}
+            <code>ProviderConfig.ClientSecret</code> and{" "}
+            <code>AppleConfig.PrivateKey</code> also carry{" "}
+            <code>{`json:"-"`}</code> tags.
           </p>
         </Callout>
       </Section>
