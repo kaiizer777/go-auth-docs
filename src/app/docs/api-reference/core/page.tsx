@@ -65,11 +65,32 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
 // type; uuid.Nil is the unset sentinel.`}
         />
 
+        <p>
+          The service and handler accessors below (goauth.go:717-803) return
+          non-nil fail-closed stubs when{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Auth</code> is
+          nil or the underlying field is nil.{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Store()</code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            EmailDispatcher()
+          </code>{" "}
+          return nil when unset, and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            PurgeExpiredSessions
+          </code>{" "}
+          returns{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            (0, errSessionNotConfigured)
+          </code>
+          .
+        </p>
+
         <KeyTable
           rows={[
             [
               "NewWithStore(store, cfg, opts...)",
-              "Validates config via ValidateForExternalStore(), wires auth, session, oauth, totp, rate limiters, email.AsyncDispatcher, and Handler on a db.CoreStore. A nil store returns autherr.CodeInvalidConfig; a store missing an optional capability bundle (db.AuditStore, db.AccountStore, db.PasskeyStore, db.Store for OAuth, db.TwoFactorStore, db.MagicLinkBackingStore) fails boot with autherr.CodeDatabaseError.",
+              "Validates config via ValidateForExternalStore(), wires auth, session, oauth, totp, rate limiters, email.AsyncDispatcher, and Handler on a db.CoreStore. A nil store returns autherr.CodeInvalidConfig.",
             ],
             [
               "Close() error",
@@ -97,7 +118,7 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
             ],
             [
               "SessionService() session.Service",
-              "Returns the configured session.Service, or a fail-closed unconfiguredSessionService returning autherr.CodeInvalidConfig (errSessionNotConfigured). On HTTP GetCurrentSession, the missing-context guard returns ErrSessionNotFound before the stub; Logout and ListSessions reach the stub and return the unconfigured error.",
+              "Returns the configured session.Service, or a fail-closed unconfiguredSessionService returning autherr.CodeInvalidConfig (errSessionNotConfigured).",
             ],
             [
               "SessionHandler() *handler.SessionHandler",
@@ -121,7 +142,7 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
             ],
             [
               "WithRateLimiters(l ratelimit.RateLimiters) Option",
-              "Supplies custom limiters for the 24 ratelimit.RateLimiters fields (Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend, ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP, Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP, PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP). Non-nil fields overwrite; repeated calls compose field by field; nil and typed-nil fields leave the prior value (library default when unset). Custom limiters are caller-owned; see /docs/rate-limiting.",
+              "Supplies custom limiters for the 24 ratelimit.RateLimiters fields.",
             ],
             [
               "OAuthService() oauth.Service",
@@ -141,6 +162,199 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
             ],
           ]}
         />
+
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            SessionService()
+          </code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            SessionHandler()
+          </code>{" "}
+          guard unconfigured sessions differently:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            HTTP{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Logout</code>{" "}
+            is{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              SessionHandler.Logout
+            </code>
+            , whose nil-service guard returns{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              500 INVALID_CONFIG
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">
+              autherr.CodeInvalidConfig
+            </code>
+            ) directly (handler/session.go:153-157); the Go error message is{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              session service unconfigured
+            </code>
+            , wire-sanitized by{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WriteJSON
+            </code>{" "}
+            to{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              internal server error
+            </code>
+            .{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              session.Service
+            </code>{" "}
+            has no{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Logout</code>{" "}
+            method (session/session.go:22-37), so it never reaches{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              unconfiguredSessionService
+            </code>
+            .
+          </li>
+          <li>
+            Only the service call{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              SessionService().ListSessions(...)
+            </code>{" "}
+            reaches{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              unconfiguredSessionService
+            </code>{" "}
+            and returns{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              errSessionNotConfigured
+            </code>{" "}
+            (goauth.go:894-899; every stub method returns that sentinel,
+            goauth.go:874-900). HTTP{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              SessionHandler.ListSessions
+            </code>{" "}
+            has its own nil-service guard returning{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              500 INTERNAL_ERROR
+            </code>{" "}
+            after its missing-user check (handler/session.go:190-201) and never
+            reaches the stub.
+          </li>
+          <li>
+            HTTP{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              GetCurrentSession
+            </code>{" "}
+            returns{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              ErrSessionNotFound
+            </code>{" "}
+            (401) from its missing-context guard before any service call
+            (handler/session.go:136-141);{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WriteJSON
+            </code>{" "}
+            normalizes it to{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              SESSION_INVALID
+            </code>{" "}
+            on the wire.
+          </li>
+        </ul>
+
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            WithRateLimiters
+          </code>{" "}
+          configures the 24{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            ratelimit.RateLimiters
+          </code>{" "}
+          fields:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><code className="font-mono text-[13px] text-zinc-200">Login</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">LoginIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Signup</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">SignupIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Reset</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ResetIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Resend</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ResendIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Profile</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ProfileIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Delete</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">DeleteIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Session</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">SessionIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Logout</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">LogoutIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">OAuthIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">TOTP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">MagicLink</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">MagicLinkIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">PasskeyRegister</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">PasskeyRegisterIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Audit</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">AuditIP</code></li>
+        </ul>
+        <p>
+          Non-nil fields overwrite; repeated calls compose field by field; nil
+          and typed-nil fields leave the prior value (library default when
+          unset). Custom limiters are caller-owned; see /docs/rate-limiting.
+        </p>
+
+        <p>
+          At Auth boot on a non-nil store, two bundle classes are checked
+          (unconditional first, feature-conditional second); a missing required
+          bundle fails boot with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.CodeDatabaseError
+          </code>{" "}
+          and message{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            {"store does not implement db.<Bundle>"}
+          </code>
+          .
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.AuditStore
+            </code>{" "}
+            — checked unconditionally at Auth boot (goauth.go:334-336).
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.AccountStore
+            </code>{" "}
+            — checked unconditionally at Auth boot (goauth.go:343-345).
+          </li>
+        </ul>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.PasskeyStore
+            </code>{" "}
+            when WebAuthn is enabled (goauth.go:354-356).
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.Store
+            </code>{" "}
+            for OAuth when OAuth providers are configured (goauth.go:454-457).
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.TwoFactorStore
+            </code>{" "}
+            when TOTP is configured (goauth.go:473-476).
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.MagicLinkBackingStore
+            </code>{" "}
+            when magic links are enabled (goauth.go:535-538).
+          </li>
+        </ul>
       </Section>
 
       <Section title="config — Configuration & redaction">
