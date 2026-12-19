@@ -691,7 +691,7 @@ func (d *Dispatcher) OnMagicLinkFailed(ctx context.Context, e Event) error // ho
         />
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the
-          package exports none at v0.6.0. There is also no hooks config
+          package exports none at v0.7.0. There is also no hooks config
           struct: mode and timeout are constructor arguments to{" "}
           <code>NewDispatcher</code> (hooks/dispatcher.go:31-46).
         </p>

@@ -451,7 +451,7 @@ func (s *Service) DeleteCredential(ctx context.Context, userID uuid.UUID, credID
         />
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the
-          package exports none at v0.6.0. Failures surface as{" "}
+          package exports none at v0.7.0. Failures surface as{" "}
           <code className="font-mono text-[13px] text-zinc-200">autherr</code>{" "}
           values, and store errors pass through unchanged
           (passkey/service.go:89,93,150,154,183,258,285,316-317).
@@ -540,7 +540,7 @@ func NewService(deps Dependencies) (Service, error)`}
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the{" "}
           <code className="font-mono text-[13px] text-zinc-200">magiclink</code>{" "}
-          package exports none at v0.6.0. Failures surface as{" "}
+          package exports none at v0.7.0. Failures surface as{" "}
           <code className="font-mono text-[13px] text-zinc-200">autherr</code>{" "}
           values instead:
         </p>
@@ -629,7 +629,7 @@ func NewService(store db.Store, auditSvc audit.Service, hookDispatcher *hooks.Di
         />
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the
-          package exports none at v0.6.0. Failures surface as{" "}
+          package exports none at v0.7.0. Failures surface as{" "}
           <code>autherr</code> codes instead:
         </p>
         <KeyTable

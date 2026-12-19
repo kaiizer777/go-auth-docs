@@ -124,7 +124,7 @@ const (
           rows={[
             [
               "RateLimiter",
-              "The rate-limiting contract accepted by handler and root limiter options in 0.6.0; *Limiter implements it.",
+              "The rate-limiting contract accepted by handler and root limiter options in 0.7.0; *Limiter implements it.",
             ],
             [
               "ProxyHeader",
@@ -456,7 +456,7 @@ func NewService(store db.Store) (Service, error)`}
         />
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the
-          package exports none at v0.6.0. Failures surface as{" "}
+          package exports none at v0.7.0. Failures surface as{" "}
           <code>autherr</code> codes instead:
         </p>
         <KeyTable

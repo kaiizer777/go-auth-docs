@@ -238,7 +238,7 @@ if err := store.CreateUser(ctx, u); err != nil {
       <Section title="Hooks">
         <KeyTable
           rows={[
-            ["Sentinel errors", "None at v0.6.0 (API Reference → Core & Config → Hooks)."],
+            ["Sentinel errors", "None at v0.7.0 (API Reference → Core & Config → Hooks)."],
             ["Non-blocking dispatch", "Always returns nil to the auth path; hook errors are logged (hooks/dispatcher.go:58-99,108-111)."],
             ["Blocking dispatch", "Returns the hook error to the caller (hooks/dispatcher.go:58-66,108-111)."],
             ["Panicking hook", "Recovered and converted to an error; blocking mode returns it to the caller (hooks/dispatcher.go:101-107)."],
