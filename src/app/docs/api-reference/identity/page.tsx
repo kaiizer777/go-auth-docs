@@ -83,14 +83,31 @@ func NewWithStore(cfg config.Config, store db.CoreStore, dispatcher EmailDispatc
         />
 
         <Callout variant="note" title="uuid.UUID is the committed v1 identifier type">
-          <p>
-            <code>github.com/google/uuid</code> (<code>uuid.UUID</code>, v1.6.0
-            across all modules) is intentionally retained as the public
-            identifier type for v1; <code>uuid.Nil</code> is the unset sentinel.
-            Plain <code>string</code> and a local newtype were evaluated and
-            rejected; replacing <code>uuid.UUID</code> after v1 would be a
-            breaking API change with no alias or wrapper.
-          </p>
+          <p>The v1 identifier contract:</p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <code className="font-mono text-[12px]">
+                github.com/google/uuid
+              </code>{" "}
+              (
+              <code className="font-mono text-[12px]">uuid.UUID</code>, v1.6.0
+              across all modules) is intentionally retained as the public
+              identifier type for v1.
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">uuid.Nil</code> is the
+              unset sentinel.
+            </li>
+            <li>
+              Plain <code className="font-mono text-[12px]">string</code> and a
+              local newtype were evaluated and rejected.
+            </li>
+            <li>
+              Replacing{" "}
+              <code className="font-mono text-[12px]">uuid.UUID</code> after v1
+              would be a breaking API change with no alias or wrapper.
+            </li>
+          </ul>
         </Callout>
       </Section>
 
@@ -194,7 +211,7 @@ func RetryAfterFromError(err error) (int, bool)`}
           rows={[
             [
               "NewServiceWithRegistry(store db.Store, ...)",
-              "Constructor still takes the full db.Store; only the unexported initService helper takes db.OAuthStore (oauth/service.go:117,133). A nil store returns autherr.CodeInvalidConfig.",
+              "Constructor still takes the full db.Store.",
             ],
             [
               "Provider",
@@ -234,6 +251,22 @@ func RetryAfterFromError(err error) (int, bool)`}
             ],
           ]}
         />
+
+        <p>
+          Only the unexported{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            initService
+          </code>{" "}
+          helper takes{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            db.OAuthStore
+          </code>{" "}
+          (oauth/service.go:117,133). A nil store returns{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.CodeInvalidConfig
+          </code>
+          .
+        </p>
 
         <Callout variant="security" title="Refresh tokens never leave the library">
           <p>
