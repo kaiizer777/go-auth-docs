@@ -456,11 +456,11 @@ func NewService(
           rows={[
             [
               "Service",
-              "Interface for WebAuthn ceremonies and credential management. Concrete *service is unexported and holds the webauthn instance, config, hook dispatcher, audit service, and optional IP resolver.",
+              "Interface for WebAuthn ceremonies and credential management.",
             ],
             [
               "SetIPResolver",
-              "Method on the unexported *service struct supplying the resolver for the IP recorded in passkey audit events and hook payloads; a nil resolver falls back to r.RemoteAddr.",
+              "Method on the unexported *service struct supplying the resolver for the IP recorded in passkey audit events and hook payloads.",
             ],
             [
               "NewService",
@@ -492,6 +492,18 @@ func NewService(
             ],
           ]}
         />
+        <p>
+          The concrete{" "}
+          <code className="font-mono text-[13px] text-zinc-200">*service</code>{" "}
+          is unexported and holds the{" "}
+          <code className="font-mono text-[13px] text-zinc-200">webauthn</code>{" "}
+          instance, config, hook dispatcher, audit service, and optional IP
+          resolver; a nil resolver falls back to{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            r.RemoteAddr
+          </code>
+          .
+        </p>
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the
           package exports none at v0.7.0. Failures surface as{" "}
@@ -576,10 +588,49 @@ func NewService(deps Dependencies) (Service, error)`}
             ],
             [
               "NewService",
-              "Validates required dependencies with nilcheck.IsNil and returns (Service, error): nil Config, Store (db.MagicLinkBackingStore), or MagicLinkStore return autherr.CodeInvalidConfig; nil SessionSvc or EmailDispatcher return autherr.CodeInternalError. Fails fast instead of returning a half-wired service.",
+              "Validates required dependencies with nilcheck.IsNil and returns (Service, error). Fails fast instead of returning a half-wired service.",
             ],
           ]}
         />
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">NewService</code>{" "}
+          validates required dependencies:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            nil{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Config</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Store</code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.MagicLinkBackingStore
+            </code>
+            ), or{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              MagicLinkStore
+            </code>{" "}
+            return{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              autherr.CodeInvalidConfig
+            </code>
+            .
+          </li>
+          <li>
+            nil{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              SessionSvc
+            </code>{" "}
+            or{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              EmailDispatcher
+            </code>{" "}
+            return{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              autherr.CodeInternalError
+            </code>
+            .
+          </li>
+        </ul>
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the{" "}
           <code className="font-mono text-[13px] text-zinc-200">magiclink</code>{" "}
@@ -619,17 +670,21 @@ func NewService(deps Dependencies) (Service, error)`}
             ],
           ]}
         />
-        <p>
-          Construction adds its own codes:{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            INVALID_CONFIG
-          </code>{" "}
-          for a nil config, store, or magic-link store (65,68,71), and{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            INTERNAL_ERROR
-          </code>{" "}
-          for a nil session service or email dispatcher (74,77).
-        </p>
+        <p>Construction adds its own codes:</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              INVALID_CONFIG
+            </code>{" "}
+            for a nil config, store, or magic-link store (65,68,71).
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              INTERNAL_ERROR
+            </code>{" "}
+            for a nil session service or email dispatcher (74,77).
+          </li>
+        </ul>
         <p>
           Guide: <Link href="/docs/magic-links">Magic links</Link> · Error catalogue:{" "}
           <Link href="/docs/error-reference#magic-link">Error Reference → Magic link</Link>
@@ -669,7 +724,8 @@ func NewService(store db.AccountStore, auditSvc audit.Service, hookDispatcher *h
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the
           package exports none at v0.7.0. Failures surface as{" "}
-          <code>autherr</code> codes instead:
+          <code className="font-mono text-[13px] text-zinc-200">autherr</code>{" "}
+          codes instead:
         </p>
         <KeyTable
           rows={[
