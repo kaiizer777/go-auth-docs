@@ -775,7 +775,7 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
             ],
             [
               "WithRateLimiters(l ratelimit.RateLimiters)",
-              "Configures custom limiters for the 24 fields (Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend, ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP, Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP, PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP). Every field is assigned, so a second call wholly replaces the first; nil fields leave the matching endpoint unthrottled (nil Session/SessionIP keep a pre-attached SessionHandler's limiters).",
+              "Configures custom limiters for the 24 ratelimit.RateLimiters fields.",
             ],
             [
               "WithTOTPService(svc)",
@@ -787,11 +787,11 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
             ],
             [
               "NewUserHandler(svc, resolver, opts...)",
-              "0.6.0 removed the config.Config parameter; resolver may be nil (socket peer). Options: WithUserConfig and WithUserRateLimiters (handler/user.go:33,42). It passes the resolved client IP and user agent into user.Service.UpdateProfile / DeleteAccount, whose signatures gained those parameters in 0.6.0; profile responses carry Cache-Control: no-store.",
+              "0.6.0 removed the config.Config parameter; resolver may be nil (socket peer). It passes the resolved client IP and user agent into user.Service.UpdateProfile / DeleteAccount, whose signatures gained those parameters in 0.6.0; profile responses carry Cache-Control: no-store.",
             ],
             [
               "NewAuditHandler(svc, opts...)",
-              "0.6.0 removed the config.Config parameter. Options: WithAuditHandlerIPResolver and WithAuditHandlerRateLimiters (handler/audit.go:28,37).",
+              "0.6.0 removed the config.Config parameter.",
             ],
             [
               "WithUserService(us)",
@@ -821,6 +821,48 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
         />
 
         <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            WithRateLimiters
+          </code>{" "}
+          configures the 24{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            ratelimit.RateLimiters
+          </code>{" "}
+          fields:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><code className="font-mono text-[13px] text-zinc-200">Login</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">LoginIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Signup</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">SignupIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Reset</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ResetIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Resend</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ResendIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Profile</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ProfileIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Delete</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">DeleteIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Session</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">SessionIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Logout</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">LogoutIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">OAuthIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">TOTP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">MagicLink</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">MagicLinkIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">PasskeyRegister</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">PasskeyRegisterIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Audit</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">AuditIP</code></li>
+        </ul>
+        <p>
+          Every field is assigned, so a second call wholly replaces the first;
+          nil fields leave the matching endpoint unthrottled (nil
+          Session/SessionIP keep a pre-attached SessionHandler's limiters).
+        </p>
+
+        <p>
           <code className="font-mono text-[13px] text-zinc-200">handler.New</code>{" "}
           wraps the mux with{" "}
           <code className="font-mono text-[13px] text-zinc-200">SecurityHeaders</code>,{" "}
@@ -829,6 +871,47 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
           <code className="font-mono text-[13px] text-zinc-200">Recovery</code> in
           that order.
         </p>
+
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            NewUserHandler
+          </code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            NewAuditHandler
+          </code>{" "}
+          accept these options:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              NewUserHandler
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WithUserConfig
+            </code>{" "}
+            and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WithUserRateLimiters
+            </code>{" "}
+            (handler/user.go:33,42).
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              NewAuditHandler
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WithAuditHandlerIPResolver
+            </code>{" "}
+            and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WithAuditHandlerRateLimiters
+            </code>{" "}
+            (handler/audit.go:28,37).
+          </li>
+        </ul>
 
         <h3 className="pt-2 text-sm font-semibold text-zinc-200">
           Context helpers
@@ -851,24 +934,40 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
         />
 
         <Callout variant="note" title="Middleware & context guarantees">
-          <p>
-            <code className="font-mono text-[12px]">RequireAuth</code> enforces
-            transport binding (cookie sessions only via cookie; bearer sessions
-            only via{" "}
-            <code className="font-mono text-[12px]">Authorization: Bearer</code>)
-            and never exposes raw session tokens via request-context accessors
-            (in v0.7.0,{" "}
-            <code className="font-mono text-[12px]">RawSessionIDFromContext</code>{" "}
-            was removed; use{" "}
-            <code className="font-mono text-[12px]">SessionIDFromContext</code>{" "}
-            for the session UUID).{" "}
-            <code className="font-mono text-[12px]">SecurityHeaders</code> locks
-            baseline headers at write time;{" "}
-            <code className="font-mono text-[12px]">Recovery</code> catches
-            panics and writes{" "}
-            <code className="font-mono text-[12px]">INTERNAL_ERROR</code> unless
-            the response is already committed.
-          </p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <code className="font-mono text-[12px]">RequireAuth</code>{" "}
+              enforces transport binding (cookie sessions only via cookie; bearer
+              sessions only via{" "}
+              <code className="font-mono text-[12px]">
+                Authorization: Bearer
+              </code>
+              ).
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">RequireAuth</code> never
+              exposes raw session tokens via request-context accessors (in
+              v0.7.0,{" "}
+              <code className="font-mono text-[12px]">
+                RawSessionIDFromContext
+              </code>{" "}
+              was removed; use{" "}
+              <code className="font-mono text-[12px]">
+                SessionIDFromContext
+              </code>{" "}
+              for the session UUID).
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">SecurityHeaders</code>{" "}
+              locks baseline headers at write time.
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">Recovery</code> catches
+              panics and writes{" "}
+              <code className="font-mono text-[12px]">INTERNAL_ERROR</code>{" "}
+              unless the response is already committed.
+            </li>
+          </ul>
         </Callout>
       </Section>
 
