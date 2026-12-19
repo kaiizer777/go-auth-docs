@@ -961,19 +961,35 @@ svc, err := audit.NewService(nil)
         <h3 className="pt-2 text-sm font-semibold text-zinc-200">
           Minor: uuid.UUID is the intentional v1 identifier type
         </h3>
+        <p>The choice of identifier type for v1 is intentional:</p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>github.com/google/uuid</code> <code>uuid.UUID</code> (v1.6.0
+            across all four modules) is intentionally retained as the public
+            identifier type for v1.
+          </li>
+          <li>
+            <code>uuid.Nil</code> is the unset sentinel: middleware and service
+            guards reject it, and identifiers parsed from untrusted strings
+            must be parsed with <code>uuid.Parse</code> and then checked
+            against <code>uuid.Nil</code>.
+          </li>
+          <li>
+            Plain <code>string</code> was rejected because it erases the typed
+            distinction between identifier fields and ordinary strings and
+            changes Nil parsing semantics.
+          </li>
+          <li>
+            A local newtype was rejected because it would force go-auth to own
+            the New, Parse, String, JSON, and SQL surface.
+          </li>
+          <li>
+            Replacing <code>uuid.UUID</code> in public signatures after v1
+            would be a breaking API change with no alias or wrapper.
+          </li>
+        </ul>
         <p>
-          <code>github.com/google/uuid</code> <code>uuid.UUID</code> (v1.6.0
-          across all four modules) is intentionally retained as the public
-          identifier type for v1. <code>uuid.Nil</code> is the unset sentinel:
-          middleware and service guards reject it, and identifiers parsed from
-          untrusted strings must be parsed with <code>uuid.Parse</code> and
-          then checked against <code>uuid.Nil</code>. Plain <code>string</code>{" "}
-          was rejected because it erases the typed distinction between
-          identifier fields and ordinary strings and changes Nil parsing
-          semantics; a local newtype was rejected because it would force
-          go-auth to own the New, Parse, String, JSON, and SQL surface.
-          Replacing <code>uuid.UUID</code> in public signatures after v1 would
-          be a breaking API change with no alias or wrapper. See the{" "}
+          See the{" "}
           <Link
             href="/docs/faq"
             className="text-zinc-50 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white/60"
@@ -1033,16 +1049,22 @@ _, err := nilAuth.SessionService().ListSessions(ctx, uuid.New())
         <h3 className="pt-2 text-sm font-semibold text-zinc-200">
           Patch 3: autherr nil writers fail closed with 500
         </h3>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>(*autherr.Error).HTTPStatus()</code> on a nil receiver now
+            returns <code>http.StatusInternalServerError</code> (500, previously
+            200).
+          </li>
+          <li>
+            <code>autherr.WriteJSON(w, nil)</code> now substitutes{" "}
+            <code>autherr.New(autherr.CodeInternalError, &quot;internal server
+            error&quot;, nil)</code>{" "}
+            and writes a sanitized 500 response with code{" "}
+            <code>CodeInternalError</code>, instead of a 200 with an empty
+            body.
+          </li>
+        </ul>
         <p>
-          <code>(*autherr.Error).HTTPStatus()</code> on a nil receiver now
-          returns <code>http.StatusInternalServerError</code> (500, previously
-          200). <code>autherr.WriteJSON(w, nil)</code> now substitutes{" "}
-          <code>
-            autherr.New(autherr.CodeInternalError, &quot;internal server
-            error&quot;, nil)
-          </code>{" "}
-          and writes a sanitized 500 response with code{" "}
-          <code>CodeInternalError</code>, instead of a 200 with an empty body.
           Both nil writers fail closed instead of looking successful.
         </p>
         <Code
@@ -1073,19 +1095,25 @@ app.Handler() // method call; Handler is no longer a struct field`}
         <h3 className="pt-2 text-sm font-semibold text-zinc-200">
           Patch 5: Rate-limit window error message matches validation
         </h3>
-        <p>
-          <code>autherr.ErrRateLimitWindowInvalid</code> now reads{" "}
-          <code>
-            &quot;rate limit window and cleanup tick cannot be negative&quot;
-          </code>{" "}
-          (previously{" "}
-          <code>&quot;must be greater than zero&quot;</code>).{" "}
-          <code>Config.Validate()</code> rejects negative window or
-          cleanup-tick values with that error, while zero values still select
-          the defaults: 15m windows and a 5m cleanup tick, with IP maxima
-          derived from the max values. Only zero selects defaults; negative
-          values are rejected.
-        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>autherr.ErrRateLimitWindowInvalid</code> now reads{" "}
+            <code>
+              &quot;rate limit window and cleanup tick cannot be negative&quot;
+            </code>{" "}
+            (previously{" "}
+            <code>&quot;must be greater than zero&quot;</code>).
+          </li>
+          <li>
+            <code>Config.Validate()</code> rejects negative window or
+            cleanup-tick values with that error.
+          </li>
+          <li>
+            Zero values still select the defaults: 15m windows and a 5m cleanup
+            tick, with IP maxima derived from the max values.
+          </li>
+        </ul>
+        <p>Only zero selects defaults; negative values are rejected.</p>
         <Code
           lang="go"
           code={`cfg := config.DefaultConfig()
@@ -1101,20 +1129,28 @@ if err := cfg.Validate(); errors.Is(err, autherr.ErrRateLimitWindowInvalid) {
           Patch 6: Unconfigured SessionHandler logout and invalidation fail
           closed
         </h3>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>Auth.SessionHandler()</code> returns{" "}
+            <code>handler.NewSessionHandler(nil, nil)</code> when{" "}
+            <code>Auth</code> is unconfigured.
+          </li>
+          <li>
+            <code>(*handler.SessionHandler).Logout</code> checks{" "}
+            <code>h.sessionSvc == nil</code> first and fails closed with a 500{" "}
+            <code>CodeInvalidConfig</code> response.
+          </li>
+          <li>
+            <code>InvalidateAllSessions</code> checks{" "}
+            <code>userID == uuid.Nil</code> first (returning{" "}
+            <code>ErrSessionNotFound</code>) and then{" "}
+            <code>h.sessionSvc == nil</code> (returning 500{" "}
+            <code>CodeInvalidConfig</code>).
+          </li>
+        </ul>
         <p>
-          <code>Auth.SessionHandler()</code> returns{" "}
-          <code>handler.NewSessionHandler(nil, nil)</code> when{" "}
-          <code>Auth</code> is unconfigured.{" "}
-          <code>(*handler.SessionHandler).Logout</code> checks{" "}
-          <code>h.sessionSvc == nil</code> first and fails closed with a 500{" "}
-          <code>CodeInvalidConfig</code> response.{" "}
-          <code>InvalidateAllSessions</code> checks{" "}
-          <code>userID == uuid.Nil</code> first (returning{" "}
-          <code>ErrSessionNotFound</code>) and then{" "}
-          <code>h.sessionSvc == nil</code> (returning 500{" "}
-          <code>CodeInvalidConfig</code>). A configured handler still clears
-          the session and CSRF cookies and returns 200 when the request
-          carries no session.
+          A configured handler still clears the session and CSRF cookies and
+          returns 200 when the request carries no session.
         </p>
         <Code
           lang="go"
