@@ -126,34 +126,58 @@ ip := resolver.Resolve(r) // socket peer unless it is a trusted proxy`}
       </Section>
 
       <Section title="Handler Wiring & Custom Backends">
-        <p>
-          Attach dedicated limiters through{" "}
-          <code>ratelimit.RateLimiters</code> with{" "}
-          <code>goauth.WithRateLimiters(l)</code> on the root facade or{" "}
-          <code>handler.WithRateLimiters(l)</code> on the standalone HTTP
-          handler, or implement <code>totp.Limiter</code> for distributed stores
-          such as Redis. <code>handler.New(cfg, svc, opts...)</code> and{" "}
-          <code>handler.NewAuthHandler</code> are pure assemblers returning{" "}
-          <code>*handler.Handler</code> with no <code>error</code> and no{" "}
-          <code>Close()</code> — callers own limiter lifecycles (calling{" "}
-          <code>StartCleanup</code> / <code>Close()</code> on each limiter).
-        </p>
+        <p>Attach dedicated limiters through:</p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>ratelimit.RateLimiters</code> with{" "}
+            <code>goauth.WithRateLimiters(l)</code> on the root facade or{" "}
+            <code>handler.WithRateLimiters(l)</code> on the standalone HTTP
+            handler.
+          </li>
+          <li>
+            <code>totp.Limiter</code> implementations for distributed stores
+            such as Redis.
+          </li>
+          <li>
+            <code>handler.New(cfg, svc, opts...)</code> and{" "}
+            <code>handler.NewAuthHandler</code> as pure assemblers returning{" "}
+            <code>*handler.Handler</code> with no <code>error</code> and no{" "}
+            <code>Close()</code> — callers own limiter lifecycles (calling{" "}
+            <code>StartCleanup</code> / <code>Close()</code> on each limiter).
+          </li>
+        </ul>
         <p>
           <code>ratelimit.RateLimiters</code> has 24 independent{" "}
-          <code>RateLimiter</code> fields. Nil-field behavior differs by layer:{" "}
-          <code>goauth.WithRateLimiters</code> leaves a nil (or typed-nil) field
-          on the library default limiter built from <code>cfg.RateLimit</code>{" "}
-          and the feature config, while <code>handler.WithRateLimiters</code>{" "}
-          leaves a nil field on an unthrottled endpoint. Repeated root calls
-          compose field by field (non-nil fields overwrite); a second{" "}
-          <code>handler.WithRateLimiters</code> call wholly replaces the first
-          except that nil <code>Session</code> / <code>SessionIP</code> values
-          keep a pre-attached <code>SessionHandler</code>&apos;s limiters.
-          Custom limiters are caller-owned: <code>Auth.Close</code> does not
-          close them or stop their cleanup goroutines. Give each field its own
-          limiter instance — sharing one instance merges the two buckets into a
-          single quota.
+          <code>RateLimiter</code> fields:
         </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            Nil-field behavior differs by layer:{" "}
+            <code>goauth.WithRateLimiters</code> leaves a nil (or typed-nil)
+            field on the library default limiter built from{" "}
+            <code>cfg.RateLimit</code> and the feature config, while{" "}
+            <code>handler.WithRateLimiters</code> leaves a nil field on an
+            unthrottled endpoint.
+          </li>
+          <li>
+            Repeated root calls compose field by field (non-nil fields
+            overwrite).
+          </li>
+          <li>
+            A second <code>handler.WithRateLimiters</code> call wholly replaces
+            the first except that nil <code>Session</code> /{" "}
+            <code>SessionIP</code> values keep a pre-attached{" "}
+            <code>SessionHandler</code>&apos;s limiters.
+          </li>
+          <li>
+            Custom limiters are caller-owned: <code>Auth.Close</code> does not
+            close them or stop their cleanup goroutines.
+          </li>
+          <li>
+            Give each field its own limiter instance — sharing one instance
+            merges the two buckets into a single quota.
+          </li>
+        </ul>
         <KeyTable
           rows={[
             ["Login", "Account-tier login limiter."],
@@ -186,8 +210,10 @@ ip := resolver.Resolve(r) // socket peer unless it is a trusted proxy`}
           Each family has its own budget, so traffic on one endpoint cannot
           exhaust another. Passkey login, magic-link, and OAuth two-step flows
           use separate per-step keys, so completing one step does not consume
-          the next step&apos;s quota. Zero-value{" "}
-          <code>Config.RateLimit</code> windows and{" "}
+          the next step&apos;s quota.
+        </p>
+        <p>
+          Zero-value <code>Config.RateLimit</code> windows and{" "}
           <code>CleanupTick</code> select defaults of <code>15m</code> and{" "}
           <code>5m</code> respectively; negative values fail validation with{" "}
           <code>autherr.ErrRateLimitWindowInvalid</code> (
@@ -285,22 +311,51 @@ func (l *RedisTOTPLimiter) Reset(key string) {
         <Callout variant="note" title="Limiter option consolidation in v0.7.0">
           <p>
             The upstream changelog&apos;s &quot;54 rate-limiter options&quot;
-            removed matches the 54 removed <code>func With*</code>
-            declarations: 18 in <code>goauth.go</code> and 36 across the{" "}
-            <code>handler</code> package (19 in <code>handler/handler.go</code>{" "}
-            plus 17 across <code>handler/auth.go</code> (6),{" "}
-            <code>handler/session.go</code> (2), <code>handler/passkey.go</code>{" "}
-            (2), <code>handler/user.go</code> (4), <code>handler/audit.go</code>{" "}
-            (2), and <code>handler/magic_link.go</code> (1)). Replacements:
-            <code>goauth.WithRateLimiters</code>,{" "}
-            <code>handler.WithRateLimiters</code>,{" "}
-            <code>handler.WithAuthRateLimiters</code>,{" "}
-            <code>handler.WithSessionHandlerRateLimiters</code>,{" "}
-            <code>handler.WithPasskeyHandlerRateLimiters</code>,{" "}
-            <code>handler.WithUserRateLimiters</code>,{" "}
-            <code>handler.WithAuditHandlerRateLimiters</code>, and{" "}
-            <code>handler.WithMagicLinkHandlerRateLimiters</code>.
+            removed matches the 54 removed <code>func With*</code>{" "}
+            declarations:
           </p>
+          <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+            <li>
+              18 in <code>goauth.go</code>.
+            </li>
+            <li>
+              36 across the <code>handler</code> package: 19 in{" "}
+              <code>handler/handler.go</code> plus 17 across{" "}
+              <code>handler/auth.go</code> (6),{" "}
+              <code>handler/session.go</code> (2),{" "}
+              <code>handler/passkey.go</code> (2),{" "}
+              <code>handler/user.go</code> (4),{" "}
+              <code>handler/audit.go</code> (2), and{" "}
+              <code>handler/magic_link.go</code> (1).
+            </li>
+          </ul>
+          <p>The eight replacements:</p>
+          <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+            <li>
+              <code>goauth.WithRateLimiters</code>
+            </li>
+            <li>
+              <code>handler.WithRateLimiters</code>
+            </li>
+            <li>
+              <code>handler.WithAuthRateLimiters</code>
+            </li>
+            <li>
+              <code>handler.WithSessionHandlerRateLimiters</code>
+            </li>
+            <li>
+              <code>handler.WithPasskeyHandlerRateLimiters</code>
+            </li>
+            <li>
+              <code>handler.WithUserRateLimiters</code>
+            </li>
+            <li>
+              <code>handler.WithAuditHandlerRateLimiters</code>
+            </li>
+            <li>
+              <code>handler.WithMagicLinkHandlerRateLimiters</code>
+            </li>
+          </ul>
         </Callout>
       </Section>
 
