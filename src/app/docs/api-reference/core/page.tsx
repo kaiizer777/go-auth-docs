@@ -340,11 +340,11 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
             ],
             [
               "NewUserHandler(svc, resolver, opts...)",
-              "0.6.0 removed the config.Config parameter; resolver may be nil (socket peer). Options: WithUserConfig, WithUserProfileLimiters, WithUserProfileIPLimiters, WithUserDeleteLimiters, WithUserDeleteIPLimiters. It passes the resolved client IP and user agent into user.Service.UpdateProfile / DeleteAccount, whose signatures gained those parameters in 0.6.0; profile responses carry Cache-Control: no-store.",
+              "0.6.0 removed the config.Config parameter; resolver may be nil (socket peer). Options: WithUserConfig and WithUserRateLimiters (handler/user.go:33,42). It passes the resolved client IP and user agent into user.Service.UpdateProfile / DeleteAccount, whose signatures gained those parameters in 0.6.0; profile responses carry Cache-Control: no-store.",
             ],
             [
               "NewAuditHandler(svc, opts...)",
-              "0.6.0 removed the config.Config parameter. Options: WithAuditHandlerIPResolver, WithAuditHandlerLimiters, WithAuditHandlerIPLimiters.",
+              "0.6.0 removed the config.Config parameter. Options: WithAuditHandlerIPResolver and WithAuditHandlerRateLimiters (handler/audit.go:28,37).",
             ],
             [
               "WithUserService(us)",

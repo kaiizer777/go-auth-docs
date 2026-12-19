@@ -55,25 +55,21 @@ export default function UserManagementPage() {
 type UserHandler struct // :19
 type UserOption func(*UserHandler) // :30
 func WithUserConfig(cfg *config.Config) UserOption // :33
-func WithUserProfileLimiters(profile ratelimit.RateLimiter) UserOption // :41
-func WithUserProfileIPLimiters(profileIP ratelimit.RateLimiter) UserOption // :49
-func WithUserDeleteLimiters(del ratelimit.RateLimiter) UserOption // :57
-func WithUserDeleteIPLimiters(delIP ratelimit.RateLimiter) UserOption // :65
-func NewUserHandler(svc user.Service, resolver *ratelimit.IPResolver, opts ...UserOption) *UserHandler // :74
-func (uh *UserHandler) GetProfile(w http.ResponseWriter, r *http.Request) // :101
-func (uh *UserHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) // :117
-func (uh *UserHandler) DeleteAccount(w http.ResponseWriter, r *http.Request) // :169`}
+func WithUserRateLimiters(l ratelimit.RateLimiters) UserOption // :42
+func NewUserHandler(svc user.Service, resolver *ratelimit.IPResolver, opts ...UserOption) *UserHandler // :54
+func (uh *UserHandler) GetProfile(w http.ResponseWriter, r *http.Request) // :81
+func (uh *UserHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) // :97
+func (uh *UserHandler) DeleteAccount(w http.ResponseWriter, r *http.Request) // :149`}
         />
         <KeyTable
           rows={[
-            ["handler.WithUserService(us user.Service) Option", "handler/handler.go:165 · attaches the service that enables the /auth/user routes."],
-            ["handler.WithProfileLimiters / WithProfileIPLimiters", "handler/handler.go:246,254 · user-tier and IP-tier limiters for PATCH /auth/user."],
-            ["handler.WithDeleteLimiters / WithDeleteIPLimiters", "handler/handler.go:294,302 · user-tier and IP-tier limiters for DELETE /auth/user."],
-            ["Route block", "handler/handler.go:654-658 · GET, PATCH, and DELETE /auth/user, each wrapped by sessionWrap inside the session block."],
+            ["handler.WithUserService(us user.Service) Option", "handler/handler.go:157 · attaches the service that enables the /auth/user routes."],
+            ["handler.WithRateLimiters(ratelimit.RateLimiters{Profile, ProfileIP, Delete, DeleteIP})", "handler/handler.go:196 · sets the Handler fields wired into NewUserHandler through WithUserRateLimiters (handler/handler.go:535-541) for PATCH and DELETE /auth/user."],
+            ["handler.WithUserRateLimiters(ratelimit.RateLimiters) UserOption", "handler/user.go:42 · standalone UserOption for NewUserHandler; reads only Profile, ProfileIP, Delete, and DeleteIP (nil fields leave the endpoint unthrottled)."],
+            ["Route block", "GET, PATCH, and DELETE /auth/user, each wrapped by sessionWrap inside the session block."],
             ["(*goauth.Auth).UserService() user.Service", "goauth.go:744 · fail-closed accessor for the unexported userSvc field."],
-            ["goauth.WithProfileRateLimiters / WithProfileIPRateLimiters", "goauth.go:229,240 · root options for the profile-update limiters."],
-            ["goauth.WithDeleteRateLimiters / WithDeleteIPRateLimiters", "goauth.go:251,262 · root options for the account-deletion limiters."],
-            ["Service construction", "goauth.go:488-491 · user.NewService(store, auditSvc, hookDispatcher, o.hooks)."],
+            ["goauth.WithRateLimiters(ratelimit.RateLimiters{Profile, ProfileIP, Delete, DeleteIP})", "goauth.go:141 · root option setting the profile-update and account-deletion limiter fields (nil fields keep the library defaults)."],
+            ["Service construction", "goauth.go:343-347 · store asserted to db.AccountStore (missing bundle fails boot with autherr.CodeDatabaseError), then user.NewService(accountStore, auditSvc, hookDispatcher, o.hooks)."],
           ]}
         />
       </Section>
@@ -97,7 +93,10 @@ type UserView struct {
           request type is{" "}
           <code>user.UpdateProfileRequest</code> (user/service.go:18-20),
           declared in the API surface above; its only field is the optional{" "}
-          <code>Email *string</code>.
+          <code>Email *string</code>. Identifiers use{" "}
+          <code>github.com/google/uuid</code> <code>uuid.UUID</code> (v1.6.0,
+          intentionally retained as the v1 identifier type);{" "}
+          <code>uuid.Nil</code> is the unset sentinel.
         </p>
       </Section>
 
@@ -115,19 +114,25 @@ type UserView struct {
 
       <Section title="Service">
         <p>
-          <code>user.NewService</code> (user/service.go:37-47) returns{" "}
-          <code>(Service, error)</code> and fails with{" "}
-          <code>DATABASE_ERROR</code> when the store is nil (38-40). The service
-          holds the store, audit service, hook dispatcher, and hooks; there is
-          no config struct. <code>Auth.UserService()</code> exposes the constructed
-          service (goauth.go:744), returning a fail-closed stub when unconfigured.
+          <code>user.NewService</code> (user/service.go:37-47) takes a{" "}
+          <code>db.AccountStore</code> (Users, Sessions, VerificationTokens,
+          PasswordResetTokens, ClaimedEmails, AuditLogs, Transaction) and
+          returns <code>(Service, error)</code>; it fails with{" "}
+          <code>INVALID_CONFIG</code> (<code>autherr.CodeInvalidConfig</code>)
+          when the store is nil (38-40). The service holds the store, audit
+          service, hook dispatcher, and hooks; there is no config struct.{" "}
+          <code>Auth.UserService()</code> exposes the constructed service
+          (goauth.go:744), returning a fail-closed stub when unconfigured; the
+          root asserts <code>db.AccountStore</code> at boot and fails with{" "}
+          <code>autherr.CodeDatabaseError</code> when the bundle is missing
+          (goauth.go:343-345).
         </p>
         <Code
           lang="go"
           filename="wiring.go"
           code={`userSvc, err := user.NewService(store, auditSvc, hookDispatcher, hooks.Hooks{})
 if err != nil {
-	return err // DATABASE_ERROR when store is nil
+	return err // INVALID_CONFIG when store is nil
 }
 
 view, err := userSvc.GetProfile(ctx, userID)

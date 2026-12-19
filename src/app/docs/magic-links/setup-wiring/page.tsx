@@ -46,19 +46,20 @@ type MagicLinkHandlerOption func(*MagicLinkHandler)
 // handler/magic_link.go:30
 func WithMagicLinkHandlerConfig(cfg *config.Config) MagicLinkHandlerOption
 
-// handler/magic_link.go:37
-func WithMagicLinkHandlerLimiters(emailLimiter, ipLimiter ratelimit.RateLimiter) MagicLinkHandlerOption
+// handler/magic_link.go:39
+func WithMagicLinkHandlerRateLimiters(l ratelimit.RateLimiters) MagicLinkHandlerOption
+// reads MagicLink and MagicLinkIP; nil fields stay unthrottled
 
-// handler/magic_link.go:45
+// handler/magic_link.go:47
 func WithMagicLinkHandlerIPResolver(r *ratelimit.IPResolver) MagicLinkHandlerOption
 
-// handler/magic_link.go:52
+// handler/magic_link.go:54
 func NewMagicLinkHandler(svc magiclink.Service, opts ...MagicLinkHandlerOption) *MagicLinkHandler
 
-// handler/magic_link.go:81
+// handler/magic_link.go:83
 func (h *MagicLinkHandler) Initiate(w http.ResponseWriter, r *http.Request)
 
-// handler/magic_link.go:113
+// handler/magic_link.go:115
 func (h *MagicLinkHandler) Verify(w http.ResponseWriter, r *http.Request)`}
         />
         <Code
@@ -78,8 +79,9 @@ func (h *Handler) ServeMagicLinkLanding(w http.ResponseWriter, r *http.Request)`
               code: `// handler/handler.go:110
 func WithMagicLinkService(svc magiclink.Service) Option
 
-// handler/handler.go:117
-func WithMagicLinkLimiters(emailLimiter, ipLimiter ratelimit.RateLimiter) Option`,
+// handler/handler.go:196
+func WithRateLimiters(l ratelimit.RateLimiters) Option
+// MagicLink / MagicLinkIP set the magic-link email and IP limiters`,
             },
             {
               label: "goauth.go",
@@ -87,8 +89,12 @@ func WithMagicLinkLimiters(emailLimiter, ipLimiter ratelimit.RateLimiter) Option
               code: `// goauth.go:771 (unexported magicLinkSvc field)
 func (a *Auth) MagicLinkService() magiclink.Service // fail-closed stub when disabled
 
-// goauth.go:416
-func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, error)`,
+// goauth.go:267
+func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth, error)
+
+// goauth.go:141
+func WithRateLimiters(l ratelimit.RateLimiters) Option
+// MagicLink / MagicLinkIP set both root magic-link limiters`,
             },
           ]}
         />
@@ -115,7 +121,10 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
       <Section title="Referenced domain types">
         <p>
           Magic links reuse the core user, session, and token models rather
-          than defining a parallel set.
+          than defining a parallel set. Identifiers use{" "}
+          <code>github.com/google/uuid</code> <code>uuid.UUID</code> (v1.6.0,
+          intentionally retained as the v1 identifier type);{" "}
+          <code>uuid.Nil</code> is the unset sentinel.
         </p>
         <Code
           lang="go"
@@ -220,17 +229,27 @@ if err := cfg.Validate(); err != nil {
           <code className="font-mono text-[13px] text-zinc-200">
             (magiclink.Service, error)
           </code>{" "}
-          and fails fast on a nil config, store, magic-link store, session
-          service, or email dispatcher (magiclink/service.go:63-89). The
-          token store comes from{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            db.Store.MagicLinkTokens()
-          </code>{" "}
-          (db/store.go:348).
+          and fails fast: a nil{" "}
+          <code>Config</code>, <code>Store</code>, or{" "}
+          <code>MagicLinkStore</code> returns{" "}
+          <code>INVALID_CONFIG</code> (<code>autherr.CodeInvalidConfig</code>),
+          while a nil <code>SessionSvc</code> or <code>EmailDispatcher</code>{" "}
+          returns <code>INTERNAL_ERROR</code> (magiclink/service.go:63-77).{" "}
+          <code>Dependencies.Store</code> is{" "}
+          <code>db.MagicLinkBackingStore</code> (Users, Sessions,
+          VerificationTokens, ClaimedEmails, MagicLinkTokens, Transaction;
+          db/store.go:370-377); the token store comes from{" "}
+          <code>db.MagicLinkBackingStore.MagicLinkTokens()</code>{" "}
+          (db/store.go:375). When <code>cfg.MagicLink.Enabled</code>,{" "}
+          <code>goauth.NewWithStore</code> asserts{" "}
+          <code>db.MagicLinkBackingStore</code> and fails boot with{" "}
+          <code>autherr.CodeDatabaseError</code> when the bundle is missing
+          (goauth.go:535-539).
         </p>
         <Code
           lang="go"
-          code={`magicLinkSvc, err := magiclink.NewService(magiclink.Dependencies{
+          code={`// store implements db.MagicLinkBackingStore.
+magicLinkSvc, err := magiclink.NewService(magiclink.Dependencies{
 	Config:          &cfg,
 	Store:           store,
 	MagicLinkStore:  store.MagicLinkTokens(),
@@ -252,11 +271,11 @@ if err != nil {
             ],
             [
               "Root gating",
-              "goauth.NewWithStore builds the service only when cfg.MagicLink.Enabled (goauth.go:677-711). It also requires EmailHooks.SendMagicLinkEmail and returns INVALID_CONFIG otherwise (678-681).",
+              "goauth.NewWithStore builds the service only when cfg.MagicLink.Enabled (goauth.go:530). It also requires EmailHooks.SendMagicLinkEmail and returns INVALID_CONFIG otherwise (531-533).",
             ],
             [
               "Store resolution",
-              "The root prefers a store exposing MagicLinkTokens() and falls back to a store that itself implements db.MagicLinkTokenStore (682-690).",
+              "The root asserts db.MagicLinkBackingStore (goauth.go:535-539) and obtains the token store from backingStore.MagicLinkTokens() (540); a store without the bundle fails boot with CodeDatabaseError.",
             ],
           ]}
         />

@@ -48,6 +48,11 @@ export default function Middleware() {
             ],
           ]}
         />
+        <p>
+          Context UUID helpers use <code>github.com/google/uuid</code>{" "}
+          <code>uuid.UUID</code> (v1.6.0, intentionally retained as the v1
+          identifier type); <code>uuid.Nil</code> is the unset sentinel.
+        </p>
         <Code
           lang="go"
           filename="require_auth.go"
@@ -56,7 +61,7 @@ protected := handler.RequireAuth(sessionSvc, &cfg)(
     http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
         userID, ok := handler.UserIDFromContext(r.Context())
         if !ok {
-            autherr.WriteHTTP(w, autherr.ErrUnauthenticated)
+            autherr.WriteJSON(w, autherr.ErrUnauthenticated)
             return
         }
         sess := handler.SessionFromContext(r.Context())
@@ -162,7 +167,9 @@ mux.Handle("/api/profile", protected)`}
             and no <code>Close()</code> method — rate limiters and stores are
             caller-owned. Wire dependencies explicitly via{" "}
             <code>WithPinger(handler.Pinger)</code>,{" "}
-            <code>WithTOTPService</code>, <code>WithTOTPLimiter</code>,{" "}
+            <code>WithTOTPService</code>,{" "}
+            <code>WithTOTPLimiter</code> (replaced by{" "}
+            <code>WithRateLimiters</code> in v0.7.0),{" "}
             <code>WithAuthTOTPService</code>, and{" "}
             <code>WithAuthSessionService(handler.AuthSessionService)</code>{" "}
             (<code>WithOAuthService</code> was removed).

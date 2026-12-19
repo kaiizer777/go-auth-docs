@@ -49,13 +49,11 @@ type PasskeyHandler struct
 // handler/passkey.go:30
 type PasskeyOption func(*PasskeyHandler)
 
-// handler/passkey.go:34-38
-func WithPasskeyHandlerRegisterLimiters(limiter ratelimit.RateLimiter) PasskeyOption
+// handler/passkey.go:35-41
+func WithPasskeyHandlerRateLimiters(l ratelimit.RateLimiters) PasskeyOption
+// reads PasskeyRegister and PasskeyRegisterIP; nil fields stay unthrottled
 
-// handler/passkey.go:42-46
-func WithPasskeyHandlerRegisterIPLimiters(limiter ratelimit.RateLimiter) PasskeyOption
-
-// handler/passkey.go:50-77
+// handler/passkey.go:44-51
 func NewPasskeyHandler(
 	svc passkey.Service,
 	sessionSvc session.Service,
@@ -100,14 +98,12 @@ func NewPasskeyHandler(
             {
               label: "handler/handler.go",
               filename: "handler/handler.go",
-              code: `// handler/handler.go:183
+              code: `// handler/handler.go:175
 func WithPasskeyService(ps passkey.Service) Option
 
-// handler/handler.go:278
-func WithPasskeyRegisterLimiters(limiter ratelimit.RateLimiter) Option
-
-// handler/handler.go:286
-func WithPasskeyRegisterIPLimiters(limiter ratelimit.RateLimiter) Option`,
+// handler/handler.go:196
+func WithRateLimiters(l ratelimit.RateLimiters) Option
+// PasskeyRegister / PasskeyRegisterIP set the passkey registration limiters`,
             },
             {
               label: "goauth.go",
@@ -115,19 +111,19 @@ func WithPasskeyRegisterIPLimiters(limiter ratelimit.RateLimiter) Option`,
               code: `// goauth.go:762 (unexported passkeySvc field)
 func (a *Auth) PasskeyService() passkey.Service // fail-closed stub when WebAuthn is disabled
 
-// goauth.go:326
-func WithPasskeyRegisterRateLimiters(limiter ratelimit.RateLimiter) Option
-
-// goauth.go:337
-func WithPasskeyRegisterIPRateLimiters(limiter ratelimit.RateLimiter) Option`,
+// goauth.go:141
+func WithRateLimiters(l ratelimit.RateLimiters) Option
+// PasskeyRegister / PasskeyRegisterIP set the passkey registration limiters`,
             },
           ]}
         />
         <Code
           lang="go"
           code={`auth, err := goauth.NewWithStore(store, cfg,
-	goauth.WithPasskeyRegisterRateLimiters(registerLimiter),
-	goauth.WithPasskeyRegisterIPRateLimiters(registerIPLimiter),
+	goauth.WithRateLimiters(ratelimit.RateLimiters{
+		PasskeyRegister:   registerLimiter,
+		PasskeyRegisterIP: registerIPLimiter,
+	}),
 )
 if err != nil {
 	log.Fatal(err)
@@ -216,14 +212,25 @@ if err := cfg.Validate(); err != nil {
           <code className="font-mono text-[13px] text-zinc-200">
             (passkey.Service, error)
           </code>{" "}
-          and validates both the store (nilcheck.IsNil) and cfg.Validate()
-          (passkey/service.go:43-77). SetIPResolver supplies the resolver used
-          for audit and hook IPs; when nil the service uses r.RemoteAddr
-          (passkey/service.go:38-41,353-360).
+          and takes{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            db.PasskeyStore
+          </code>{" "}
+          (<code>Users()</code>, <code>WebAuthn()</code>; db/store.go:381-383).
+          It validates both the store (nilcheck.IsNil; a nil store returns{" "}
+          <code>autherr.CodeInvalidConfig</code>) and cfg.Validate()
+          (passkey/service.go:55-65). The root asserts{" "}
+          <code>db.PasskeyStore</code> only when{" "}
+          <code>cfg.WebAuthn.Enabled</code>, failing boot with{" "}
+          <code>autherr.CodeDatabaseError</code> when the capability is missing
+          (goauth.go:353-357). SetIPResolver supplies the resolver used for
+          audit and hook IPs; when nil the service uses r.RemoteAddr
+          (passkey/service.go:50-52,353-360).
         </p>
         <Code
           lang="go"
-          code={`passkeySvc, err := passkey.NewService(
+          code={`// store implements db.PasskeyStore (Users(), WebAuthn()).
+passkeySvc, err := passkey.NewService(
 	cfg.WebAuthn,
 	store,
 	hookDispatcher,

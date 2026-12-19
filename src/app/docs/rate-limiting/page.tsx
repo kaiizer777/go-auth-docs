@@ -284,15 +284,22 @@ func (l *RedisTOTPLimiter) Reset(key string) {
         />
         <Callout variant="note" title="Limiter option consolidation in v0.7.0">
           <p>
-            The 18 root <code>With*</code> limiter options and 19 handler{" "}
-            <code>With*Limiter*</code> options were replaced by{" "}
-            <code>WithRateLimiters</code>. Magic-link email and IP limiters (
-            <code>MagicLink</code>, <code>MagicLinkIP</code>) are customizable
-            through <code>ratelimit.RateLimiters</code> at both layers. The
-            upstream changelog describes &quot;54 rate-limiter options&quot;
-            removed; the <code>6aa38f7</code> diff removes 37{" "}
-            <code>func With*</code> declarations (18 in goauth.go, 19 in
-            handler/handler.go).
+            The upstream changelog&apos;s &quot;54 rate-limiter options&quot;
+            removed matches the 54 removed <code>func With*</code>
+            declarations: 18 in <code>goauth.go</code> and 36 across the{" "}
+            <code>handler</code> package (19 in <code>handler/handler.go</code>{" "}
+            plus 17 across <code>handler/auth.go</code> (6),{" "}
+            <code>handler/session.go</code> (2), <code>handler/passkey.go</code>{" "}
+            (2), <code>handler/user.go</code> (4), <code>handler/audit.go</code>{" "}
+            (2), and <code>handler/magic_link.go</code> (1)). Replacements:
+            <code>goauth.WithRateLimiters</code>,{" "}
+            <code>handler.WithRateLimiters</code>,{" "}
+            <code>handler.WithAuthRateLimiters</code>,{" "}
+            <code>handler.WithSessionHandlerRateLimiters</code>,{" "}
+            <code>handler.WithPasskeyHandlerRateLimiters</code>,{" "}
+            <code>handler.WithUserRateLimiters</code>,{" "}
+            <code>handler.WithAuditHandlerRateLimiters</code>, and{" "}
+            <code>handler.WithMagicLinkHandlerRateLimiters</code>.
           </p>
         </Callout>
       </Section>

@@ -75,6 +75,20 @@ h := handler.SecurityHeaders(&cfg)(handler.CORS(cfg)(mux))`}
             ["TOTP has its own limiter", "totp:ip: / totp:user: keys, separate from login budgets."],
           ]}
         />
+        <p>
+          Configure custom limiter instances through{" "}
+          <code>WithRateLimiters(ratelimit.RateLimiters&#123;...&#125;)</code>{" "}
+          (24 fields: Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend,
+          ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP,
+          Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP,
+          PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP). Nil fields keep
+          the library default limiter at the root <code>goauth</code> layer but
+          leave the matching endpoint unthrottled at the standalone{" "}
+          <code>handler</code> layer (nil Session/SessionIP keep a pre-attached
+          SessionHandler&apos;s limiters). Repeated root calls compose field by
+          field; a second <code>handler.WithRateLimiters</code> call wholly
+          replaces the first. Custom limiters are caller-owned.
+        </p>
       </Section>
       <Section title="Wiring rate limits">
         <Code
@@ -90,6 +104,19 @@ if !loginLimiter.Allow(ratelimit.AccountKey(email)) {
     ratelimit.WriteRateLimitError(w, time.Minute) // same envelope, other dimension
     return
 }`}
+        />
+        <Code
+          lang="go"
+          code={`auth, err := goauth.NewWithStore(store, cfg,
+    goauth.WithRateLimiters(ratelimit.RateLimiters{
+        Login:   ratelimit.NewLimiter(15*time.Minute, 10),
+        LoginIP: ratelimit.NewLimiter(15*time.Minute, 100),
+    }),
+)
+if err != nil {
+    log.Fatal(err)
+}
+defer auth.Close() // custom limiters remain caller-owned`}
         />
       </Section>
       <Section title="Audit logging (zero-leak)">
