@@ -42,14 +42,25 @@ if errors.Is(err, autherr.ErrEmailAlreadyExists) {
           <code>New(CodeInternalError, &quot;internal server error&quot;, nil)</code>
           , and <code>(*autherr.Error)(nil).HTTPStatus()</code> returns{" "}
           <code>500</code>. The removed v0.7.0 alias sentinels map to canonical
-          names: <code>ErrInvalidCookieName</code> →{" "}
-          <code>ErrSessionCookieNameInvalid</code>,{" "}
-          <code>ErrInvalidCookiePath</code> →{" "}
-          <code>ErrSessionCookiePathInvalid</code>,{" "}
-          <code>ErrInvalidCookieDomain</code> →{" "}
-          <code>ErrSessionCookieDomainInvalid</code>, and{" "}
-          <code>ErrInvalidSession</code> → <code>ErrSessionInvalid</code>.
+          names:
         </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>ErrInvalidCookieName</code> →{" "}
+            <code>ErrSessionCookieNameInvalid</code>
+          </li>
+          <li>
+            <code>ErrInvalidCookiePath</code> →{" "}
+            <code>ErrSessionCookiePathInvalid</code>
+          </li>
+          <li>
+            <code>ErrInvalidCookieDomain</code> →{" "}
+            <code>ErrSessionCookieDomainInvalid</code>
+          </li>
+          <li>
+            <code>ErrInvalidSession</code> → <code>ErrSessionInvalid</code>
+          </li>
+        </ul>
       </Section>
       <Section title="Wrapping without leaking">
         <Code
@@ -102,9 +113,13 @@ if err := openPool(dsn); err != nil {
             ["NOT_FOUND → 404", "Unknown route or resource."],
             ["METHOD_NOT_ALLOWED → 405", "Wrong HTTP method for a known route."],
             ["Internal / generic → 500", "Sanitized as INTERNAL_ERROR on the wire."],
-            ["INVALID_CONFIG (nil store) → 500", "goauth.NewWithStore and service constructors return CodeInvalidConfig for a nil store (sanitized). Exception: totp.RewrapSecrets keeps DATABASE_ERROR (totp/rewrap.go:44)."],
+            ["INVALID_CONFIG (nil store) → 500", "goauth.NewWithStore and service constructors return CodeInvalidConfig for a nil store (sanitized)."],
           ]}
         />
+        <p>
+          Exception: <code>totp.RewrapSecrets</code> keeps{" "}
+          <code>DATABASE_ERROR</code> (<code>totp/rewrap.go:44</code>).
+        </p>
         <p>
           Full catalogue of codes and statuses:{" "}
           <Link
