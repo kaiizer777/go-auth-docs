@@ -27,7 +27,7 @@ export default function Faq() {
       <Section title="Why do I get 429 on TOTP verification?">
         <p>
           Code verification is bounded by TOTP.MaxAttemptsPerWindow per window.
-          Excess attempts are rejected via autherr.WriteHTTP without a
+          Excess attempts are rejected via autherr.WriteJSON without a
           Retry-After header (unlike WriteRateLimitError); backup codes draw
           from the same budget.
         </p>
@@ -87,7 +87,10 @@ export default function Faq() {
       <Section title="Which database should I pick?">
         <p>
           PostgreSQL 16+ is the canonical reference. MySQL 8.0+ and MongoDB 6.0+
-          implement the same db.Store; the database page compares adapters.
+          implement the same db.Store (db.CoreStore plus the optional capability
+          bundles: OAuthStore, TwoFactorStore, AccountStore,
+          MagicLinkBackingStore, PasskeyStore, and AuditStore); the database page
+          compares adapters.
         </p>
       </Section>
       <Section title="What changed when upgrading from v0.2.0 to v0.3.0?">
@@ -264,6 +267,21 @@ export default function Faq() {
             changelog
           </Link>{" "}
           page.
+        </p>
+      </Section>
+      <Section title="Why does go-auth expose uuid.UUID instead of string?">
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            github.com/google/uuid
+          </code>{" "}
+          <code className="font-mono text-[13px] text-zinc-200">uuid.UUID</code>{" "}
+          (v1.6.0 across all modules) is intentionally retained as the public
+          identifier type for v1, with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">uuid.Nil</code>{" "}
+          as the unset sentinel. Plain <code>string</code> and a local newtype
+          were evaluated and rejected; replacing{" "}
+          <code className="font-mono text-[13px] text-zinc-200">uuid.UUID</code>{" "}
+          after v1 would be a breaking API change with no alias or wrapper.
         </p>
       </Section>
     </div>

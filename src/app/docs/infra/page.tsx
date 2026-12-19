@@ -88,8 +88,9 @@ auth, err := goauth.NewWithStore(store, cfg)`,
       <Section title="Root facade">
         <KeyTable
           rows={[
-            ["goauth.NewWithStore(store, cfg, opts...)", "Build the Auth stack with any db.Store and optional OAuth provider/registry options."],
-            ["handler.WithPinger(store)", "Wire a db.Store (or handler.Pinger) for /health database checks."],
+            ["goauth.NewWithStore(store, cfg, opts...)", "Build the Auth stack on any db.CoreStore with optional OAuth provider/registry options. A nil store returns autherr.CodeInvalidConfig; missing optional capability bundles (db.AuditStore, db.AccountStore, db.PasskeyStore, db.Store for OAuth, db.TwoFactorStore, db.MagicLinkBackingStore) fail boot with autherr.CodeDatabaseError."],
+            ["handler.WithStore(pinger Pinger)", "Accepts handler.Pinger and sets it when no Pinger is already attached (pure assembler) — not a typed db.Store parameter."],
+            ["handler.WithPinger(pinger Pinger)", "Attaches or replaces a handler.Pinger for /health database checks."],
             ["gormstore.Connect(cfg) + gormstore.New(gormDB)", "PostgreSQL / MySQL adapter from db/gorm@v0.7.0 submodule."],
             ["mongostore.Connect(cfg)", "MongoDB adapter from db/mongo@v0.7.0 submodule."],
           ]}

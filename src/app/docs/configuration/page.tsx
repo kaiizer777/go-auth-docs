@@ -24,7 +24,7 @@ if err := cfg.Validate(); err != nil {
     log.Fatalf("invalid config: %v", err) // autherr.CodeInvalidConfig → fix before serving
 }
 
-// When supplying an external db.Store (e.g. goauth.NewWithStore or auth.NewWithStore),
+// When supplying an external db.CoreStore (e.g. goauth.NewWithStore or auth.NewWithStore),
 // ValidateForExternalStore() validates and normalizes config while skipping DatabaseURL:
 if err := cfg.ValidateForExternalStore(); err != nil {
     log.Fatalf("invalid config: %v", err)
@@ -188,7 +188,7 @@ cfg.Session.AbsoluteMaxAge = 12 * time.Hour`}
           (and{" "}
           <code className="font-mono text-[13px] text-zinc-200">ValidateForExternalStore</code>{" "}
           when using an external{" "}
-          <code className="font-mono text-[13px] text-zinc-200">db.Store</code>
+          <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>
           ), mapping to{" "}
           <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>.
           Unknown{" "}
@@ -209,7 +209,16 @@ cfg.Session.AbsoluteMaxAge = 12 * time.Hour`}
           <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>,
           and a{" "}
           <code className="font-mono text-[13px] text-zinc-200">RequestTimeout</code>{" "}
-          outside 1s-60s fails validation too. Redact connection strings in diagnostics with{" "}
+          outside 1s-60s fails validation too. Rate-limit windows and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">RateLimit.CleanupTick</code>{" "}
+          reject negative values with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">autherr.ErrRateLimitWindowInvalid</code>{" "}
+          (<code className="font-mono text-[13px] text-zinc-200">
+            &quot;rate limit window and cleanup tick cannot be negative&quot;
+          </code>
+          ); zero values select defaults of <code className="font-mono text-[13px] text-zinc-200">15m</code>{" "}
+          windows and a <code className="font-mono text-[13px] text-zinc-200">5m</code>{" "}
+          cleanup tick. Redact connection strings in diagnostics with{" "}
           <code className="font-mono text-[13px] text-zinc-200">config.RedactURL</code>:
         </p>
         <Code

@@ -20,22 +20,44 @@ export default function Database() {
 
       <Section title="Storage abstraction">
         <p>
-          Domain services (auth, session, OAuth, TOTP, claimed emails) program
-          against the{" "}
-          <code className="font-mono text-[13px] text-zinc-200">db.Store</code>{" "}
-          interface — ten per-domain sub-stores plus an atomic{" "}
+          Domain services program against capability interfaces composed into{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.Store</code>:
+          the always-required{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>{" "}
+          plus six optional bundles —{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.OAuthStore</code>,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.TwoFactorStore</code>,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.AccountStore</code>,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.MagicLinkBackingStore</code>,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.PasskeyStore</code>, and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.AuditStore</code>.{" "}
           <code className="font-mono text-[13px] text-zinc-200">
-            Transaction(ctx, fn)
+            goauth.NewWithStore
           </code>{" "}
-          boundary,{" "}
-          <code className="font-mono text-[13px] text-zinc-200">Ping(ctx)</code>
-          , and{" "}
-          <code className="font-mono text-[13px] text-zinc-200">Close()</code>{" "}
-          — never against a driver directly. IDs are UUIDv4 generated in Go
-          before insert on all engines; there are no soft deletes anywhere.
+          accepts any{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>{" "}
+          and fails boot with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.CodeDatabaseError
+          </code>{" "}
+          when an enabled feature&apos;s optional bundle is missing; a nil store
+          returns{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.CodeInvalidConfig
+          </code>
+          . Services never talk to a driver directly. IDs are UUIDv4 generated in
+          Go before insert on all engines; there are no soft deletes anywhere.
         </p>
         <KeyTable
           rows={[
+            ["CoreStore", "Users(), Sessions(), VerificationTokens(), PasswordResetTokens(), ClaimedEmails(), Transaction(ctx, fn func(txStore Store) error), Ping(ctx), Close()."],
+            ["OAuthStore", "OAuth service bundle: Users(), Sessions(), ClaimedEmails(), OAuthAccounts(), Transaction(...)."],
+            ["TwoFactorStore", "TOTP service bundle: Users(), TOTP(), Transaction(...)."],
+            ["AccountStore", "User service bundle: Users(), Sessions(), VerificationTokens(), PasswordResetTokens(), ClaimedEmails(), AuditLogs(), Transaction(...)."],
+            ["MagicLinkBackingStore", "Magic-link service bundle: Users(), Sessions(), VerificationTokens(), ClaimedEmails(), MagicLinkTokens(), Transaction(...)."],
+            ["PasskeyStore", "Passkey service bundle: Users(), WebAuthn(); no transactions (WebAuthn writes are single statements)."],
+            ["AuditStore", "Audit service bundle: AuditLogs()."],
+            ["db.Store", "Full composition: embeds CoreStore plus OAuthAccounts(), TOTP(), AuditLogs(), WebAuthn(), MagicLinkTokens()."],
             ["Users() UserStore", "User accounts, credential versions (uint32), and email/ID lookups including exclusive-read row locking."],
             ["Sessions() SessionStore", "Session persistence, refresh token rotation, and idle/absolute expiry queries."],
             ["VerificationTokens() VerificationTokenStore", "Single-use email verification tokens with hash lookup and expiry cleanup."],
@@ -46,6 +68,7 @@ export default function Database() {
             ["AuditLogs() AuditLogStore", "Security audit log records with user-scoped listing, filtering, and offset paging."],
             ["WebAuthn() WebAuthnStore", "WebAuthn credentials and ceremony challenges for passkey registration and login."],
             ["MagicLinkTokens() MagicLinkTokenStore", "Single-use magic link tokens with hash lookup and email binding."],
+            ["Affected-row deletes (v0.7.0)", "SessionStore.Delete, SessionStore.DeleteByUserID, SessionStore.DeleteExpiredByUserID, VerificationTokenStore.DeleteByUserID, and PasswordResetTokenStore.DeleteByUserID now return (int64, error)."],
           ]}
         />
         <Code
@@ -105,11 +128,20 @@ auth, err := goauth.NewWithStore(store, cfg)`,
           ]}
         />
         <p>
-          Need a custom storage backend or in-memory test double? Inject any{" "}
-          <code className="font-mono text-[13px] text-zinc-200">db.Store</code>{" "}
-          implementation directly via{" "}
+          Need a custom storage backend or in-memory test double? Implement the
+          capability interfaces you need (or the full{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.Store</code>)
+          and pass the store directly to{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             goauth.NewWithStore(store, cfg)
+          </code>
+          . A nil store returns{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.CodeInvalidConfig
+          </code>
+          ; missing optional bundles fail boot with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.CodeDatabaseError
           </code>
           .
         </p>
@@ -120,6 +152,52 @@ auth, err := goauth.NewWithStore(myStore, cfg)
 if err != nil {
     log.Fatal(err)
 }`}
+        />
+        <p>
+          The five v1-polish delete methods return{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            (int64, error)
+          </code>{" "}
+          so callers can inspect affected rows:{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            SessionStore.Delete
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            SessionStore.DeleteByUserID
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            SessionStore.DeleteExpiredByUserID
+          </code>
+          ,{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            VerificationTokenStore.DeleteByUserID
+          </code>
+          , and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            PasswordResetTokenStore.DeleteByUserID
+          </code>
+          .
+        </p>
+        <Code
+          lang="go"
+          code={`now := time.Now().UTC()
+idleCutoff := now.Add(-cfg.Session.IdleTimeout)
+
+rows, err := store.Sessions().Delete(ctx, sessionID)
+if err != nil {
+    return err
+}
+if rows == 0 {
+    slog.InfoContext(ctx, "session already gone", "session_id", sessionID)
+}
+
+expiredRows, err := store.Sessions().DeleteExpiredByUserID(ctx, userID, now, idleCutoff)
+if err != nil {
+    return err
+}
+slog.InfoContext(ctx, "expired sessions pruned", "user_id", userID, "rows", expiredRows)`}
         />
       </Section>
 
@@ -233,7 +311,7 @@ if err := store.Transaction(ctx, func(tx db.Store) error {
     }
     return tx.Sessions().Create(ctx, sess)
 }); err != nil {
-    autherr.WriteHTTP(w, err)
+    autherr.WriteJSON(w, err)
     return
 }`}
         />

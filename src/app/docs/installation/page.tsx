@@ -16,7 +16,8 @@ export default function Installation() {
             ["Go 1.26+", "Required toolchain floor per go.mod."],
             ["PostgreSQL 16+", "Primary reference store adapter."],
             ["MySQL 8.0+", "Supported adapter; DSN secrets stay redacted in logs."],
-            ["MongoDB 6.0+", "Supported adapter via the same Store interface."],
+            ["MongoDB 6.0+", "Supported adapter via the same db.Store interface."],
+            ["Storage contract", "Adapters implement db.Store (db.CoreStore plus six optional capability bundles). goauth.NewWithStore accepts any db.CoreStore and fails boot with autherr.CodeDatabaseError when an enabled feature's bundle is missing; a nil store returns autherr.CodeInvalidConfig."],
           ]}
         />
       </Section>
