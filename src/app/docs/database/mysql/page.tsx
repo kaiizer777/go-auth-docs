@@ -112,23 +112,39 @@ auth, err := goauth.NewWithStore(store, cfg)`,
             logging.
           </p>
         </Callout>
-        <p>
-          <code>gormstore.GormStore</code> implements the full{" "}
-          <code>db.Store</code> (<code>db.CoreStore</code> plus the six
-          optional capability bundles:{" "}
-          <code>OAuthStore</code>, <code>TwoFactorStore</code>,{" "}
-          <code>AccountStore</code>, <code>MagicLinkBackingStore</code>,{" "}
-          <code>PasskeyStore</code>, and <code>AuditStore</code>);{" "}
-          <code>goauth.NewWithStore</code> accepts any <code>db.CoreStore</code>{" "}
-          and fails boot with <code>autherr.CodeDatabaseError</code> when an
-          enabled feature&apos;s bundle is missing. The five v1-polish delete
-          methods return <code>(int64, error)</code>:{" "}
-          <code>SessionStore.Delete</code>,{" "}
-          <code>SessionStore.DeleteByUserID</code>,{" "}
-          <code>SessionStore.DeleteExpiredByUserID</code>,{" "}
-          <code>VerificationTokenStore.DeleteByUserID</code>, and{" "}
-          <code>PasswordResetTokenStore.DeleteByUserID</code>.
-        </p>
+        <p>The MySQL adapter exposes the following storage contract:</p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">gormstore.GormStore</code>{" "}
+            implements the full{" "}
+            <code className="font-mono text-[13px] text-zinc-200">db.Store</code>{" "}
+            (<code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>{" "}
+            plus the six optional capability bundles:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">OAuthStore</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">TwoFactorStore</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">AccountStore</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">MagicLinkBackingStore</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">PasskeyStore</code>, and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">AuditStore</code>).
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">goauth.NewWithStore</code>{" "}
+            accepts any{" "}
+            <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>{" "}
+            and fails boot with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.CodeDatabaseError</code>{" "}
+            when an enabled feature&apos;s bundle is missing.
+          </li>
+          <li>
+            The five v1-polish delete methods return{" "}
+            <code className="font-mono text-[13px] text-zinc-200">(int64, error)</code>:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">SessionStore.Delete</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">SessionStore.DeleteByUserID</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">SessionStore.DeleteExpiredByUserID</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">VerificationTokenStore.DeleteByUserID</code>, and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">PasswordResetTokenStore.DeleteByUserID</code>.
+          </li>
+        </ul>
         <Code
           lang="go"
           code={`rows, err := store.Sessions().DeleteByUserID(ctx, userID)

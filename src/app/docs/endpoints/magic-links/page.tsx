@@ -309,25 +309,28 @@ if (data.two_factor_required) {
           Limits default to 5 initiations per email and 20 per IP in a 15m
           window (config/config.go:347-350). The verify route reuses the IP
           limiter with its own{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            magiclink_verify_ip:
-          </code>{" "}
-          key, so its budget is counted separately from initiation. Configure
-          the tiers through{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            WithRateLimiters(ratelimit.RateLimiters&#123;MagicLink,
-            MagicLinkIP&#125;)
-          </code>{" "}
-          on <code className="font-mono text-[13px] text-zinc-200">goauth</code>{" "}
-          (root) or <code className="font-mono text-[13px] text-zinc-200">handler</code>;
-          a standalone <code>NewMagicLinkHandler</code> accepts{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            WithMagicLinkHandlerRateLimiters(ratelimit.RateLimiters)
-          </code>{" "}
-          (handler/magic_link.go:39). Nil fields keep the library default at the
-          root layer and leave the route unthrottled at the standalone handler
-          layer.
+          <code className="font-mono text-[13px] text-zinc-200">magiclink_verify_ip:</code>{" "}
+          key, so its budget is counted separately from initiation.
         </p>
+        <p>Configure the tiers through:</p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">WithRateLimiters(ratelimit.RateLimiters&#123;MagicLink, MagicLinkIP&#125;)</code>{" "}
+            on <code className="font-mono text-[13px] text-zinc-200">goauth</code>{" "}
+            (root) or <code className="font-mono text-[13px] text-zinc-200">handler</code>.
+          </li>
+          <li>
+            A standalone{" "}
+            <code className="font-mono text-[13px] text-zinc-200">NewMagicLinkHandler</code>{" "}
+            accepts{" "}
+            <code className="font-mono text-[13px] text-zinc-200">WithMagicLinkHandlerRateLimiters(ratelimit.RateLimiters)</code>{" "}
+            (handler/magic_link.go:39).
+          </li>
+          <li>
+            Nil fields keep the library default at the root layer and leave the
+            route unthrottled at the standalone handler layer.
+          </li>
+        </ul>
       </Section>
 
       <Section title="Errors">

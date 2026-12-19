@@ -124,7 +124,7 @@ const (
           rows={[
             [
               "RateLimiter / RateLimiters",
-              "RateLimiter is the contract accepted by the limiter options; *Limiter implements it. ratelimit.RateLimiters carries 24 independent RateLimiter fields (Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend, ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP, Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP, PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP) supplied through goauth.WithRateLimiters or handler.WithRateLimiters. Nil fields keep the library default at the root layer and stay unthrottled at the standalone handler layer (nil Session/SessionIP keep a pre-attached SessionHandler's limiters).",
+              "RateLimiter is the contract accepted by the limiter options; ratelimit.RateLimiters carries 24 independent limiter fields.",
             ],
             [
               "ProxyHeader",
@@ -180,6 +180,66 @@ const (
             ],
           ]}
         />
+
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            ratelimit.RateLimiters
+          </code>{" "}
+          carries 24 independent{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            RateLimiter
+          </code>{" "}
+          fields:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><code className="font-mono text-[13px] text-zinc-200">Login</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">LoginIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Signup</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">SignupIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Reset</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ResetIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Resend</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ResendIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Profile</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ProfileIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Delete</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">DeleteIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Session</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">SessionIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Logout</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">LogoutIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">OAuthIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">TOTP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">MagicLink</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">MagicLinkIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">PasskeyRegister</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">PasskeyRegisterIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Audit</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">AuditIP</code></li>
+        </ul>
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">*Limiter</code>{" "}
+          implements{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            RateLimiter
+          </code>
+          . Fields are supplied through{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            goauth.WithRateLimiters
+          </code>{" "}
+          or{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            handler.WithRateLimiters
+          </code>
+          . Nil fields keep the library default at the root layer and stay
+          unthrottled at the standalone handler layer (nil{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Session</code>/
+          <code className="font-mono text-[13px] text-zinc-200">SessionIP</code>{" "}
+          keep a pre-attached{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            SessionHandler
+          </code>'s limiters).
+        </p>
       </Section>
 
       <Section title="crypto — Keyrings, AEAD sealers & Argon2id">
@@ -383,19 +443,19 @@ type Store interface {
           rows={[
             [
               "UserStore",
-              "User lifecycle: Create, GetByID, GetByIDExclusive, GetByEmail, Update (full replacement — callers set UpdatedAt, implementations persist as-is; mongo returns CodeUserNotFound on MatchedCount==0), UpdatePassword, IncrementCredentialVersion, SetEmailVerified, Delete. CredentialVersion is uint32.",
+              "User lifecycle persistence methods.",
             ],
             [
               "SessionStore",
-              "Session persistence: Create, GetByID, GetByIDHash, ListByUserID, UpdateLastActive, Delete(ctx, id) (int64, error), DeleteByIDHash, DeleteIfStale, DeleteIfStaleByIDHash, DeleteByUserID(ctx, userID) (int64, error), DeleteExpired, DeleteExpiredByUserID(ctx, userID, now, idleCutoff) (int64, error).",
+              "Session persistence and expiry/revocation methods.",
             ],
             [
               "VerificationTokenStore",
-              "Email verification tokens: Create, GetByTokenHash, Delete, DeleteByUserID(ctx, userID) (int64, error), DeleteExpired.",
+              "Email verification token persistence methods.",
             ],
             [
               "PasswordResetTokenStore",
-              "Password reset tokens with atomic ConsumeToken(ctx, tokenHash, now) plus DeleteByUserID(ctx, userID) (int64, error) and DeleteExpired.",
+              "Password reset token persistence methods.",
             ],
             [
               "Affected-row deletes (v0.7.0)",
@@ -439,10 +499,292 @@ type Store interface {
             ],
             [
               "Service store bundles",
-              "goauth.NewWithStore and the root facade require db.CoreStore. Service constructors take only their bundle: audit.NewService(db.AuditStore), auth.NewWithStore(cfg, db.CoreStore, dispatcher), magiclink.Dependencies.Store (db.MagicLinkBackingStore), passkey.NewService(cfg.WebAuthn, db.PasskeyStore, ...), session.NewServiceWithStore(db.CoreStore, cfg), totp.NewServiceWithStore(db.TwoFactorStore, ...), user.NewService(db.AccountStore, ...); the unexported oauth initService takes db.OAuthStore while oauth.NewServiceWithRegistry still takes db.Store. A nil store returns autherr.CodeInvalidConfig; missing optional bundles at Auth boot fail with autherr.CodeDatabaseError.",
+              "goauth.NewWithStore and the root facade require db.CoreStore; service constructors take only their bundle.",
             ],
           ]}
         />
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">UserStore</h3>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Create</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">GetByID</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              GetByIDExclusive
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              GetByEmail
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Update</code>{" "}
+            (full replacement — callers set{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              UpdatedAt
+            </code>
+            , implementations persist as-is; mongo returns{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              CodeUserNotFound
+            </code>{" "}
+            on{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              MatchedCount==0
+            </code>
+            )
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              UpdatePassword
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              IncrementCredentialVersion
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              SetEmailVerified
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Delete</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              CredentialVersion
+            </code>{" "}
+            is{" "}
+            <code className="font-mono text-[13px] text-zinc-200">uint32</code>.
+          </li>
+        </ul>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">SessionStore</h3>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Create</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">GetByID</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              GetByIDHash
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              ListByUserID
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              UpdateLastActive
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              Delete(ctx, id) (int64, error)
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              DeleteByIDHash
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              DeleteIfStale
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              DeleteIfStaleByIDHash
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              DeleteByUserID(ctx, userID) (int64, error)
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              DeleteExpired
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              DeleteExpiredByUserID(ctx, userID, now, idleCutoff) (int64,
+              error)
+            </code>
+          </li>
+        </ul>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          VerificationTokenStore
+        </h3>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Create</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              GetByTokenHash
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Delete</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              DeleteByUserID(ctx, userID) (int64, error)
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              DeleteExpired
+            </code>
+          </li>
+        </ul>
+
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          PasswordResetTokenStore
+        </h3>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Create</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              GetByTokenHash
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              ConsumeToken(ctx, tokenHash, now)
+            </code>{" "}
+            (atomic)
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              DeleteByUserID(ctx, userID) (int64, error)
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              DeleteExpired
+            </code>
+          </li>
+        </ul>
+
+        <p>Service constructors and root bundle checks:</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              audit.NewService(db.AuditStore)
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              auth.NewWithStore(cfg, db.CoreStore, dispatcher)
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              magiclink.Dependencies.Store
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.MagicLinkBackingStore
+            </code>
+            )
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              passkey.NewService(cfg.WebAuthn, db.PasskeyStore, ...)
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              session.NewServiceWithStore(db.CoreStore, cfg)
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              totp.NewServiceWithStore(db.TwoFactorStore, ...)
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              user.NewService(db.AccountStore, ...)
+            </code>
+          </li>
+          <li>
+            For OAuth, the unexported{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              initService
+            </code>{" "}
+            takes{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.OAuthStore
+            </code>
+            ;{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              oauth.NewServiceWithRegistry
+            </code>{" "}
+            still takes{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.Store
+            </code>
+            .
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              goauth.NewWithStore
+            </code>
+            /root facade: nil store returns{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              autherr.CodeInvalidConfig
+            </code>{" "}
+            (goauth.go:287-289);{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.AuditStore
+            </code>{" "}
+            (goauth.go:334-337) and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.AccountStore
+            </code>{" "}
+            (goauth.go:343-346) are checked unconditionally at Auth boot;{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.PasskeyStore
+            </code>{" "}
+            (goauth.go:352-362, WebAuthn enabled),{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.Store
+            </code>{" "}
+            for OAuth (goauth.go:453-458),{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.TwoFactorStore
+            </code>{" "}
+            (goauth.go:472-477, TOTP configured), and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.MagicLinkBackingStore
+            </code>{" "}
+            (goauth.go:530-539, magic links enabled) are checked only when the
+            feature is enabled/configured; missing required bundles fail boot
+            with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              autherr.CodeDatabaseError
+            </code>
+            .
+          </li>
+        </ul>
 
         <Code
           lang="go"
@@ -535,7 +877,8 @@ func NewService(store db.AuditStore) (Service, error)`}
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the
           package exports none at v0.7.0. Failures surface as{" "}
-          <code>autherr</code> codes instead:
+          <code className="font-mono text-[13px] text-zinc-200">autherr</code>{" "}
+          codes instead:
         </p>
         <KeyTable
           rows={[

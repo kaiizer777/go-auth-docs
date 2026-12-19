@@ -61,17 +61,125 @@ func (uh *UserHandler) GetProfile(w http.ResponseWriter, r *http.Request) // :81
 func (uh *UserHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) // :97
 func (uh *UserHandler) DeleteAccount(w http.ResponseWriter, r *http.Request) // :149`}
         />
-        <KeyTable
-          rows={[
-            ["handler.WithUserService(us user.Service) Option", "handler/handler.go:157 · attaches the service that enables the /auth/user routes."],
-            ["handler.WithRateLimiters(ratelimit.RateLimiters{Profile, ProfileIP, Delete, DeleteIP})", "handler/handler.go:196 · sets the Handler fields wired into NewUserHandler through WithUserRateLimiters (handler/handler.go:535-541) for PATCH and DELETE /auth/user."],
-            ["handler.WithUserRateLimiters(ratelimit.RateLimiters) UserOption", "handler/user.go:42 · standalone UserOption for NewUserHandler; reads only Profile, ProfileIP, Delete, and DeleteIP (nil fields leave the endpoint unthrottled)."],
-            ["Route block", "GET, PATCH, and DELETE /auth/user, each wrapped by sessionWrap inside the session block."],
-            ["(*goauth.Auth).UserService() user.Service", "goauth.go:744 · fail-closed accessor for the unexported userSvc field."],
-            ["goauth.WithRateLimiters(ratelimit.RateLimiters{Profile, ProfileIP, Delete, DeleteIP})", "goauth.go:141 · root option setting the profile-update and account-deletion limiter fields (nil fields keep the library defaults)."],
-            ["Service construction", "goauth.go:343-347 · store asserted to db.AccountStore (missing bundle fails boot with autherr.CodeDatabaseError), then user.NewService(accountStore, auditSvc, hookDispatcher, o.hooks)."],
-          ]}
-        />
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              handler.WithUserService(us user.Service) Option
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">
+              handler/handler.go:157
+            </code>
+            ) attaches the service that enables the{" "}
+            <code className="font-mono text-[13px] text-zinc-200">/auth/user</code>{" "}
+            routes.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              handler.WithRateLimiters(ratelimit.RateLimiters&#123;Profile, ProfileIP, Delete, DeleteIP&#125;)
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">
+              handler/handler.go:196
+            </code>
+            ) sets the Handler fields wired into{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              NewUserHandler
+            </code>{" "}
+            through{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WithUserRateLimiters
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">
+              handler/handler.go:535-541
+            </code>
+            ) for <code className="font-mono text-[13px] text-zinc-200">PATCH</code>{" "}
+            and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              DELETE /auth/user
+            </code>
+            .
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              handler.WithUserRateLimiters(ratelimit.RateLimiters) UserOption
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">
+              handler/user.go:42
+            </code>
+            ) is a standalone{" "}
+            <code className="font-mono text-[13px] text-zinc-200">UserOption</code>{" "}
+            for{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              NewUserHandler
+            </code>
+            ; it reads only{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Profile</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">ProfileIP</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Delete</code>,{" "}
+            and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">DeleteIP</code>{" "}
+            (nil fields leave the endpoint unthrottled).
+          </li>
+          <li>
+            The route block{" "}
+            <code className="font-mono text-[13px] text-zinc-200">GET</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">PATCH</code>,{" "}
+            and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              DELETE /auth/user
+            </code>{" "}
+            is each wrapped by{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              sessionWrap
+            </code>{" "}
+            inside the session block.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              (*goauth.Auth).UserService() user.Service
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">
+              goauth.go:744
+            </code>
+            ) is the fail-closed accessor for the unexported{" "}
+            <code className="font-mono text-[13px] text-zinc-200">userSvc</code>{" "}
+            field.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              goauth.WithRateLimiters(ratelimit.RateLimiters&#123;Profile, ProfileIP, Delete, DeleteIP&#125;)
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">
+              goauth.go:141
+            </code>
+            ) is the root option setting the profile-update and account-deletion
+            limiter fields (nil fields keep the library defaults).
+          </li>
+          <li>
+            Service construction (
+            <code className="font-mono text-[13px] text-zinc-200">
+              goauth.go:343-347
+            </code>
+            ):{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.AccountStore
+            </code>{" "}
+            is asserted (a missing bundle fails boot with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              autherr.CodeDatabaseError
+            </code>
+            ), then{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              user.NewService(accountStore, auditSvc, hookDispatcher, o.hooks)
+            </code>
+            .
+          </li>
+        </ul>
       </Section>
 
       <Section title="Referenced domain types">
@@ -119,14 +227,23 @@ type UserView struct {
           PasswordResetTokens, ClaimedEmails, AuditLogs, Transaction) and
           returns <code>(Service, error)</code>; it fails with{" "}
           <code>INVALID_CONFIG</code> (<code>autherr.CodeInvalidConfig</code>)
-          when the store is nil (38-40). The service holds the store, audit
-          service, hook dispatcher, and hooks; there is no config struct.{" "}
-          <code>Auth.UserService()</code> exposes the constructed service
-          (goauth.go:744), returning a fail-closed stub when unconfigured; the
-          root asserts <code>db.AccountStore</code> at boot and fails with{" "}
-          <code>autherr.CodeDatabaseError</code> when the bundle is missing
-          (goauth.go:343-345).
+          when the store is nil (38-40).
         </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            The service holds the store, audit service, hook dispatcher, and
+            hooks; there is no config struct.
+          </li>
+          <li>
+            <code>Auth.UserService()</code> exposes the constructed service
+            (goauth.go:744), returning a fail-closed stub when unconfigured.
+          </li>
+          <li>
+            The root asserts <code>db.AccountStore</code> at boot and fails with{" "}
+            <code>autherr.CodeDatabaseError</code> when the bundle is missing
+            (goauth.go:343-345).
+          </li>
+        </ul>
         <Code
           lang="go"
           filename="wiring.go"

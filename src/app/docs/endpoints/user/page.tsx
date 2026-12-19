@@ -267,23 +267,22 @@ if (res.ok) {
         />
         <p>
           Limiters are optional: a nil limiter leaves the endpoint unthrottled
-          (handler/user.go:65-72). Wire them through{" "}
-          <code className="text-zinc-200">
-            goauth.WithRateLimiters(ratelimit.RateLimiters&#123;Profile,
-            ProfileIP, Delete, DeleteIP&#125;)
-          </code>{" "}
-          or{" "}
-          <code className="text-zinc-200">
-            handler.WithRateLimiters(ratelimit.RateLimiters&#123;Profile,
-            ProfileIP, Delete, DeleteIP&#125;)
-          </code>{" "}
-          (handler/handler.go:196); a standalone{" "}
-          <code className="text-zinc-200">NewUserHandler</code> accepts the{" "}
-          <code className="text-zinc-200">
-            WithUserRateLimiters(ratelimit.RateLimiters) UserOption
-          </code>{" "}
-          helper (handler/user.go:42).
+          (handler/user.go:65-72). Wire them through:
         </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code className="text-zinc-200">goauth.WithRateLimiters(ratelimit.RateLimiters&#123;Profile, ProfileIP, Delete, DeleteIP&#125;)</code>
+          </li>
+          <li>
+            <code className="text-zinc-200">handler.WithRateLimiters(ratelimit.RateLimiters&#123;Profile, ProfileIP, Delete, DeleteIP&#125;)</code>{" "}
+            (handler/handler.go:196)
+          </li>
+          <li>
+            A standalone <code className="text-zinc-200">NewUserHandler</code> accepts the{" "}
+            <code className="text-zinc-200">WithUserRateLimiters(ratelimit.RateLimiters) UserOption</code>{" "}
+            helper (handler/user.go:42).
+          </li>
+        </ul>
       </Section>
 
       <Section title="Errors">

@@ -173,34 +173,53 @@ curl -X POST localhost:8080/auth/login \\
             ["Delete account → DELETE /auth/user", "Clears the session and CSRF cookies like logout."],
           ]}
         />
-        <p>
-          Fallback wiring fails closed: <code>Auth.SessionHandler()</code>{" "}
-          returns <code>handler.NewSessionHandler(nil, nil)</code> when
-          unconfigured, and <code>SessionHandler.Logout</code> /{" "}
-          <code>SessionHandler.InvalidateAllSessions</code> return{" "}
-          <code>500 INVALID_CONFIG</code> (<code>autherr.CodeInvalidConfig</code>)
-          when <code>h.sessionSvc == nil</code>.{" "}
-          <code>InvalidateAllSessions</code> checks{" "}
-          <code>userID == uuid.Nil</code> first and returns{" "}
-          <code>401 SESSION_INVALID</code> (wire-normalized from{" "}
-          <code>ErrSessionNotFound</code>) on the missing-user path;{" "}
-          <code>Logout</code> checks <code>h.sessionSvc == nil</code> first. A
-          configured handler still clears the session and CSRF cookies and
-          returns <code>200</code> when no session is present.
-        </p>
+        <p>Fallback wiring fails closed:</p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>Auth.SessionHandler()</code> returns{" "}
+            <code>handler.NewSessionHandler(nil, nil)</code> when unconfigured.
+          </li>
+          <li>
+            <code>SessionHandler.Logout</code> /{" "}
+            <code>SessionHandler.InvalidateAllSessions</code> return{" "}
+            <code>500 INVALID_CONFIG</code> (
+            <code>autherr.CodeInvalidConfig</code>) when{" "}
+            <code>h.sessionSvc == nil</code>.
+          </li>
+          <li>
+            <code>InvalidateAllSessions</code> checks{" "}
+            <code>userID == uuid.Nil</code> first and returns{" "}
+            <code>401 SESSION_INVALID</code> (wire-normalized from{" "}
+            <code>ErrSessionNotFound</code>) on the missing-user path;{" "}
+            <code>Logout</code> checks <code>h.sessionSvc == nil</code> first.
+          </li>
+          <li>
+            A configured handler still clears the session and CSRF cookies and
+            returns <code>200</code> when no session is present.
+          </li>
+        </ul>
         <p>
           <code>Auth.SessionService()</code> returns a fail-closed{" "}
-          <code>unconfiguredSessionService</code> stub whose methods return{" "}
-          <code>errSessionNotConfigured</code> (<code>CodeInvalidConfig</code>)
-          when the session service is nil (for example,{" "}
-          <code>ListSessions</code> returns that error). The stub is not
-          reached through the HTTP <code>GetCurrentSession</code> path when no
-          session context is present, because the missing-context guard returns{" "}
-          <code>ErrSessionNotFound</code> first; direct{" "}
-          <code>SessionHandler.Logout</code> /{" "}
-          <code>InvalidateAllSessions</code> calls on an unconfigured handler
-          hit the nil-service guards described above.
+          <code>unconfiguredSessionService</code> stub:
         </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            Its methods return <code>errSessionNotConfigured</code> (
+            <code>CodeInvalidConfig</code>) when the session service is nil (for
+            example, <code>ListSessions</code> returns that error).
+          </li>
+          <li>
+            The stub is not reached through the HTTP{" "}
+            <code>GetCurrentSession</code> path when no session context is
+            present, because the missing-context guard returns{" "}
+            <code>ErrSessionNotFound</code> first.
+          </li>
+          <li>
+            Direct <code>SessionHandler.Logout</code> /{" "}
+            <code>InvalidateAllSessions</code> calls on an unconfigured handler
+            hit the nil-service guards described above.
+          </li>
+        </ul>
       </Section>
       <Section title="Protecting a handler">
         <Code

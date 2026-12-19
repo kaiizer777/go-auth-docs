@@ -21,9 +21,14 @@ export default function Security() {
             ["X-Frame-Options: DENY", "Configurable to SAMEORIGIN; default DENY."],
             ["Referrer-Policy", "Default strict-origin-when-cross-origin."],
             ["Content-Security-Policy", "Default default-src 'self'; frame-ancestors 'none'."],
-            ["Strict-Transport-Security", "Only over TLS (active r.TLS or X-Forwarded-Proto: https); never on cleartext per RFC 6797. SecurityHeaders.DisableHSTS and DisableHSTSIncludeSubdomains default to false (emits HSTS with includeSubDomains)."],
+            ["Strict-Transport-Security", "Only over TLS (active r.TLS or X-Forwarded-Proto: https); never on cleartext per RFC 6797."],
           ]}
         />
+        <p>
+          <code>SecurityHeaders.DisableHSTS</code> and{" "}
+          <code>DisableHSTSIncludeSubdomains</code> default to{" "}
+          <code>false</code> (emits HSTS with <code>includeSubDomains</code>).
+        </p>
         <Code
           code={`// Outermost wrapper: headers survive CORS, 404s, and preflights.
 h := handler.SecurityHeaders(&cfg)(handler.CORS(cfg)(mux))`}
@@ -77,18 +82,98 @@ h := handler.SecurityHeaders(&cfg)(handler.CORS(cfg)(mux))`}
         />
         <p>
           Configure custom limiter instances through{" "}
-          <code>WithRateLimiters(ratelimit.RateLimiters&#123;...&#125;)</code>{" "}
-          (24 fields: Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend,
-          ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP,
-          Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP,
-          PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP). Nil fields keep
-          the library default limiter at the root <code>goauth</code> layer but
-          leave the matching endpoint unthrottled at the standalone{" "}
-          <code>handler</code> layer (nil Session/SessionIP keep a pre-attached
-          SessionHandler&apos;s limiters). Repeated root calls compose field by
-          field; a second <code>handler.WithRateLimiters</code> call wholly
-          replaces the first. Custom limiters are caller-owned.
+          <code>WithRateLimiters(ratelimit.RateLimiters&#123;...&#125;)</code>,
+          which has 24 independent fields:
         </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>Login</code>
+          </li>
+          <li>
+            <code>LoginIP</code>
+          </li>
+          <li>
+            <code>Signup</code>
+          </li>
+          <li>
+            <code>SignupIP</code>
+          </li>
+          <li>
+            <code>Reset</code>
+          </li>
+          <li>
+            <code>ResetIP</code>
+          </li>
+          <li>
+            <code>Resend</code>
+          </li>
+          <li>
+            <code>ResendIP</code>
+          </li>
+          <li>
+            <code>Profile</code>
+          </li>
+          <li>
+            <code>ProfileIP</code>
+          </li>
+          <li>
+            <code>Delete</code>
+          </li>
+          <li>
+            <code>DeleteIP</code>
+          </li>
+          <li>
+            <code>Session</code>
+          </li>
+          <li>
+            <code>SessionIP</code>
+          </li>
+          <li>
+            <code>Logout</code>
+          </li>
+          <li>
+            <code>LogoutIP</code>
+          </li>
+          <li>
+            <code>OAuthIP</code>
+          </li>
+          <li>
+            <code>TOTP</code>
+          </li>
+          <li>
+            <code>MagicLink</code>
+          </li>
+          <li>
+            <code>MagicLinkIP</code>
+          </li>
+          <li>
+            <code>PasskeyRegister</code>
+          </li>
+          <li>
+            <code>PasskeyRegisterIP</code>
+          </li>
+          <li>
+            <code>Audit</code>
+          </li>
+          <li>
+            <code>AuditIP</code>
+          </li>
+        </ul>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            Nil fields keep the library default limiter at the root{" "}
+            <code>goauth</code> layer but leave the matching endpoint
+            unthrottled at the standalone <code>handler</code> layer (nil
+            Session/SessionIP keep a pre-attached SessionHandler&apos;s
+            limiters).
+          </li>
+          <li>
+            Repeated root calls compose field by field; a second{" "}
+            <code>handler.WithRateLimiters</code> call wholly replaces the
+            first.
+          </li>
+          <li>Custom limiters are caller-owned.</li>
+        </ul>
       </Section>
       <Section title="Wiring rate limits">
         <Code

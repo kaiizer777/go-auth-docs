@@ -24,12 +24,15 @@ export default function ErrorReference() {
         <p>
           Handlers serialize with <code>autherr.WriteJSON</code>, which sets
           the mapped status and the JSON body. The <code>WriteHTTP</code>{" "}
-          forwarder was removed in v0.7.0. Domain sentinels implement{" "}
-          <code>Unwrap()</code> for stdlib <code>errors.Is</code>,{" "}
-          <code>errors.As</code>, and <code>errors.Unwrap</code> cause tracing
-          that never reaches the client. Go code uses CamelCase constants
-          (such as <code>autherr.CodeInvalidCredentials</code>) and sentinels
-          (such as <code>autherr.ErrBackupCodeInvalid</code>); the wire JSON{" "}
+          forwarder was removed in v0.7.0.
+        </p>
+        <p>
+          Domain sentinels implement <code>Unwrap()</code> for stdlib{" "}
+          <code>errors.Is</code>, <code>errors.As</code>, and{" "}
+          <code>errors.Unwrap</code> cause tracing that never reaches the
+          client. Go code uses CamelCase constants (such as{" "}
+          <code>autherr.CodeInvalidCredentials</code>) and sentinels (such as{" "}
+          <code>autherr.ErrBackupCodeInvalid</code>); the wire JSON{" "}
           <code>code</code> field remains <code>UPPER_SNAKE_CASE</code>.
         </p>
         <p>
@@ -50,16 +53,24 @@ export default function ErrorReference() {
             and writes <code>500</code> with the sanitized envelope (previously{" "}
             <code>200</code>).
           </p>
-          <p>
-            The duplicate alias sentinels were removed in v0.7.0:{" "}
-            <code>ErrInvalidCookieName</code> →{" "}
-            <code>ErrSessionCookieNameInvalid</code>,{" "}
-            <code>ErrInvalidCookiePath</code> →{" "}
-            <code>ErrSessionCookiePathInvalid</code>,{" "}
-            <code>ErrInvalidCookieDomain</code> →{" "}
-            <code>ErrSessionCookieDomainInvalid</code>, and{" "}
-            <code>ErrInvalidSession</code> → <code>ErrSessionInvalid</code>.
-          </p>
+          <p>The duplicate alias sentinels were removed in v0.7.0:</p>
+          <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+            <li>
+              <code>ErrInvalidCookieName</code> →{" "}
+              <code>ErrSessionCookieNameInvalid</code>
+            </li>
+            <li>
+              <code>ErrInvalidCookiePath</code> →{" "}
+              <code>ErrSessionCookiePathInvalid</code>
+            </li>
+            <li>
+              <code>ErrInvalidCookieDomain</code> →{" "}
+              <code>ErrSessionCookieDomainInvalid</code>
+            </li>
+            <li>
+              <code>ErrInvalidSession</code> → <code>ErrSessionInvalid</code>
+            </li>
+          </ul>
         </Callout>
       </Section>
       <Section title="Raising typed errors">
@@ -88,11 +99,34 @@ if err := store.CreateUser(ctx, u); err != nil {
             ["404", "NOT_FOUND", "Unknown route or resource."],
             ["405", "METHOD_NOT_ALLOWED", "Wrong method for a known route."],
             ["500", "INVALID_CONFIG", "Rejected Config value (internal; sanitized to INTERNAL_ERROR on the wire)."],
-            ["500", "DATABASE_ERROR", "Storage failure propagated or emitted by services; sanitized to INTERNAL_ERROR on the wire (magiclink/service.go:188,281; passkey, user, and audit services propagate store errors unchanged)."],
-            ["500", "INVALID_CONFIG (nil store)", "Passing nil to goauth.NewWithStore or any service constructor returns CodeInvalidConfig (sanitized to INTERNAL_ERROR on the wire). Exception: totp.RewrapSecrets (totp/rewrap.go:44) keeps DATABASE_ERROR for a nil store."],
-            ["500", "INVALID_CONFIG (rate limit window)", "ErrRateLimitWindowInvalid carries \"rate limit window and cleanup tick cannot be negative\" (autherr/errors.go:303); zero values select defaults of 15m windows and 5m cleanup tick."],
+            ["500", "DATABASE_ERROR", "Storage failure propagated or emitted by services; sanitized to INTERNAL_ERROR on the wire."],
+            ["500", "INVALID_CONFIG (nil store)", "Passing nil to goauth.NewWithStore or any service constructor returns CodeInvalidConfig (sanitized to INTERNAL_ERROR on the wire)."],
+            ["500", "INVALID_CONFIG (rate limit window)", "Invalid rate limit window configuration."],
           ]}
         />
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>DATABASE_ERROR</code> propagated or emitted by services is
+            sanitized to <code>INTERNAL_ERROR</code> on the wire (
+            <code>magiclink/service.go:188,281</code>; passkey, user, and audit
+            services propagate store errors unchanged).
+          </li>
+          <li>
+            Passing nil to <code>goauth.NewWithStore</code> or any service
+            constructor returns <code>CodeInvalidConfig</code> (sanitized to{" "}
+            <code>INTERNAL_ERROR</code> on the wire). Exception:{" "}
+            <code>totp.RewrapSecrets</code> (<code>totp/rewrap.go:44</code>)
+            keeps <code>DATABASE_ERROR</code> for a nil store.
+          </li>
+          <li>
+            <code>ErrRateLimitWindowInvalid</code> carries{" "}
+            <code>
+              &quot;rate limit window and cleanup tick cannot be negative&quot;
+            </code>{" "}
+            (<code>autherr/errors.go:303</code>); zero values select defaults of{" "}
+            <code>15m</code> windows and <code>5m</code> cleanup tick.
+          </li>
+        </ul>
       </Section>
       <Section title="Auth & sessions">
         <EndpointTable

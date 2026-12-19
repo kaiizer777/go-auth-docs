@@ -139,15 +139,22 @@ const entries: AuditLog[] = await res.json();`,
         />
         <p>
           Limiters are optional: a nil limiter leaves the route unthrottled
-          (handler/audit.go:51-54). Wire them through{" "}
-          <code>goauth.WithRateLimiters(ratelimit.RateLimiters&#123;Audit, AuditIP&#125;)</code>{" "}
-          or{" "}
-          <code>handler.WithRateLimiters(ratelimit.RateLimiters&#123;Audit, AuditIP&#125;)</code>{" "}
-          (handler/handler.go:196); a standalone <code>NewAuditHandler</code>{" "}
-          accepts the{" "}
-          <code>WithAuditHandlerRateLimiters(ratelimit.RateLimiters) AuditOption</code>{" "}
-          helper (handler/audit.go:37).
+          (handler/audit.go:51-54). Wire them through:
         </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>goauth.WithRateLimiters(ratelimit.RateLimiters&#123;Audit, AuditIP&#125;)</code>
+          </li>
+          <li>
+            <code>handler.WithRateLimiters(ratelimit.RateLimiters&#123;Audit, AuditIP&#125;)</code>{" "}
+            (handler/handler.go:196)
+          </li>
+          <li>
+            A standalone <code>NewAuditHandler</code> accepts the{" "}
+            <code>WithAuditHandlerRateLimiters(ratelimit.RateLimiters) AuditOption</code>{" "}
+            helper (handler/audit.go:37).
+          </li>
+        </ul>
       </Section>
 
       <p>

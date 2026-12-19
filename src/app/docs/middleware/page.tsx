@@ -165,15 +165,26 @@ mux.Handle("/api/profile", protected)`}
             assemblers returning <code>*handler.Handler</code> /{" "}
             <code>*handler.AuthHandler</code> with no <code>error</code> return
             and no <code>Close()</code> method — rate limiters and stores are
-            caller-owned. Wire dependencies explicitly via{" "}
-            <code>WithPinger(handler.Pinger)</code>,{" "}
-            <code>WithTOTPService</code>,{" "}
-            <code>WithTOTPLimiter</code> (replaced by{" "}
-            <code>WithRateLimiters</code> in v0.7.0),{" "}
-            <code>WithAuthTOTPService</code>, and{" "}
-            <code>WithAuthSessionService(handler.AuthSessionService)</code>{" "}
-            (<code>WithOAuthService</code> was removed).
+            caller-owned. Wire dependencies explicitly via these options:
           </p>
+          <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+            <li>
+              <code>WithPinger(handler.Pinger)</code>
+            </li>
+            <li>
+              <code>WithTOTPService</code>
+            </li>
+            <li>
+              <code>WithRateLimiters</code>
+            </li>
+            <li>
+              <code>WithAuthTOTPService</code>
+            </li>
+            <li>
+              <code>WithAuthSessionService(handler.AuthSessionService)</code>{" "}
+              (<code>WithOAuthService</code> was removed).
+            </li>
+          </ul>
         </Callout>
       </Section>
 
