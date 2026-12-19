@@ -10,7 +10,7 @@ import {
 export const metadata: Metadata = {
   title: "Hooks Reference — go-auth",
   description:
-    "Every Hooks callback, Dispatcher method, mode, and error semantic in go-auth 0.6.0.",
+    "Every Hooks callback, Dispatcher method, mode, and error semantic in go-auth 0.7.0.",
 };
 
 export default function HooksReferencePage() {

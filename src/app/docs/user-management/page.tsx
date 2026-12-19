@@ -11,7 +11,7 @@ import {
 export const metadata: Metadata = {
   title: "User management — go-auth",
   description:
-    "Self-service profile and account lifecycle in go-auth 0.6.0: GET, PATCH, and DELETE /auth/user, email-change session revocation, credential_version bumps, transactional audit entries, and dedicated rate limits.",
+    "Self-service profile and account lifecycle in go-auth 0.7.0: GET, PATCH, and DELETE /auth/user, email-change session revocation, credential_version bumps, transactional audit entries, and dedicated rate limits.",
 };
 
 export default function UserManagementPage() {
@@ -20,7 +20,7 @@ export default function UserManagementPage() {
       <PageHeader
         kicker="Guides · User management"
         title="Overview & Wiring"
-        lede="Self-service profile and account lifecycle in go-auth 0.6.0: read or update the authenticated user's profile, change an email address with full session revocation, and delete the account behind session authentication and CSRF."
+        lede="Self-service profile and account lifecycle in go-auth 0.7.0: read or update the authenticated user's profile, change an email address with full session revocation, and delete the account behind session authentication and CSRF."
       />
 
       <Callout variant="info" title="Go API reference">

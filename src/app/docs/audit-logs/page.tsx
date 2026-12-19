@@ -11,7 +11,7 @@ import {
 export const metadata: Metadata = {
   title: "Audit logs: Overview & Wiring — go-auth",
   description:
-    "Bounded, user-scoped audit queries in go-auth 0.6.0: GET /auth/audit-logs, limit and offset caps, empty-array responses, UTF-8-safe field truncation, and per-user and per-IP rate limits.",
+    "Bounded, user-scoped audit queries in go-auth 0.7.0: GET /auth/audit-logs, limit and offset caps, empty-array responses, UTF-8-safe field truncation, and per-user and per-IP rate limits.",
 };
 
 export default function AuditLogsPage() {
@@ -20,7 +20,7 @@ export default function AuditLogsPage() {
       <PageHeader
         kicker="Guides"
         title="Overview & Wiring"
-        lede="Bounded, user-scoped audit queries in go-auth 0.6.0: list only your own security events through GET /auth/audit-logs, with hard limit and offset caps, UTF-8-safe field truncation, and per-user plus per-IP rate limits."
+        lede="Bounded, user-scoped audit queries in go-auth 0.7.0: list only your own security events through GET /auth/audit-logs, with hard limit and offset caps, UTF-8-safe field truncation, and per-user plus per-IP rate limits."
       />
 
       <Section title="Overview">

@@ -5,7 +5,7 @@ import { Callout, Code, KeyTable, PageHeader, Section } from "@/components";
 export const metadata: Metadata = {
   title: "Magic links · Setup & Wiring — go-auth",
   description:
-    "Wire the magiclink service in go-auth 0.6.0: package surface, handler and root options, domain types, configuration, service construction, and email delivery.",
+    "Wire the magiclink service in go-auth 0.7.0: package surface, handler and root options, domain types, configuration, service construction, and email delivery.",
 };
 
 export default function MagicLinksSetupWiring() {

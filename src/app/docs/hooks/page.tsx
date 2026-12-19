@@ -19,7 +19,7 @@ export default function HooksPage() {
       <PageHeader
         kicker="Guides"
         title="Overview & Usage"
-        lede="Typed lifecycle hooks in go-auth 0.6.0: 21 callback fields on Hooks, 17 On* methods on Dispatcher, blocking and bounded non-blocking modes, and best-effort delivery of non-secret event metadata."
+        lede="Typed lifecycle hooks in go-auth 0.7.0: 21 callback fields on Hooks, 17 On* methods on Dispatcher, blocking and bounded non-blocking modes, and best-effort delivery of non-secret event metadata."
       />
 
       <Section title="Overview">
