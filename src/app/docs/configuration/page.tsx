@@ -182,43 +182,59 @@ cfg.Session.AbsoluteMaxAge = 12 * time.Hour`}
         />
       </Section>
       <Section title="Invalid values">
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            Zero <code className="font-mono text-[13px] text-zinc-200">BaseURL</code>{" "}
+            and negative pool sizes are rejected by{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Validate</code>{" "}
+            (and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">ValidateForExternalStore</code>{" "}
+            when using an external{" "}
+            <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>
+            ), mapping to{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>.
+          </li>
+          <li>
+            Unknown{" "}
+            <code className="font-mono text-[13px] text-zinc-200">DatabaseType</code>{" "}
+            values return{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.ErrDatabaseUnsupported</code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">DATABASE_UNSUPPORTED</code>
+            ) — see{" "}
+            <Link href="/docs/error-reference" className="text-emerald-300 hover:underline">
+              error reference
+            </Link>
+            .
+          </li>
+          <li>
+            Cookie-path failures surface as{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.ErrSessionCookiePathInvalid</code>{" "}
+            or{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.ErrOAuthStateCookiePathInvalid</code>{" "}
+            under{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>.
+          </li>
+          <li>
+            A{" "}
+            <code className="font-mono text-[13px] text-zinc-200">RequestTimeout</code>{" "}
+            outside 1s-60s fails validation.
+          </li>
+          <li>
+            Rate-limit windows and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">RateLimit.CleanupTick</code>{" "}
+            reject negative values with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.ErrRateLimitWindowInvalid</code>{" "}
+            (<code className="font-mono text-[13px] text-zinc-200">
+              &quot;rate limit window and cleanup tick cannot be negative&quot;
+            </code>
+            ); zero values select defaults of{" "}
+            <code className="font-mono text-[13px] text-zinc-200">15m</code> windows and a{" "}
+            <code className="font-mono text-[13px] text-zinc-200">5m</code> cleanup tick.
+          </li>
+        </ul>
         <p>
-          Zero BaseURL and negative pool sizes are rejected by{" "}
-          <code className="font-mono text-[13px] text-zinc-200">Validate</code>{" "}
-          (and{" "}
-          <code className="font-mono text-[13px] text-zinc-200">ValidateForExternalStore</code>{" "}
-          when using an external{" "}
-          <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>
-          ), mapping to{" "}
-          <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>.
-          Unknown{" "}
-          <code className="font-mono text-[13px] text-zinc-200">DatabaseType</code>{" "}
-          values return{" "}
-          <code className="font-mono text-[13px] text-zinc-200">autherr.ErrDatabaseUnsupported</code>{" "}
-          (
-          <code className="font-mono text-[13px] text-zinc-200">DATABASE_UNSUPPORTED</code>
-          ) — see{" "}
-          <Link href="/docs/error-reference" className="text-emerald-300 hover:underline">
-            error reference
-          </Link>
-          . Cookie-path failures surface as{" "}
-          <code className="font-mono text-[13px] text-zinc-200">autherr.ErrSessionCookiePathInvalid</code>{" "}
-          or{" "}
-          <code className="font-mono text-[13px] text-zinc-200">autherr.ErrOAuthStateCookiePathInvalid</code>{" "}
-          under{" "}
-          <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>,
-          and a{" "}
-          <code className="font-mono text-[13px] text-zinc-200">RequestTimeout</code>{" "}
-          outside 1s-60s fails validation too. Rate-limit windows and{" "}
-          <code className="font-mono text-[13px] text-zinc-200">RateLimit.CleanupTick</code>{" "}
-          reject negative values with{" "}
-          <code className="font-mono text-[13px] text-zinc-200">autherr.ErrRateLimitWindowInvalid</code>{" "}
-          (<code className="font-mono text-[13px] text-zinc-200">
-            &quot;rate limit window and cleanup tick cannot be negative&quot;
-          </code>
-          ); zero values select defaults of <code className="font-mono text-[13px] text-zinc-200">15m</code>{" "}
-          windows and a <code className="font-mono text-[13px] text-zinc-200">5m</code>{" "}
-          cleanup tick. Redact connection strings in diagnostics with{" "}
+          Redact connection strings in diagnostics with{" "}
           <code className="font-mono text-[13px] text-zinc-200">config.RedactURL</code>:
         </p>
         <Code
@@ -227,9 +243,11 @@ log.Info("connecting", "dsn", config.RedactURL(cfg.DatabaseURL))`}
         />
         <Callout variant="security" title="Redact before you log">
           <p>
-            DSNs carry passwords. Route every connection string through
-            config.RedactURL (and MySQL DSNs through RedactMySQLDSN) before
-            logging, or credentials leak into log aggregation.
+            DSNs carry passwords. Route every connection string through{" "}
+            <code className="font-mono text-[13px] text-zinc-200">config.RedactURL</code>{" "}
+            (and MySQL DSNs through{" "}
+            <code className="font-mono text-[13px] text-zinc-200">RedactMySQLDSN</code>)
+            before logging, or credentials leak into log aggregation.
           </p>
         </Callout>
       </Section>

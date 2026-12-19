@@ -88,13 +88,38 @@ auth, err := goauth.NewWithStore(store, cfg)`,
       <Section title="Root facade">
         <KeyTable
           rows={[
-            ["goauth.NewWithStore(store, cfg, opts...)", "Build the Auth stack on any db.CoreStore with optional OAuth provider/registry options. A nil store returns autherr.CodeInvalidConfig; missing optional capability bundles (db.AuditStore, db.AccountStore, db.PasskeyStore, db.Store for OAuth, db.TwoFactorStore, db.MagicLinkBackingStore) fail boot with autherr.CodeDatabaseError."],
+            ["goauth.NewWithStore(store, cfg, opts...)", "Build the Auth stack on any db.CoreStore with optional OAuth provider/registry options."],
             ["handler.WithStore(pinger Pinger)", "Accepts handler.Pinger and sets it when no Pinger is already attached (pure assembler) — not a typed db.Store parameter."],
             ["handler.WithPinger(pinger Pinger)", "Attaches or replaces a handler.Pinger for /health database checks."],
             ["gormstore.Connect(cfg) + gormstore.New(gormDB)", "PostgreSQL / MySQL adapter from db/gorm@v0.7.0 submodule."],
             ["mongostore.Connect(cfg)", "MongoDB adapter from db/mongo@v0.7.0 submodule."],
           ]}
         />
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            A nil store returns{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>.
+          </li>
+          <li>
+            A non-nil store missing{" "}
+            <code className="font-mono text-[13px] text-zinc-200">db.AuditStore</code> or{" "}
+            <code className="font-mono text-[13px] text-zinc-200">db.AccountStore</code> fails
+            boot unconditionally with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.CodeDatabaseError</code>.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">db.PasskeyStore</code>{" "}
+            (WebAuthn enabled),{" "}
+            <code className="font-mono text-[13px] text-zinc-200">db.Store</code> (OAuth
+            configured),{" "}
+            <code className="font-mono text-[13px] text-zinc-200">db.TwoFactorStore</code> (TOTP
+            configured), and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">db.MagicLinkBackingStore</code>{" "}
+            (magic links enabled) fail boot only when the feature is enabled or
+            configured, with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.CodeDatabaseError</code>.
+          </li>
+        </ul>
       </Section>
     </div>
   );

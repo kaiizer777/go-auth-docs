@@ -27,7 +27,9 @@ export default function PostgresDatabase() {
           implements the full{" "}
           <code className="font-mono text-[13px] text-zinc-200">db.Store</code>{" "}
           (<code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>{" "}
-          plus the six optional capability bundles), while{" "}
+          plus the six optional capability bundles).
+        </p>
+        <p>
           <code className="font-mono text-[13px] text-zinc-200">
             goauth.NewWithStore
           </code>{" "}
@@ -41,7 +43,10 @@ export default function PostgresDatabase() {
           <code className="font-mono text-[13px] text-zinc-200">
             autherr.CodeInvalidConfig
           </code>
-          ). Calling{" "}
+          ).
+        </p>
+        <p>
+          Calling{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             gormstore.Connect(cfg)
           </code>{" "}
@@ -138,27 +143,27 @@ auth, err := goauth.NewWithStore(store, cfg)`,
           <code className="font-mono text-[13px] text-zinc-200">
             (int64, error)
           </code>{" "}
-          in v0.7.0:{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            SessionStore.Delete
-          </code>
-          ,{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            SessionStore.DeleteByUserID
-          </code>
-          ,{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            SessionStore.DeleteExpiredByUserID
-          </code>
-          ,{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            VerificationTokenStore.DeleteByUserID
-          </code>
-          , and{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            PasswordResetTokenStore.DeleteByUserID
-          </code>
-          . Identifiers are{" "}
+          in v0.7.0:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">SessionStore.Delete</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">SessionStore.DeleteByUserID</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">SessionStore.DeleteExpiredByUserID</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">VerificationTokenStore.DeleteByUserID</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">PasswordResetTokenStore.DeleteByUserID</code>
+          </li>
+        </ul>
+        <p>
+          Identifiers are{" "}
           <code className="font-mono text-[13px] text-zinc-200">
             github.com/google/uuid
           </code>{" "}
@@ -189,8 +194,10 @@ slog.InfoContext(ctx, "deleted session rows", "rows", rows)`}
         <Callout variant="security" title="Redact connection strings in logs">
           <p>
             PostgreSQL URLs embed credentials. Always wrap{" "}
-            <code>cfg.DatabaseURL</code> in <code>config.RedactURL</code> before
-            emitting diagnostic logs.
+            <code className="font-mono text-[13px] text-zinc-200">cfg.DatabaseURL</code>{" "}
+            in{" "}
+            <code className="font-mono text-[13px] text-zinc-200">config.RedactURL</code>{" "}
+            before emitting diagnostic logs.
           </p>
         </Callout>
       </Section>
