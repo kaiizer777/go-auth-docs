@@ -1085,74 +1085,128 @@ func WriteJSON(w http.ResponseWriter, err error)
 
         <p>
           The user and audit handlers now serialize errors through{" "}
-          <code className="font-mono text-[12px]">autherr.WriteJSON</code>, so
-          their responses use the canonical envelope instead of ad-hoc{" "}
-          <code className="font-mono text-[12px]">{"{\"error\"}"}</code> bodies,
-          and known auth errors keep their canonical status.
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.WriteJSON
+          </code>
+          , so their responses use the canonical envelope instead of ad-hoc{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            {"{\"error\"}"}
+          </code>{" "}
+          bodies, and known auth errors keep their canonical status.
         </p>
 
         <Callout variant="warning" title="Wire sanitization rules in WriteJSON">
           <p>
-            <code className="font-mono text-[12px]">WriteJSON</code> normalizes{" "}
-            <code className="font-mono text-[12px]">SESSION_NOT_FOUND</code> and{" "}
-            <code className="font-mono text-[12px]">SESSION_EXPIRED</code> to{" "}
-            <code className="font-mono text-[12px]">SESSION_INVALID</code> (401)
-            on the wire. Any error mapping to HTTP{" "}
-            <code className="font-mono text-[12px]">500</code> — including{" "}
-            <code className="font-mono text-[12px]">DATABASE_ADAPTER_FAILED</code>
-            ,{" "}
-            <code className="font-mono text-[12px]">
-              OAUTH_TOKEN_DECRYPTION_FAILED
-            </code>
-            , or non-<code className="font-mono text-[12px]">*Error</code>{" "}
-            values — is rewritten to{" "}
-            <code className="font-mono text-[12px]">
-              {"{\"code\":\"INTERNAL_ERROR\",\"message\":\"internal server error\"}"}
-            </code>
-            .
+            Wire sanitization rules applied by{" "}
+            <code className="font-mono text-[12px]">WriteJSON</code>:
           </p>
-          <p>
-            <code className="font-mono text-[12px]">RequestTimeout</code> is the
-            one response whose status (503) is fixed by the middleware body
-            while its <code className="font-mono text-[12px]">code</code> field
-            is{" "}
-            <code className="font-mono text-[12px]">INTERNAL_ERROR</code>.
-          </p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <code className="font-mono text-[12px]">SESSION_NOT_FOUND</code>{" "}
+              and{" "}
+              <code className="font-mono text-[12px]">SESSION_EXPIRED</code>{" "}
+              normalize to{" "}
+              <code className="font-mono text-[12px]">SESSION_INVALID</code>{" "}
+              (401) on the wire.
+            </li>
+            <li>
+              Any error mapping to HTTP{" "}
+              <code className="font-mono text-[12px]">500</code> — including{" "}
+              <code className="font-mono text-[12px]">
+                DATABASE_ADAPTER_FAILED
+              </code>
+              ,{" "}
+              <code className="font-mono text-[12px]">
+                OAUTH_TOKEN_DECRYPTION_FAILED
+              </code>
+              , or non-<code className="font-mono text-[12px]">*Error</code>{" "}
+              values — is rewritten to{" "}
+              <code className="font-mono text-[12px]">
+                {"{\"code\":\"INTERNAL_ERROR\",\"message\":\"internal server error\"}"}
+              </code>
+              .
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">RequestTimeout</code> is
+              the one response whose status (503) is fixed by the middleware
+              body while its{" "}
+              <code className="font-mono text-[12px]">code</code> field is{" "}
+              <code className="font-mono text-[12px]">INTERNAL_ERROR</code>.
+            </li>
+          </ul>
         </Callout>
 
         <Callout
           variant="warning"
           title="Fail-closed nil receivers & removed v0.7.0 aliases"
         >
-          <p>
-            <code className="font-mono text-[12px]">(*Error)(nil).HTTPStatus()</code>{" "}
-            returns <code className="font-mono text-[12px]">500</code> (
-            <code className="font-mono text-[12px]">
-              http.StatusInternalServerError
-            </code>
-            , previously <code className="font-mono text-[12px]">200</code>).
-            Calling <code className="font-mono text-[12px]">WriteJSON(w, nil)</code>{" "}
-            substitutes{" "}
-            <code className="font-mono text-[12px]">
-              New(CodeInternalError, &quot;internal server error&quot;, nil)
-            </code>{" "}
-            and writes <code className="font-mono text-[12px]">500</code> with
-            the sanitized envelope (previously <code className="font-mono text-[12px]">200</code>{" "}
-            with an empty body). <code className="font-mono text-[12px]">autherr.WriteHTTP</code>{" "}
-            was removed; serialize with{" "}
-            <code className="font-mono text-[12px]">WriteJSON</code>.
-          </p>
-          <p>
-            The duplicate alias sentinels were removed in v0.7.0:{" "}
-            <code className="font-mono text-[12px]">ErrInvalidCookieName</code> →{" "}
-            <code className="font-mono text-[12px]">ErrSessionCookieNameInvalid</code>,{" "}
-            <code className="font-mono text-[12px]">ErrInvalidCookiePath</code> →{" "}
-            <code className="font-mono text-[12px]">ErrSessionCookiePathInvalid</code>,{" "}
-            <code className="font-mono text-[12px]">ErrInvalidCookieDomain</code> →{" "}
-            <code className="font-mono text-[12px]">ErrSessionCookieDomainInvalid</code>,{" "}
-            and <code className="font-mono text-[12px]">ErrInvalidSession</code> →{" "}
-            <code className="font-mono text-[12px]">ErrSessionInvalid</code>.
-          </p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <code className="font-mono text-[12px]">
+                (*Error)(nil).HTTPStatus()
+              </code>{" "}
+              returns <code className="font-mono text-[12px]">500</code> (
+              <code className="font-mono text-[12px]">
+                http.StatusInternalServerError
+              </code>
+              , previously <code className="font-mono text-[12px]">200</code>).
+            </li>
+            <li>
+              Calling{" "}
+              <code className="font-mono text-[12px]">WriteJSON(w, nil)</code>{" "}
+              substitutes{" "}
+              <code className="font-mono text-[12px]">
+                New(CodeInternalError, &quot;internal server error&quot;, nil)
+              </code>{" "}
+              and writes{" "}
+              <code className="font-mono text-[12px]">500</code> with the
+              sanitized envelope (previously{" "}
+              <code className="font-mono text-[12px]">200</code> with an empty
+              body).
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">
+                autherr.WriteHTTP
+              </code>{" "}
+              was removed; serialize with{" "}
+              <code className="font-mono text-[12px]">WriteJSON</code>.
+            </li>
+          </ul>
+          <p>The duplicate alias sentinels were removed in v0.7.0:</p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <code className="font-mono text-[12px]">
+                ErrInvalidCookieName
+              </code>{" "}
+              →{" "}
+              <code className="font-mono text-[12px]">
+                ErrSessionCookieNameInvalid
+              </code>
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">
+                ErrInvalidCookiePath
+              </code>{" "}
+              →{" "}
+              <code className="font-mono text-[12px]">
+                ErrSessionCookiePathInvalid
+              </code>
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">
+                ErrInvalidCookieDomain
+              </code>{" "}
+              →{" "}
+              <code className="font-mono text-[12px]">
+                ErrSessionCookieDomainInvalid
+              </code>
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">ErrInvalidSession</code>{" "}
+              →{" "}
+              <code className="font-mono text-[12px]">ErrSessionInvalid</code>
+            </li>
+          </ul>
         </Callout>
 
         <JsonDrawer
