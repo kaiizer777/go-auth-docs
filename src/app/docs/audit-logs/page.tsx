@@ -75,26 +75,89 @@ func WithAuditHandlerRateLimiters(l ratelimit.RateLimiters) AuditOption // :37
 func NewAuditHandler(svc audit.Service, opts ...AuditOption) *AuditHandler // :46
 func (ah *AuditHandler) ListAuditLogs(w http.ResponseWriter, r *http.Request) // :60`}
         />
-        <KeyTable
-          rows={[
-            ["handler.WithAuditService(as audit.Service) Option", "handler/handler.go:166 · attaches the service that enables the audit route."],
-            ["handler.WithRateLimiters(ratelimit.RateLimiters{Audit, AuditIP})", "handler/handler.go:196 · sets Audit/AuditIP on Handler; Handler passes them to NewAuditHandler through WithAuditHandlerRateLimiters (handler/handler.go:551-553)."],
-            ["handler.WithAuditHandlerRateLimiters(ratelimit.RateLimiters) AuditOption", "handler/audit.go:37 · standalone AuditOption for NewAuditHandler; reads Audit and AuditIP (nil fields leave the matching tier unthrottled)."],
-            ["Route", "handler/handler.go:556-560 · GET /auth/audit-logs inside the session block; the wrapper sets Cache-Control: no-store at 558."],
-            ["(*goauth.Auth).AuditService() audit.Service", "goauth.go:753 · fail-closed accessor for the unexported auditSvc field."],
-            ["goauth.WithRateLimiters(ratelimit.RateLimiters{Audit, AuditIP})", "goauth.go:141 · root option setting the Audit/AuditIP limiter fields (nil fields keep the library defaults)."],
-            ["Service construction", "goauth.go:334-338 · store asserted to db.AuditStore (missing bundle fails boot with autherr.CodeDatabaseError), then audit.NewService(auditStore)."],
-          ]}
-        />
-        <KeyTable
-          rows={[
-            ["audit.NewService(store db.AuditStore)", "audit/service.go:49-54 · returns (Service, error); a nil store returns INVALID_CONFIG (autherr.CodeInvalidConfig)."],
-            ["Service methods", "Record, RecordTx, LogRecorded, and List (audit/service.go:32-42)."],
-            ["Store surface", "db.AuditStore.AuditLogs() db.AuditLogStore (db/store.go:387-389); db.Store embeds AuditStore and exposes AuditLogs() (db/store.go:399)."],
-            ["Table", "audit_logs (db/gorm/models.go:431)."],
-            ["Migration", "000016_create_audit_logs (up and down), with MySQL variants under db/gorm/migrations/mysql."],
-          ]}
-        />
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Handler and root options
+        </h3>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>handler.WithAuditService(as audit.Service) Option</code>{" "}
+            (<code>handler/handler.go:166</code>) attaches the service that
+            enables the audit route.
+          </li>
+          <li>
+            <code>
+              handler.WithRateLimiters(ratelimit.RateLimiters&#123;Audit, AuditIP&#125;)
+            </code>{" "}
+            (<code>handler/handler.go:196</code>) sets <code>Audit</code>/
+            <code>AuditIP</code> on <code>Handler</code>; <code>Handler</code>{" "}
+            passes them to <code>NewAuditHandler</code> through{" "}
+            <code>WithAuditHandlerRateLimiters</code> (
+            <code>handler/handler.go:551-553</code>).
+          </li>
+          <li>
+            <code>
+              handler.WithAuditHandlerRateLimiters(ratelimit.RateLimiters) AuditOption
+            </code>{" "}
+            (<code>handler/audit.go:37</code>) is the standalone{" "}
+            <code>AuditOption</code> for <code>NewAuditHandler</code>; it reads{" "}
+            <code>Audit</code> and <code>AuditIP</code> (nil fields leave the
+            matching tier unthrottled).
+          </li>
+          <li>
+            Route: <code>GET /auth/audit-logs</code> (
+            <code>handler/handler.go:556-560</code>) inside the session block;
+            the wrapper sets <code>Cache-Control: no-store</code> at{" "}
+            <code>558</code>.
+          </li>
+          <li>
+            <code>(*goauth.Auth).AuditService() audit.Service</code> (
+            <code>goauth.go:753</code>) is the fail-closed accessor for the
+            unexported <code>auditSvc</code> field.
+          </li>
+          <li>
+            <code>
+              goauth.WithRateLimiters(ratelimit.RateLimiters&#123;Audit, AuditIP&#125;)
+            </code>{" "}
+            (<code>goauth.go:141</code>) is the root option setting the{" "}
+            <code>Audit</code>/<code>AuditIP</code> limiter fields (nil fields
+            keep the library defaults).
+          </li>
+          <li>
+            Service construction (<code>goauth.go:334-338</code>): the store is
+            asserted to <code>db.AuditStore</code> (a missing bundle fails boot
+            with <code>autherr.CodeDatabaseError</code>), then{" "}
+            <code>audit.NewService(auditStore)</code> is called.
+          </li>
+        </ul>
+        <h3 className="pt-2 text-sm font-semibold text-zinc-200">
+          Audit service and store
+        </h3>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code>audit.NewService(store db.AuditStore)</code> (
+            <code>audit/service.go:49-54</code>) returns{" "}
+            <code>(Service, error)</code>; a nil store returns{" "}
+            <code>INVALID_CONFIG</code> (<code>autherr.CodeInvalidConfig</code>).
+          </li>
+          <li>
+            Service methods: <code>Record</code>, <code>RecordTx</code>,{" "}
+            <code>LogRecorded</code>, and <code>List</code> (
+            <code>audit/service.go:32-42</code>).
+          </li>
+          <li>
+            Store surface: <code>db.AuditStore.AuditLogs() db.AuditLogStore</code>{" "}
+            (<code>db/store.go:387-389</code>); <code>db.Store</code> embeds{" "}
+            <code>AuditStore</code> and exposes <code>AuditLogs()</code> (
+            <code>db/store.go:399</code>).
+          </li>
+          <li>
+            Table: <code>audit_logs</code> (<code>db/gorm/models.go:431</code>).
+          </li>
+          <li>
+            Migration: <code>000016_create_audit_logs</code> (up and down), with
+            MySQL variants under <code>db/gorm/migrations/mysql</code>.
+          </li>
+        </ul>
         <p>
           <code>RecordTx</code> validates and writes through a
           caller-supplied transactional store without logging; call{" "}
@@ -140,14 +203,17 @@ type AuditLogFilter struct {
         <p>
           The store surface is{" "}
           <code>db.AuditStore.AuditLogs() db.AuditLogStore</code>{" "}
-          (db/store.go:387-389); the full{" "}
-          <code>db.Store</code> embeds the bundle and exposes{" "}
-          <code>AuditLogs()</code> (db/store.go:399). Identifiers use{" "}
-          <code>github.com/google/uuid</code> <code>uuid.UUID</code> (v1.6.0,
-          intentionally retained as the v1 identifier type);{" "}
-          <code>uuid.Nil</code> is the unset sentinel.{" "}
-          <code>AuditLog</code> is the secret-free record; the password and
-          token fields live on other models, not here.
+          (db/store.go:387-389); the full <code>db.Store</code> embeds the bundle
+          and exposes <code>AuditLogs()</code> (db/store.go:399).
+        </p>
+        <p>
+          Identifiers use <code>github.com/google/uuid</code>{" "}
+          <code>uuid.UUID</code> (v1.6.0, intentionally retained as the v1
+          identifier type); <code>uuid.Nil</code> is the unset sentinel.
+        </p>
+        <p>
+          <code>AuditLog</code> is the secret-free record; the password and token
+          fields live on other models, not here.
         </p>
       </Section>
 
