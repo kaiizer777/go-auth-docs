@@ -65,11 +65,32 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
 // type; uuid.Nil is the unset sentinel.`}
         />
 
+        <p>
+          The service and handler accessors below (goauth.go:717-803) return
+          non-nil fail-closed stubs when{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Auth</code> is
+          nil or the underlying field is nil.{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Store()</code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            EmailDispatcher()
+          </code>{" "}
+          return nil when unset, and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            PurgeExpiredSessions
+          </code>{" "}
+          returns{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            (0, errSessionNotConfigured)
+          </code>
+          .
+        </p>
+
         <KeyTable
           rows={[
             [
               "NewWithStore(store, cfg, opts...)",
-              "Validates config via ValidateForExternalStore(), wires auth, session, oauth, totp, rate limiters, email.AsyncDispatcher, and Handler on a db.CoreStore. A nil store returns autherr.CodeInvalidConfig; a store missing an optional capability bundle (db.AuditStore, db.AccountStore, db.PasskeyStore, db.Store for OAuth, db.TwoFactorStore, db.MagicLinkBackingStore) fails boot with autherr.CodeDatabaseError.",
+              "Validates config via ValidateForExternalStore(), wires auth, session, oauth, totp, rate limiters, email.AsyncDispatcher, and Handler on a db.CoreStore. A nil store returns autherr.CodeInvalidConfig.",
             ],
             [
               "Close() error",
@@ -97,7 +118,7 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
             ],
             [
               "SessionService() session.Service",
-              "Returns the configured session.Service, or a fail-closed unconfiguredSessionService returning autherr.CodeInvalidConfig (errSessionNotConfigured). On HTTP GetCurrentSession, the missing-context guard returns ErrSessionNotFound before the stub; Logout and ListSessions reach the stub and return the unconfigured error.",
+              "Returns the configured session.Service, or a fail-closed unconfiguredSessionService returning autherr.CodeInvalidConfig (errSessionNotConfigured).",
             ],
             [
               "SessionHandler() *handler.SessionHandler",
@@ -121,7 +142,7 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
             ],
             [
               "WithRateLimiters(l ratelimit.RateLimiters) Option",
-              "Supplies custom limiters for the 24 ratelimit.RateLimiters fields (Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend, ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP, Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP, PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP). Non-nil fields overwrite; repeated calls compose field by field; nil and typed-nil fields leave the prior value (library default when unset). Custom limiters are caller-owned; see /docs/rate-limiting.",
+              "Supplies custom limiters for the 24 ratelimit.RateLimiters fields.",
             ],
             [
               "OAuthService() oauth.Service",
@@ -141,6 +162,199 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
             ],
           ]}
         />
+
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            SessionService()
+          </code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            SessionHandler()
+          </code>{" "}
+          guard unconfigured sessions differently:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            HTTP{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Logout</code>{" "}
+            is{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              SessionHandler.Logout
+            </code>
+            , whose nil-service guard returns{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              500 INVALID_CONFIG
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">
+              autherr.CodeInvalidConfig
+            </code>
+            ) directly (handler/session.go:153-157); the Go error message is{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              session service unconfigured
+            </code>
+            , wire-sanitized by{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WriteJSON
+            </code>{" "}
+            to{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              internal server error
+            </code>
+            .{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              session.Service
+            </code>{" "}
+            has no{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Logout</code>{" "}
+            method (session/session.go:22-37), so it never reaches{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              unconfiguredSessionService
+            </code>
+            .
+          </li>
+          <li>
+            Only the service call{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              SessionService().ListSessions(...)
+            </code>{" "}
+            reaches{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              unconfiguredSessionService
+            </code>{" "}
+            and returns{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              errSessionNotConfigured
+            </code>{" "}
+            (goauth.go:894-899; every stub method returns that sentinel,
+            goauth.go:874-900). HTTP{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              SessionHandler.ListSessions
+            </code>{" "}
+            has its own nil-service guard returning{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              500 INTERNAL_ERROR
+            </code>{" "}
+            after its missing-user check (handler/session.go:190-201) and never
+            reaches the stub.
+          </li>
+          <li>
+            HTTP{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              GetCurrentSession
+            </code>{" "}
+            returns{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              ErrSessionNotFound
+            </code>{" "}
+            (401) from its missing-context guard before any service call
+            (handler/session.go:136-141);{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WriteJSON
+            </code>{" "}
+            normalizes it to{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              SESSION_INVALID
+            </code>{" "}
+            on the wire.
+          </li>
+        </ul>
+
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            WithRateLimiters
+          </code>{" "}
+          configures the 24{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            ratelimit.RateLimiters
+          </code>{" "}
+          fields:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><code className="font-mono text-[13px] text-zinc-200">Login</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">LoginIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Signup</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">SignupIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Reset</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ResetIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Resend</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ResendIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Profile</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ProfileIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Delete</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">DeleteIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Session</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">SessionIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Logout</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">LogoutIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">OAuthIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">TOTP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">MagicLink</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">MagicLinkIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">PasskeyRegister</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">PasskeyRegisterIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Audit</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">AuditIP</code></li>
+        </ul>
+        <p>
+          Non-nil fields overwrite; repeated calls compose field by field; nil
+          and typed-nil fields leave the prior value (library default when
+          unset). Custom limiters are caller-owned; see /docs/rate-limiting.
+        </p>
+
+        <p>
+          At Auth boot on a non-nil store, two bundle classes are checked
+          (unconditional first, feature-conditional second); a missing required
+          bundle fails boot with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.CodeDatabaseError
+          </code>{" "}
+          and message{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            {"store does not implement db.<Bundle>"}
+          </code>
+          .
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.AuditStore
+            </code>{" "}
+            — checked unconditionally at Auth boot (goauth.go:334-336).
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.AccountStore
+            </code>{" "}
+            — checked unconditionally at Auth boot (goauth.go:343-345).
+          </li>
+        </ul>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.PasskeyStore
+            </code>{" "}
+            when WebAuthn is enabled (goauth.go:354-356).
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.Store
+            </code>{" "}
+            for OAuth when OAuth providers are configured (goauth.go:454-457).
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.TwoFactorStore
+            </code>{" "}
+            when TOTP is configured (goauth.go:473-476).
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              db.MagicLinkBackingStore
+            </code>{" "}
+            when magic links are enabled (goauth.go:535-538).
+          </li>
+        </ul>
       </Section>
 
       <Section title="config — Configuration & redaction">
@@ -164,7 +378,7 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
           rows={[
             [
               "Config",
-              "Top-level runtime configuration with nested Password, Session, CSRF, and RateLimit groups, plus DatabaseType, DatabaseURL, BaseURL, Argon2, OAuth, TOTP, SecurityHeaders, CORS, and email settings.",
+              "Top-level runtime configuration covering nested groups and service settings.",
             ],
             [
               "Argon2Config",
@@ -172,11 +386,11 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
             ],
             [
               "ProviderConfig",
-              "Per-provider OAuth credentials (ClientID, ClientSecret with json:\"-\", RedirectURL, Scopes, Enabled) and nested provider structs: Apple (AppleConfig: TeamID, KeyID, PrivateKey with json:\"-\"), Entra (EntraConfig: Tenant, TrustedTenants, JWKSCacheTTL), and Facebook (FacebookProviderConfig: GraphVersion, AssertEmailVerified).",
+              "Per-provider OAuth credentials and nested provider structs.",
             ],
             [
               "OAuthConfig",
-              "Providers map, typed provider sections (Microsoft, Facebook, Discord, X), StateCookieName, StateCookiePath, StateTTL, StateSecret (min 32 bytes), TokenKEK, CallbackBaseURL, StateCookieSameSite. StateCookiePath follows the same cover-/auth rule as Session.CookiePath and fails with autherr.ErrOAuthStateCookiePathInvalid.",
+              "OAuth provider registry and flow settings.",
             ],
             [
               "RequestTimeout (30s)",
@@ -184,7 +398,7 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
             ],
             [
               "Session.CookiePath (\"/\")",
-              "Cookie Path for the session; must cover the mounted /auth family. / and /auth are accepted; narrower values such as /auth/oauth are rejected with autherr.ErrSessionCookiePathInvalid.",
+              "Cookie Path for the session; must cover the mounted /auth family.",
             ],
             [
               "WebAuthnConfig",
@@ -200,7 +414,7 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
             ],
             [
               "SecurityHeadersConfig",
-              "FrameOptions (\"DENY\"/\"SAMEORIGIN\"), ReferrerPolicy, ContentSecurityPolicy, HSTSMaxAge, DisableHSTS (false emits HSTS), DisableHSTSIncludeSubdomains (false emits includeSubDomains), HSTSPreload.",
+              "Security response headers policy, including HSTS controls.",
             ],
             [
               "DatabaseType*",
@@ -233,29 +447,262 @@ func NewWithStore(store db.CoreStore, cfg config.Config, opts ...Option) (*Auth,
           ]}
         />
 
-        <Callout variant="security" title="slog.LogValuer & Stringer redaction">
-          <p>
-            <code className="font-mono text-[12px]">ProviderConfig</code>,{" "}
-            <code className="font-mono text-[12px]">AppleConfig</code>,{" "}
-            <code className="font-mono text-[12px]">EntraConfig</code>,{" "}
-            <code className="font-mono text-[12px]">FacebookProviderConfig</code>,{" "}
-            <code className="font-mono text-[12px]">OAuthConfig</code>, and{" "}
-            <code className="font-mono text-[12px]">TOTPConfig</code> implement{" "}
-            <code className="font-mono text-[12px]">slog.LogValuer</code> (
-            <code className="font-mono text-[12px]">LogValue()</code>),{" "}
-            <code className="font-mono text-[12px]">fmt.Stringer</code>, and{" "}
-            <code className="font-mono text-[12px]">fmt.GoStringer</code>.
-            Secrets (<code className="font-mono text-[12px]">ClientSecret</code>,{" "}
-            <code className="font-mono text-[12px]">PrivateKey</code>,{" "}
-            <code className="font-mono text-[12px]">StateSecret</code>,{" "}
-            <code className="font-mono text-[12px]">TokenKEK</code>,{" "}
-            <code className="font-mono text-[12px]">EncryptionKey</code>,{" "}
-            <code className="font-mono text-[12px]">Keyring</code>) render as{" "}
-            <code className="font-mono text-[12px]">[REDACTED]</code> when
-            non-empty. Additionally,{" "}
-            <code className="font-mono text-[12px]">ProviderConfig.ClientSecret</code>{" "}
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Config</code>{" "}
+            nested groups:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Password</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Session</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">CSRF</code>, and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">RateLimit</code>.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Config</code>{" "}
+            top-level fields:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              DatabaseType
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              DatabaseURL
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">BaseURL</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Argon2</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">OAuth</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">TOTP</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              SecurityHeaders
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">CORS</code>, and
+            email settings.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              ProviderConfig
+            </code>{" "}
+            credentials:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">ClientID</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              ClientSecret
+            </code>{" "}
+            with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              {"json:\"-\""}
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              RedirectURL
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Scopes</code>,
             and{" "}
-            <code className="font-mono text-[12px]">AppleConfig.PrivateKey</code>{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Enabled</code>.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Apple</code> →{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              AppleConfig
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">TeamID</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">KeyID</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">PrivateKey</code>{" "}
+            with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              {"json:\"-\""}
+            </code>
+            .
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Entra</code> →{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              EntraConfig
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Tenant</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              TrustedTenants
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              JWKSCacheTTL
+            </code>
+            .
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Facebook</code>{" "}
+            →{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              FacebookProviderConfig
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              GraphVersion
+            </code>{" "}
+            and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              AssertEmailVerified
+            </code>
+            .
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              OAuthConfig
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              Providers
+            </code>{" "}
+            map, typed provider sections (
+            <code className="font-mono text-[13px] text-zinc-200">
+              Microsoft
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              Facebook
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Discord</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">X</code>),{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              StateCookieName
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              StateCookiePath
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">StateTTL</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              StateSecret
+            </code>{" "}
+            (min 32 bytes),{" "}
+            <code className="font-mono text-[13px] text-zinc-200">TokenKEK</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              CallbackBaseURL
+            </code>
+            , and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              StateCookieSameSite
+            </code>
+            .{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              StateCookiePath
+            </code>{" "}
+            follows the same cover-/auth rule as{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              Session.CookiePath
+            </code>{" "}
+            and fails with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              autherr.ErrOAuthStateCookiePathInvalid
+            </code>
+            .
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              SecurityHeadersConfig
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              FrameOptions
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">
+              &quot;DENY&quot;
+            </code>
+            /
+            <code className="font-mono text-[13px] text-zinc-200">
+              &quot;SAMEORIGIN&quot;
+            </code>
+            ),{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              ReferrerPolicy
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              ContentSecurityPolicy
+            </code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">HSTSMaxAge</code>
+            ,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              DisableHSTS
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">false</code>{" "}
+            emits HSTS),{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              DisableHSTSIncludeSubdomains
+            </code>{" "}
+            (
+            <code className="font-mono text-[13px] text-zinc-200">false</code>{" "}
+            emits includeSubDomains), and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              HSTSPreload
+            </code>
+            .
+          </li>
+        </ul>
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            Session.CookiePath
+          </code>{" "}
+          must cover the mounted{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth</code>{" "}
+          family:{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/</code> and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth</code> are
+          accepted; narrower values such as{" "}
+          <code className="font-mono text-[13px] text-zinc-200">/auth/oauth</code>{" "}
+          are rejected with{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.ErrSessionCookiePathInvalid
+          </code>
+          .
+        </p>
+
+        <Callout variant="security" title="slog.LogValuer & Stringer redaction">
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <code className="font-mono text-[12px]">ProviderConfig</code>,{" "}
+              <code className="font-mono text-[12px]">AppleConfig</code>,{" "}
+              <code className="font-mono text-[12px]">EntraConfig</code>,{" "}
+              <code className="font-mono text-[12px]">
+                FacebookProviderConfig
+              </code>
+              ,{" "}
+              <code className="font-mono text-[12px]">OAuthConfig</code>, and{" "}
+              <code className="font-mono text-[12px]">TOTPConfig</code> implement{" "}
+              <code className="font-mono text-[12px]">slog.LogValuer</code> (
+              <code className="font-mono text-[12px]">LogValue()</code>),{" "}
+              <code className="font-mono text-[12px]">fmt.Stringer</code>, and{" "}
+              <code className="font-mono text-[12px]">fmt.GoStringer</code>.
+            </li>
+          </ul>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              The secrets{" "}
+              <code className="font-mono text-[12px]">ClientSecret</code>,{" "}
+              <code className="font-mono text-[12px]">PrivateKey</code>,{" "}
+              <code className="font-mono text-[12px]">StateSecret</code>,{" "}
+              <code className="font-mono text-[12px]">TokenKEK</code>,{" "}
+              <code className="font-mono text-[12px]">EncryptionKey</code>, and{" "}
+              <code className="font-mono text-[12px]">Keyring</code> render as{" "}
+              <code className="font-mono text-[12px]">[REDACTED]</code> when
+              non-empty.
+            </li>
+          </ul>
+          <p>
+            <code className="font-mono text-[12px]">
+              ProviderConfig.ClientSecret
+            </code>{" "}
+            and{" "}
+            <code className="font-mono text-[12px]">
+              AppleConfig.PrivateKey
+            </code>{" "}
             carry{" "}
             <code className="font-mono text-[12px]">{"`json:\"-\"`"}</code> tags
             so they are excluded from JSON serialization.
@@ -328,7 +775,7 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
             ],
             [
               "WithRateLimiters(l ratelimit.RateLimiters)",
-              "Configures custom limiters for the 24 fields (Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend, ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP, Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP, PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP). Every field is assigned, so a second call wholly replaces the first; nil fields leave the matching endpoint unthrottled (nil Session/SessionIP keep a pre-attached SessionHandler's limiters).",
+              "Configures custom limiters for the 24 ratelimit.RateLimiters fields.",
             ],
             [
               "WithTOTPService(svc)",
@@ -340,11 +787,11 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
             ],
             [
               "NewUserHandler(svc, resolver, opts...)",
-              "0.6.0 removed the config.Config parameter; resolver may be nil (socket peer). Options: WithUserConfig and WithUserRateLimiters (handler/user.go:33,42). It passes the resolved client IP and user agent into user.Service.UpdateProfile / DeleteAccount, whose signatures gained those parameters in 0.6.0; profile responses carry Cache-Control: no-store.",
+              "0.6.0 removed the config.Config parameter; resolver may be nil (socket peer). It passes the resolved client IP and user agent into user.Service.UpdateProfile / DeleteAccount, whose signatures gained those parameters in 0.6.0; profile responses carry Cache-Control: no-store.",
             ],
             [
               "NewAuditHandler(svc, opts...)",
-              "0.6.0 removed the config.Config parameter. Options: WithAuditHandlerIPResolver and WithAuditHandlerRateLimiters (handler/audit.go:28,37).",
+              "0.6.0 removed the config.Config parameter.",
             ],
             [
               "WithUserService(us)",
@@ -374,6 +821,48 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
         />
 
         <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            WithRateLimiters
+          </code>{" "}
+          configures the 24{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            ratelimit.RateLimiters
+          </code>{" "}
+          fields:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><code className="font-mono text-[13px] text-zinc-200">Login</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">LoginIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Signup</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">SignupIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Reset</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ResetIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Resend</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ResendIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Profile</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ProfileIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Delete</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">DeleteIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Session</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">SessionIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Logout</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">LogoutIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">OAuthIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">TOTP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">MagicLink</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">MagicLinkIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">PasskeyRegister</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">PasskeyRegisterIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Audit</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">AuditIP</code></li>
+        </ul>
+        <p>
+          Every field is assigned, so a second call wholly replaces the first;
+          nil fields leave the matching endpoint unthrottled (nil
+          Session/SessionIP keep a pre-attached SessionHandler's limiters).
+        </p>
+
+        <p>
           <code className="font-mono text-[13px] text-zinc-200">handler.New</code>{" "}
           wraps the mux with{" "}
           <code className="font-mono text-[13px] text-zinc-200">SecurityHeaders</code>,{" "}
@@ -382,6 +871,47 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
           <code className="font-mono text-[13px] text-zinc-200">Recovery</code> in
           that order.
         </p>
+
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            NewUserHandler
+          </code>{" "}
+          and{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            NewAuditHandler
+          </code>{" "}
+          accept these options:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              NewUserHandler
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WithUserConfig
+            </code>{" "}
+            and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WithUserRateLimiters
+            </code>{" "}
+            (handler/user.go:33,42).
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              NewAuditHandler
+            </code>
+            :{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WithAuditHandlerIPResolver
+            </code>{" "}
+            and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">
+              WithAuditHandlerRateLimiters
+            </code>{" "}
+            (handler/audit.go:28,37).
+          </li>
+        </ul>
 
         <h3 className="pt-2 text-sm font-semibold text-zinc-200">
           Context helpers
@@ -404,24 +934,40 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
         />
 
         <Callout variant="note" title="Middleware & context guarantees">
-          <p>
-            <code className="font-mono text-[12px]">RequireAuth</code> enforces
-            transport binding (cookie sessions only via cookie; bearer sessions
-            only via{" "}
-            <code className="font-mono text-[12px]">Authorization: Bearer</code>)
-            and never exposes raw session tokens via request-context accessors
-            (in v0.7.0,{" "}
-            <code className="font-mono text-[12px]">RawSessionIDFromContext</code>{" "}
-            was removed; use{" "}
-            <code className="font-mono text-[12px]">SessionIDFromContext</code>{" "}
-            for the session UUID).{" "}
-            <code className="font-mono text-[12px]">SecurityHeaders</code> locks
-            baseline headers at write time;{" "}
-            <code className="font-mono text-[12px]">Recovery</code> catches
-            panics and writes{" "}
-            <code className="font-mono text-[12px]">INTERNAL_ERROR</code> unless
-            the response is already committed.
-          </p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <code className="font-mono text-[12px]">RequireAuth</code>{" "}
+              enforces transport binding (cookie sessions only via cookie; bearer
+              sessions only via{" "}
+              <code className="font-mono text-[12px]">
+                Authorization: Bearer
+              </code>
+              ).
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">RequireAuth</code> never
+              exposes raw session tokens via request-context accessors (in
+              v0.7.0,{" "}
+              <code className="font-mono text-[12px]">
+                RawSessionIDFromContext
+              </code>{" "}
+              was removed; use{" "}
+              <code className="font-mono text-[12px]">
+                SessionIDFromContext
+              </code>{" "}
+              for the session UUID).
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">SecurityHeaders</code>{" "}
+              locks baseline headers at write time.
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">Recovery</code> catches
+              panics and writes{" "}
+              <code className="font-mono text-[12px]">INTERNAL_ERROR</code>{" "}
+              unless the response is already committed.
+            </li>
+          </ul>
         </Callout>
       </Section>
 
@@ -539,74 +1085,128 @@ func WriteJSON(w http.ResponseWriter, err error)
 
         <p>
           The user and audit handlers now serialize errors through{" "}
-          <code className="font-mono text-[12px]">autherr.WriteJSON</code>, so
-          their responses use the canonical envelope instead of ad-hoc{" "}
-          <code className="font-mono text-[12px]">{"{\"error\"}"}</code> bodies,
-          and known auth errors keep their canonical status.
+          <code className="font-mono text-[13px] text-zinc-200">
+            autherr.WriteJSON
+          </code>
+          , so their responses use the canonical envelope instead of ad-hoc{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            {"{\"error\"}"}
+          </code>{" "}
+          bodies, and known auth errors keep their canonical status.
         </p>
 
         <Callout variant="warning" title="Wire sanitization rules in WriteJSON">
           <p>
-            <code className="font-mono text-[12px]">WriteJSON</code> normalizes{" "}
-            <code className="font-mono text-[12px]">SESSION_NOT_FOUND</code> and{" "}
-            <code className="font-mono text-[12px]">SESSION_EXPIRED</code> to{" "}
-            <code className="font-mono text-[12px]">SESSION_INVALID</code> (401)
-            on the wire. Any error mapping to HTTP{" "}
-            <code className="font-mono text-[12px]">500</code> — including{" "}
-            <code className="font-mono text-[12px]">DATABASE_ADAPTER_FAILED</code>
-            ,{" "}
-            <code className="font-mono text-[12px]">
-              OAUTH_TOKEN_DECRYPTION_FAILED
-            </code>
-            , or non-<code className="font-mono text-[12px]">*Error</code>{" "}
-            values — is rewritten to{" "}
-            <code className="font-mono text-[12px]">
-              {"{\"code\":\"INTERNAL_ERROR\",\"message\":\"internal server error\"}"}
-            </code>
-            .
+            Wire sanitization rules applied by{" "}
+            <code className="font-mono text-[12px]">WriteJSON</code>:
           </p>
-          <p>
-            <code className="font-mono text-[12px]">RequestTimeout</code> is the
-            one response whose status (503) is fixed by the middleware body
-            while its <code className="font-mono text-[12px]">code</code> field
-            is{" "}
-            <code className="font-mono text-[12px]">INTERNAL_ERROR</code>.
-          </p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <code className="font-mono text-[12px]">SESSION_NOT_FOUND</code>{" "}
+              and{" "}
+              <code className="font-mono text-[12px]">SESSION_EXPIRED</code>{" "}
+              normalize to{" "}
+              <code className="font-mono text-[12px]">SESSION_INVALID</code>{" "}
+              (401) on the wire.
+            </li>
+            <li>
+              Any error mapping to HTTP{" "}
+              <code className="font-mono text-[12px]">500</code> — including{" "}
+              <code className="font-mono text-[12px]">
+                DATABASE_ADAPTER_FAILED
+              </code>
+              ,{" "}
+              <code className="font-mono text-[12px]">
+                OAUTH_TOKEN_DECRYPTION_FAILED
+              </code>
+              , or non-<code className="font-mono text-[12px]">*Error</code>{" "}
+              values — is rewritten to{" "}
+              <code className="font-mono text-[12px]">
+                {"{\"code\":\"INTERNAL_ERROR\",\"message\":\"internal server error\"}"}
+              </code>
+              .
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">RequestTimeout</code> is
+              the one response whose status (503) is fixed by the middleware
+              body while its{" "}
+              <code className="font-mono text-[12px]">code</code> field is{" "}
+              <code className="font-mono text-[12px]">INTERNAL_ERROR</code>.
+            </li>
+          </ul>
         </Callout>
 
         <Callout
           variant="warning"
           title="Fail-closed nil receivers & removed v0.7.0 aliases"
         >
-          <p>
-            <code className="font-mono text-[12px]">(*Error)(nil).HTTPStatus()</code>{" "}
-            returns <code className="font-mono text-[12px]">500</code> (
-            <code className="font-mono text-[12px]">
-              http.StatusInternalServerError
-            </code>
-            , previously <code className="font-mono text-[12px]">200</code>).
-            Calling <code className="font-mono text-[12px]">WriteJSON(w, nil)</code>{" "}
-            substitutes{" "}
-            <code className="font-mono text-[12px]">
-              New(CodeInternalError, &quot;internal server error&quot;, nil)
-            </code>{" "}
-            and writes <code className="font-mono text-[12px]">500</code> with
-            the sanitized envelope (previously <code className="font-mono text-[12px]">200</code>{" "}
-            with an empty body). <code className="font-mono text-[12px]">autherr.WriteHTTP</code>{" "}
-            was removed; serialize with{" "}
-            <code className="font-mono text-[12px]">WriteJSON</code>.
-          </p>
-          <p>
-            The duplicate alias sentinels were removed in v0.7.0:{" "}
-            <code className="font-mono text-[12px]">ErrInvalidCookieName</code> →{" "}
-            <code className="font-mono text-[12px]">ErrSessionCookieNameInvalid</code>,{" "}
-            <code className="font-mono text-[12px]">ErrInvalidCookiePath</code> →{" "}
-            <code className="font-mono text-[12px]">ErrSessionCookiePathInvalid</code>,{" "}
-            <code className="font-mono text-[12px]">ErrInvalidCookieDomain</code> →{" "}
-            <code className="font-mono text-[12px]">ErrSessionCookieDomainInvalid</code>,{" "}
-            and <code className="font-mono text-[12px]">ErrInvalidSession</code> →{" "}
-            <code className="font-mono text-[12px]">ErrSessionInvalid</code>.
-          </p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <code className="font-mono text-[12px]">
+                (*Error)(nil).HTTPStatus()
+              </code>{" "}
+              returns <code className="font-mono text-[12px]">500</code> (
+              <code className="font-mono text-[12px]">
+                http.StatusInternalServerError
+              </code>
+              , previously <code className="font-mono text-[12px]">200</code>).
+            </li>
+            <li>
+              Calling{" "}
+              <code className="font-mono text-[12px]">WriteJSON(w, nil)</code>{" "}
+              substitutes{" "}
+              <code className="font-mono text-[12px]">
+                New(CodeInternalError, &quot;internal server error&quot;, nil)
+              </code>{" "}
+              and writes{" "}
+              <code className="font-mono text-[12px]">500</code> with the
+              sanitized envelope (previously{" "}
+              <code className="font-mono text-[12px]">200</code> with an empty
+              body).
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">
+                autherr.WriteHTTP
+              </code>{" "}
+              was removed; serialize with{" "}
+              <code className="font-mono text-[12px]">WriteJSON</code>.
+            </li>
+          </ul>
+          <p>The duplicate alias sentinels were removed in v0.7.0:</p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <code className="font-mono text-[12px]">
+                ErrInvalidCookieName
+              </code>{" "}
+              →{" "}
+              <code className="font-mono text-[12px]">
+                ErrSessionCookieNameInvalid
+              </code>
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">
+                ErrInvalidCookiePath
+              </code>{" "}
+              →{" "}
+              <code className="font-mono text-[12px]">
+                ErrSessionCookiePathInvalid
+              </code>
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">
+                ErrInvalidCookieDomain
+              </code>{" "}
+              →{" "}
+              <code className="font-mono text-[12px]">
+                ErrSessionCookieDomainInvalid
+              </code>
+            </li>
+            <li>
+              <code className="font-mono text-[12px]">ErrInvalidSession</code>{" "}
+              →{" "}
+              <code className="font-mono text-[12px]">ErrSessionInvalid</code>
+            </li>
+          </ul>
         </Callout>
 
         <JsonDrawer
