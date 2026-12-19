@@ -172,10 +172,14 @@ type UserView struct {
             ],
             [
               "session.Session",
-              "Session payload returned in VerifyResult.Session alongside the raw token that the handler writes to the cookie (raw session tokens are never exposed via request-context accessors in v0.7.0).",
+              "Session payload returned in VerifyResult.Session alongside the raw token that the handler writes to the cookie.",
             ],
           ]}
         />
+        <p>
+          Raw session tokens are never exposed via request-context accessors in
+          v0.7.0.
+        </p>
       </Section>
 
       <Section title="Configuration">
@@ -229,23 +233,32 @@ if err := cfg.Validate(); err != nil {
           <code className="font-mono text-[13px] text-zinc-200">
             (magiclink.Service, error)
           </code>{" "}
-          and fails fast: a nil{" "}
-          <code>Config</code>, <code>Store</code>, or{" "}
-          <code>MagicLinkStore</code> returns{" "}
-          <code>INVALID_CONFIG</code> (<code>autherr.CodeInvalidConfig</code>),
-          while a nil <code>SessionSvc</code> or <code>EmailDispatcher</code>{" "}
-          returns <code>INTERNAL_ERROR</code> (magiclink/service.go:63-77).{" "}
-          <code>Dependencies.Store</code> is{" "}
-          <code>db.MagicLinkBackingStore</code> (Users, Sessions,
-          VerificationTokens, ClaimedEmails, MagicLinkTokens, Transaction;
-          db/store.go:370-377); the token store comes from{" "}
-          <code>db.MagicLinkBackingStore.MagicLinkTokens()</code>{" "}
-          (db/store.go:375). When <code>cfg.MagicLink.Enabled</code>,{" "}
-          <code>goauth.NewWithStore</code> asserts{" "}
-          <code>db.MagicLinkBackingStore</code> and fails boot with{" "}
-          <code>autherr.CodeDatabaseError</code> when the bundle is missing
-          (goauth.go:535-539).
+          and fails fast:
         </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            A nil <code>Config</code>, <code>Store</code>, or{" "}
+            <code>MagicLinkStore</code> returns <code>INVALID_CONFIG</code> (
+            <code>autherr.CodeInvalidConfig</code>), while a nil{" "}
+            <code>SessionSvc</code> or <code>EmailDispatcher</code> returns{" "}
+            <code>INTERNAL_ERROR</code> (magiclink/service.go:63-77).
+          </li>
+          <li>
+            <code>Dependencies.Store</code> is{" "}
+            <code>db.MagicLinkBackingStore</code> (Users, Sessions,
+            VerificationTokens, ClaimedEmails, MagicLinkTokens, Transaction;
+            db/store.go:370-377); the token store comes from{" "}
+            <code>db.MagicLinkBackingStore.MagicLinkTokens()</code>{" "}
+            (db/store.go:375).
+          </li>
+          <li>
+            When <code>cfg.MagicLink.Enabled</code>,{" "}
+            <code>goauth.NewWithStore</code> asserts{" "}
+            <code>db.MagicLinkBackingStore</code> and fails boot with{" "}
+            <code>autherr.CodeDatabaseError</code> when the bundle is missing
+            (goauth.go:535-539).
+          </li>
+        </ul>
         <Code
           lang="go"
           code={`// store implements db.MagicLinkBackingStore.
@@ -267,18 +280,41 @@ if err != nil {
           rows={[
             [
               "Persistence",
-              "Table magic_link_tokens (db/gorm/models.go:214). Migrations 000018_create_magic_link_tokens and 000019_add_magic_link_token_email ship with up/down files, plus MySQL variants (db/gorm/migrations).",
+              "Table magic_link_tokens with up/down migrations plus MySQL variants.",
             ],
             [
               "Root gating",
-              "goauth.NewWithStore builds the service only when cfg.MagicLink.Enabled (goauth.go:530). It also requires EmailHooks.SendMagicLinkEmail and returns INVALID_CONFIG otherwise (531-533).",
+              "goauth.NewWithStore builds only when cfg.MagicLink.Enabled and EmailHooks.SendMagicLinkEmail is set.",
             ],
             [
               "Store resolution",
-              "The root asserts db.MagicLinkBackingStore (goauth.go:535-539) and obtains the token store from backingStore.MagicLinkTokens() (540); a store without the bundle fails boot with CodeDatabaseError.",
+              "The root asserts db.MagicLinkBackingStore and resolves the token store from backingStore.MagicLinkTokens().",
             ],
           ]}
         />
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            Table <code>magic_link_tokens</code>{" "}
+            (<code>db/gorm/models.go:214</code>). Migrations{" "}
+            <code>000018_create_magic_link_tokens</code> and{" "}
+            <code>000019_add_magic_link_token_email</code> ship with up/down
+            files, plus MySQL variants (<code>db/gorm/migrations</code>).
+          </li>
+          <li>
+            <code>goauth.NewWithStore</code> builds the service only when{" "}
+            <code>cfg.MagicLink.Enabled</code> (<code>goauth.go:530</code>). It
+            also requires <code>EmailHooks.SendMagicLinkEmail</code> and
+            returns <code>INVALID_CONFIG</code> otherwise (
+            <code>:531-533</code>).
+          </li>
+          <li>
+            The root asserts <code>db.MagicLinkBackingStore</code> (
+            <code>goauth.go:535-539</code>) and obtains the token store from{" "}
+            <code>backingStore.MagicLinkTokens()</code> (<code>:540</code>); a
+            store without the bundle fails boot with{" "}
+            <code>CodeDatabaseError</code>.
+          </li>
+        </ul>
       </Section>
 
       <Section title="Email delivery">

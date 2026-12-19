@@ -217,16 +217,25 @@ if err := cfg.Validate(); err != nil {
             db.PasskeyStore
           </code>{" "}
           (<code>Users()</code>, <code>WebAuthn()</code>; db/store.go:381-383).
-          It validates both the store (nilcheck.IsNil; a nil store returns{" "}
-          <code>autherr.CodeInvalidConfig</code>) and cfg.Validate()
-          (passkey/service.go:55-65). The root asserts{" "}
-          <code>db.PasskeyStore</code> only when{" "}
-          <code>cfg.WebAuthn.Enabled</code>, failing boot with{" "}
-          <code>autherr.CodeDatabaseError</code> when the capability is missing
-          (goauth.go:353-357). SetIPResolver supplies the resolver used for
-          audit and hook IPs; when nil the service uses r.RemoteAddr
-          (passkey/service.go:50-52,353-360).
         </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            It validates both the store (<code>nilcheck.IsNil</code>; a nil
+            store returns <code>autherr.CodeInvalidConfig</code>) and{" "}
+            <code>cfg.Validate()</code> (passkey/service.go:55-65).
+          </li>
+          <li>
+            The root asserts <code>db.PasskeyStore</code> only when{" "}
+            <code>cfg.WebAuthn.Enabled</code>, failing boot with{" "}
+            <code>autherr.CodeDatabaseError</code> when the capability is
+            missing (goauth.go:353-357).
+          </li>
+          <li>
+            <code>SetIPResolver</code> supplies the resolver used for audit and
+            hook IPs; when nil the service uses <code>r.RemoteAddr</code>{" "}
+            (passkey/service.go:50-52,353-360).
+          </li>
+        </ul>
         <Code
           lang="go"
           code={`// store implements db.PasskeyStore (Users(), WebAuthn()).
