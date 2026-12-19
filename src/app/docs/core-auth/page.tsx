@@ -121,23 +121,63 @@ if err != nil {
           facade wires services, an async email dispatcher, and HTTP handlers
           from{" "}
           <code className="font-mono text-[13px] text-zinc-200">goauth.NewWithStore(store, cfg, opts...)</code>
-          , where{" "}
-          <code className="font-mono text-[13px] text-zinc-200">store</code> is
-          a <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>{" "}
-          (a nil store returns <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>;
-          a store missing an enabled feature&apos;s optional capability bundle
-          fails boot with{" "}
-          <code className="font-mono text-[13px] text-zinc-200">autherr.CodeDatabaseError</code>),
-          validating configuration with{" "}
-          <code className="font-mono text-[13px] text-zinc-200">cfg.ValidateForExternalStore()</code>.
+          .
         </p>
-        <KeyTable
-          rows={[
-            ["Unexported Auth fields", "All Auth fields are unexported in v0.7.0; access via Handler(), AuthService(), SessionService(), UserService(), AuditService(), PasskeyService(), MagicLinkService(), SessionHandler(), OAuthService(), and TOTPService()."],
-            ["Fail-closed unconfigured services", "Every accessor returns a fail-closed stub returning autherr.CodeInvalidConfig instead of nil when unconfigured or disabled (SessionHandler() returns handler.NewSessionHandler(nil, nil))."],
-            ["goauth.Option", "Pass WithOAuthProvider(oauth.Provider) or WithOAuthRegistry(oauth.Registry) to NewWithStore."],
-          ]}
-        />
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">store</code> is
+            a{" "}
+            <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>;
+            a nil store returns{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>.
+          </li>
+          <li>
+            A store missing an enabled feature&apos;s optional capability bundle
+            fails boot with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.CodeDatabaseError</code>.
+          </li>
+          <li>
+            Configuration is validated with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">cfg.ValidateForExternalStore()</code>.
+          </li>
+        </ul>
+        <p>
+          All{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Auth</code>{" "}
+          fields are unexported in v0.7.0. Access them via these methods:
+        </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">Handler()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">AuthService()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">SessionService()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">UserService()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">AuditService()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">PasskeyService()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">MagicLinkService()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">SessionHandler()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">OAuthService()</code>, and{" "}
+            <code className="font-mono text-[13px] text-zinc-200">TOTPService()</code>.
+          </li>
+          <li>
+            Every accessor returns a fail-closed stub returning{" "}
+            <code className="font-mono text-[13px] text-zinc-200">autherr.CodeInvalidConfig</code>{" "}
+            instead of nil when unconfigured or disabled (
+            <code className="font-mono text-[13px] text-zinc-200">SessionHandler()</code>{" "}
+            returns{" "}
+            <code className="font-mono text-[13px] text-zinc-200">handler.NewSessionHandler(nil, nil)</code>).
+          </li>
+          <li>
+            Pass{" "}
+            <code className="font-mono text-[13px] text-zinc-200">goauth.Option</code>{" "}
+            values{" "}
+            <code className="font-mono text-[13px] text-zinc-200">WithOAuthProvider(oauth.Provider)</code>{" "}
+            or{" "}
+            <code className="font-mono text-[13px] text-zinc-200">WithOAuthRegistry(oauth.Registry)</code>{" "}
+            to{" "}
+            <code className="font-mono text-[13px] text-zinc-200">NewWithStore</code>.
+          </li>
+        </ul>
         <Code
           code={`auth, err := goauth.NewWithStore(
     store,
