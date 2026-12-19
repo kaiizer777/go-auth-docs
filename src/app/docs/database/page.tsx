@@ -30,7 +30,9 @@ export default function Database() {
           <code className="font-mono text-[13px] text-zinc-200">db.AccountStore</code>,{" "}
           <code className="font-mono text-[13px] text-zinc-200">db.MagicLinkBackingStore</code>,{" "}
           <code className="font-mono text-[13px] text-zinc-200">db.PasskeyStore</code>, and{" "}
-          <code className="font-mono text-[13px] text-zinc-200">db.AuditStore</code>.{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.AuditStore</code>.
+        </p>
+        <p>
           <code className="font-mono text-[13px] text-zinc-200">
             goauth.NewWithStore
           </code>{" "}
@@ -45,19 +47,25 @@ export default function Database() {
           <code className="font-mono text-[13px] text-zinc-200">
             autherr.CodeInvalidConfig
           </code>
-          . Services never talk to a driver directly. IDs are UUIDv4 generated in
-          Go before insert on all engines; there are no soft deletes anywhere.
+          .
         </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>Services never talk to a driver directly.</li>
+          <li>
+            IDs are UUIDv4 generated in Go before insert on all engines; there
+            are no soft deletes anywhere.
+          </li>
+        </ul>
         <KeyTable
           rows={[
-            ["CoreStore", "Users(), Sessions(), VerificationTokens(), PasswordResetTokens(), ClaimedEmails(), Transaction(ctx, fn func(txStore Store) error), Ping(ctx), Close()."],
-            ["OAuthStore", "OAuth service bundle: Users(), Sessions(), ClaimedEmails(), OAuthAccounts(), Transaction(...)."],
-            ["TwoFactorStore", "TOTP service bundle: Users(), TOTP(), Transaction(...)."],
-            ["AccountStore", "User service bundle: Users(), Sessions(), VerificationTokens(), PasswordResetTokens(), ClaimedEmails(), AuditLogs(), Transaction(...)."],
-            ["MagicLinkBackingStore", "Magic-link service bundle: Users(), Sessions(), VerificationTokens(), ClaimedEmails(), MagicLinkTokens(), Transaction(...)."],
+            ["CoreStore", "Always-required core interface."],
+            ["OAuthStore", "OAuth service bundle."],
+            ["TwoFactorStore", "TOTP service bundle."],
+            ["AccountStore", "User service bundle."],
+            ["MagicLinkBackingStore", "Magic-link service bundle."],
             ["PasskeyStore", "Passkey service bundle: Users(), WebAuthn(); no transactions (WebAuthn writes are single statements)."],
             ["AuditStore", "Audit service bundle: AuditLogs()."],
-            ["db.Store", "Full composition: embeds CoreStore plus OAuthAccounts(), TOTP(), AuditLogs(), WebAuthn(), MagicLinkTokens()."],
+            ["db.Store", "Full composition: embeds CoreStore plus the additional accessors."],
             ["Users() UserStore", "User accounts, credential versions (uint32), and email/ID lookups including exclusive-read row locking."],
             ["Sessions() SessionStore", "Session persistence, refresh token rotation, and idle/absolute expiry queries."],
             ["VerificationTokens() VerificationTokenStore", "Single-use email verification tokens with hash lookup and expiry cleanup."],
@@ -68,9 +76,64 @@ export default function Database() {
             ["AuditLogs() AuditLogStore", "Security audit log records with user-scoped listing, filtering, and offset paging."],
             ["WebAuthn() WebAuthnStore", "WebAuthn credentials and ceremony challenges for passkey registration and login."],
             ["MagicLinkTokens() MagicLinkTokenStore", "Single-use magic link tokens with hash lookup and email binding."],
-            ["Affected-row deletes (v0.7.0)", "SessionStore.Delete, SessionStore.DeleteByUserID, SessionStore.DeleteExpiredByUserID, VerificationTokenStore.DeleteByUserID, and PasswordResetTokenStore.DeleteByUserID now return (int64, error)."],
+            ["Affected-row deletes (v0.7.0)", "The five delete methods listed below now return (int64, error) so callers can inspect affected rows."],
           ]}
         />
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">CoreStore</code>:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Users()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Sessions()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">VerificationTokens()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">PasswordResetTokens()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">ClaimedEmails()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Transaction(ctx, fn func(txStore Store) error)</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Ping(ctx)</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Close()</code>.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">OAuthStore</code>:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Users()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Sessions()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">ClaimedEmails()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">OAuthAccounts()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Transaction(...)</code>.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">TwoFactorStore</code>:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Users()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">TOTP()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Transaction(...)</code>.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">AccountStore</code>:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Users()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Sessions()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">VerificationTokens()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">PasswordResetTokens()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">ClaimedEmails()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">AuditLogs()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Transaction(...)</code>.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">MagicLinkBackingStore</code>:{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Users()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Sessions()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">VerificationTokens()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">ClaimedEmails()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">MagicLinkTokens()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Transaction(...)</code>.
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">db.Store</code> embeds{" "}
+            <code className="font-mono text-[13px] text-zinc-200">CoreStore</code> plus{" "}
+            <code className="font-mono text-[13px] text-zinc-200">OAuthAccounts()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">TOTP()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">AuditLogs()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">WebAuthn()</code>,{" "}
+            <code className="font-mono text-[13px] text-zinc-200">MagicLinkTokens()</code>.
+          </li>
+        </ul>
         <Code
           syncKey="db-engine"
           tabs={[
@@ -158,28 +221,25 @@ if err != nil {
           <code className="font-mono text-[13px] text-zinc-200">
             (int64, error)
           </code>{" "}
-          so callers can inspect affected rows:{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            SessionStore.Delete
-          </code>
-          ,{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            SessionStore.DeleteByUserID
-          </code>
-          ,{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            SessionStore.DeleteExpiredByUserID
-          </code>
-          ,{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            VerificationTokenStore.DeleteByUserID
-          </code>
-          , and{" "}
-          <code className="font-mono text-[13px] text-zinc-200">
-            PasswordResetTokenStore.DeleteByUserID
-          </code>
-          .
+          so callers can inspect affected rows:
         </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">SessionStore.Delete</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">SessionStore.DeleteByUserID</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">SessionStore.DeleteExpiredByUserID</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">VerificationTokenStore.DeleteByUserID</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">PasswordResetTokenStore.DeleteByUserID</code>
+          </li>
+        </ul>
         <Code
           lang="go"
           code={`now := time.Now().UTC()
@@ -267,9 +327,9 @@ slog.InfoContext(ctx, "expired sessions pruned", "user_id", userID, "rows", expi
             Multi-document transactions require a replica set. Standalone nodes
             return <StatusBadge status={501} label="TRANSACTION_UNSUPPORTED" />.
             The former{" "}
-            <code>MongoDBConfig.AllowNonTransactionalMongo</code> field was
-            removed completely from the struct in v0.7.0 (formerly rejected as{" "}
-            <code>true</code> in 0.4.0 with{" "}
+            <code className="font-mono text-[13px] text-zinc-200">MongoDBConfig.AllowNonTransactionalMongo</code>{" "}
+            field was removed completely from the struct in v0.7.0 (formerly rejected as{" "}
+            <code className="font-mono text-[13px] text-zinc-200">true</code> in 0.4.0 with{" "}
             <code className="font-mono text-[13px] text-zinc-200">autherr.ErrInvalidConfig</code>
             ) — deploy a replica set instead.
           </p>
