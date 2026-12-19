@@ -87,11 +87,34 @@ export default function Faq() {
       <Section title="Which database should I pick?">
         <p>
           PostgreSQL 16+ is the canonical reference. MySQL 8.0+ and MongoDB 6.0+
-          implement the same db.Store (db.CoreStore plus the optional capability
-          bundles: OAuthStore, TwoFactorStore, AccountStore,
-          MagicLinkBackingStore, PasskeyStore, and AuditStore); the database page
-          compares adapters.
+          implement the same{" "}
+          <code className="font-mono text-[13px] text-zinc-200">db.Store</code> (
+          <code className="font-mono text-[13px] text-zinc-200">db.CoreStore</code>{" "}
+          plus the optional capability bundles):
         </p>
+        <ul className="list-disc space-y-2 pl-5 text-zinc-400">
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">OAuthStore</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">TwoFactorStore</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">AccountStore</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">
+              MagicLinkBackingStore
+            </code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">PasskeyStore</code>
+          </li>
+          <li>
+            <code className="font-mono text-[13px] text-zinc-200">AuditStore</code>
+          </li>
+        </ul>
+        <p>The database page compares adapters.</p>
       </Section>
       <Section title="What changed when upgrading from v0.2.0 to v0.3.0?">
         <p>
@@ -278,8 +301,11 @@ export default function Faq() {
           (v1.6.0 across all modules) is intentionally retained as the public
           identifier type for v1, with{" "}
           <code className="font-mono text-[13px] text-zinc-200">uuid.Nil</code>{" "}
-          as the unset sentinel. Plain <code>string</code> and a local newtype
-          were evaluated and rejected; replacing{" "}
+          as the unset sentinel.
+        </p>
+        <p>
+          Plain <code>string</code> and a local newtype were evaluated and
+          rejected; replacing{" "}
           <code className="font-mono text-[13px] text-zinc-200">uuid.UUID</code>{" "}
           after v1 would be a breaking API change with no alias or wrapper.
         </p>
