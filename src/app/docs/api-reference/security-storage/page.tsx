@@ -124,7 +124,7 @@ const (
           rows={[
             [
               "RateLimiter / RateLimiters",
-              "RateLimiter is the contract accepted by the limiter options; *Limiter implements it. ratelimit.RateLimiters carries 24 independent RateLimiter fields (Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend, ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP, Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP, PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP) supplied through goauth.WithRateLimiters or handler.WithRateLimiters. Nil fields keep the library default at the root layer and stay unthrottled at the standalone handler layer (nil Session/SessionIP keep a pre-attached SessionHandler's limiters).",
+              "RateLimiter is the contract accepted by the limiter options; ratelimit.RateLimiters carries 24 independent limiter fields.",
             ],
             [
               "ProxyHeader",
@@ -180,6 +180,66 @@ const (
             ],
           ]}
         />
+
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">
+            ratelimit.RateLimiters
+          </code>{" "}
+          carries 24 independent{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            RateLimiter
+          </code>{" "}
+          fields:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><code className="font-mono text-[13px] text-zinc-200">Login</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">LoginIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Signup</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">SignupIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Reset</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ResetIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Resend</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ResendIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Profile</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">ProfileIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Delete</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">DeleteIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Session</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">SessionIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Logout</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">LogoutIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">OAuthIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">TOTP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">MagicLink</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">MagicLinkIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">PasskeyRegister</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">PasskeyRegisterIP</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">Audit</code></li>
+          <li><code className="font-mono text-[13px] text-zinc-200">AuditIP</code></li>
+        </ul>
+        <p>
+          <code className="font-mono text-[13px] text-zinc-200">*Limiter</code>{" "}
+          implements{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            RateLimiter
+          </code>
+          . Fields are supplied through{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            goauth.WithRateLimiters
+          </code>{" "}
+          or{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            handler.WithRateLimiters
+          </code>
+          . Nil fields keep the library default at the root layer and stay
+          unthrottled at the standalone handler layer (nil{" "}
+          <code className="font-mono text-[13px] text-zinc-200">Session</code>/
+          <code className="font-mono text-[13px] text-zinc-200">SessionIP</code>{" "}
+          keep a pre-attached{" "}
+          <code className="font-mono text-[13px] text-zinc-200">
+            SessionHandler
+          </code>'s limiters).
+        </p>
       </Section>
 
       <Section title="crypto — Keyrings, AEAD sealers & Argon2id">
@@ -535,7 +595,8 @@ func NewService(store db.AuditStore) (Service, error)`}
         <p>
           <strong className="text-zinc-200">Sentinel errors:</strong> the
           package exports none at v0.7.0. Failures surface as{" "}
-          <code>autherr</code> codes instead:
+          <code className="font-mono text-[13px] text-zinc-200">autherr</code>{" "}
+          codes instead:
         </p>
         <KeyTable
           rows={[
