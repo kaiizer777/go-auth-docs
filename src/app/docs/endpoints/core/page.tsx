@@ -216,8 +216,12 @@ const { csrf_token }: { csrf_token: string } = await res.json();`,
           <StatusBadge status={200} label="Anti-enumerated" />
           <StatusBadge status={400} label="INVALID_EMAIL / VALIDATION_ERROR" />
           <StatusBadge status={400} label="PASSWORD_TOO_SHORT / LONG / COMMON" />
-          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters(ratelimit.RateLimiters{Signup, SignupIP}))" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED" />
         </div>
+        <p>
+          <code className="text-zinc-200">RATE_LIMIT_EXCEEDED</code> requires{" "}
+          <code className="text-zinc-200">WithRateLimiters(ratelimit.RateLimiters&#123;Signup, SignupIP&#125;)</code>.
+        </p>
         <JsonDrawer
           title="Request body"
           data={{ email: "user@example.com", password: "correct-horse-battery-staple" }}
@@ -275,8 +279,12 @@ const { csrf_token }: { csrf_token: string } = await res.json();`,
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Cookie / Bearer / 2FA" />
           <StatusBadge status={401} label="INVALID_CREDENTIALS" />
-          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters(ratelimit.RateLimiters{Login, LoginIP}))" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED" />
         </div>
+        <p>
+          <code className="text-zinc-200">RATE_LIMIT_EXCEEDED</code> requires{" "}
+          <code className="text-zinc-200">WithRateLimiters(ratelimit.RateLimiters&#123;Login, LoginIP&#125;)</code>.
+        </p>
         <JsonDrawer
           title="Request body"
           data={{ email: "user@example.com", password: "correct-horse-battery-staple" }}
@@ -409,8 +417,12 @@ if (data.two_factor_required) {
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Generic success" />
-          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters(ratelimit.RateLimiters{Resend, ResendIP}))" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED" />
         </div>
+        <p>
+          <code className="text-zinc-200">RATE_LIMIT_EXCEEDED</code> requires{" "}
+          <code className="text-zinc-200">WithRateLimiters(ratelimit.RateLimiters&#123;Resend, ResendIP&#125;)</code>.
+        </p>
         <JsonDrawer title="Request body" data={{ email: "user@example.com" }} />
         <JsonDrawer
           title="Generic response (all outcomes)"
@@ -459,8 +471,12 @@ if (data.two_factor_required) {
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="Anti-enumerated" />
-          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED (requires WithRateLimiters(ratelimit.RateLimiters{Reset, ResetIP}))" />
+          <StatusBadge status={429} label="RATE_LIMIT_EXCEEDED" />
         </div>
+        <p>
+          <code className="text-zinc-200">RATE_LIMIT_EXCEEDED</code> requires{" "}
+          <code className="text-zinc-200">WithRateLimiters(ratelimit.RateLimiters&#123;Reset, ResetIP&#125;)</code>.
+        </p>
         <JsonDrawer title="Request body" data={{ email: "user@example.com" }} />
         <JsonDrawer
           title="Reset request response"
