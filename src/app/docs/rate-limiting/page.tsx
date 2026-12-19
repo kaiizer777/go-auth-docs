@@ -127,86 +127,138 @@ ip := resolver.Resolve(r) // socket peer unless it is a trusted proxy`}
 
       <Section title="Handler Wiring & Custom Backends">
         <p>
-          Attach dedicated limiters to the HTTP handler with functional options
-          in <code>handler</code>, or implement <code>totp.Limiter</code> for
-          distributed stores such as Redis.{" "}
-          <code>handler.New(cfg, svc, opts...)</code> and{" "}
+          Attach dedicated limiters through{" "}
+          <code>ratelimit.RateLimiters</code> with{" "}
+          <code>goauth.WithRateLimiters(l)</code> on the root facade or{" "}
+          <code>handler.WithRateLimiters(l)</code> on the standalone HTTP
+          handler, or implement <code>totp.Limiter</code> for distributed stores
+          such as Redis. <code>handler.New(cfg, svc, opts...)</code> and{" "}
           <code>handler.NewAuthHandler</code> are pure assemblers returning{" "}
           <code>*handler.Handler</code> with no <code>error</code> and no{" "}
           <code>Close()</code> — callers own limiter lifecycles (calling{" "}
           <code>StartCleanup</code> / <code>Close()</code> on each limiter).
         </p>
+        <p>
+          <code>ratelimit.RateLimiters</code> has 24 independent{" "}
+          <code>RateLimiter</code> fields. Nil-field behavior differs by layer:{" "}
+          <code>goauth.WithRateLimiters</code> leaves a nil (or typed-nil) field
+          on the library default limiter built from <code>cfg.RateLimit</code>{" "}
+          and the feature config, while <code>handler.WithRateLimiters</code>{" "}
+          leaves a nil field on an unthrottled endpoint. Repeated root calls
+          compose field by field (non-nil fields overwrite); a second{" "}
+          <code>handler.WithRateLimiters</code> call wholly replaces the first
+          except that nil <code>Session</code> / <code>SessionIP</code> values
+          keep a pre-attached <code>SessionHandler</code>&apos;s limiters.
+          Custom limiters are caller-owned: <code>Auth.Close</code> does not
+          close them or stop their cleanup goroutines. Give each field its own
+          limiter instance — sharing one instance merges the two buckets into a
+          single quota.
+        </p>
         <KeyTable
           rows={[
-            [
-              "handler.WithRateLimiters(login, reset, signup)",
-              "Sets combined/account limiters for login, password reset, and signup.",
-            ],
-            [
-              "handler.WithIPRateLimiters(loginIP, resetIP, signupIP)",
-              "Sets IP-scoped limiters for login, password reset, and signup.",
-            ],
-            [
-              "handler.WithOAuthIPLimiters(oauthIP)",
-              "Applies IP rate limiting to OAuth initiation and callback routes.",
-            ],
-            [
-              "handler.WithTOTPLimiter(limiter)",
-              "Accepts ratelimit.RateLimiter.",
-            ],
-            [
-              "handler.WithResendLimiters / WithResendIPLimiters",
-              "Dedicated account/IP limiters for resend-verification routes.",
-            ],
-            [
-              "handler.WithProfileLimiters / WithProfileIPLimiters",
-              "Dedicated account/IP limiters for profile updates.",
-            ],
-            [
-              "handler.WithDeleteLimiters / WithDeleteIPLimiters",
-              "Dedicated account/IP limiters for account deletion.",
-            ],
-            [
-              "handler.WithSessionLimiters / WithSessionIPLimiters",
-              "Dedicated account/IP limiters for session routes.",
-            ],
-            [
-              "handler.WithLogoutLimiters / WithLogoutIPLimiters",
-              "Dedicated account/IP limiters for the fallback logout route.",
-            ],
-            [
-              "handler.WithPasskeyRegisterLimiters / WithPasskeyRegisterIPLimiters",
-              "Dedicated account/IP limiters for passkey registration.",
-            ],
-            [
-              "handler.WithAuditLimiters / WithAuditIPLimiters",
-              "Dedicated account/IP limiters for the audit-log list route.",
-            ],
-            [
-              "handler.WithMagicLinkLimiters(email, ip)",
-              "Email and IP limiters for magic link initiation.",
-            ],
+            ["Login", "Account-tier login limiter."],
+            ["LoginIP", "IP-tier login limiter."],
+            ["Signup", "Account-tier signup limiter."],
+            ["SignupIP", "IP-tier signup limiter."],
+            ["Reset", "Account-tier password reset request limiter."],
+            ["ResetIP", "IP-tier password reset request limiter."],
+            ["Resend", "Account-tier resend-verification limiter."],
+            ["ResendIP", "IP-tier resend-verification limiter."],
+            ["Profile", "Account-tier profile update limiter."],
+            ["ProfileIP", "IP-tier profile update limiter."],
+            ["Delete", "Account-tier account deletion limiter."],
+            ["DeleteIP", "IP-tier account deletion limiter."],
+            ["Session", "Account-tier session route limiter."],
+            ["SessionIP", "IP-tier session route limiter."],
+            ["Logout", "Account-tier fallback logout limiter."],
+            ["LogoutIP", "IP-tier fallback logout limiter."],
+            ["OAuthIP", "IP-tier OAuth initiation and callback limiter."],
+            ["TOTP", "TOTP verification limiter (account tier)."],
+            ["MagicLink", "Email-tier magic link initiation limiter."],
+            ["MagicLinkIP", "IP-tier magic link initiation limiter."],
+            ["PasskeyRegister", "Account-tier passkey registration limiter."],
+            ["PasskeyRegisterIP", "IP-tier passkey registration limiter."],
+            ["Audit", "Account-tier audit log list limiter."],
+            ["AuditIP", "IP-tier audit log list limiter."],
           ]}
         />
         <p>
           Each family has its own budget, so traffic on one endpoint cannot
           exhaust another. Passkey login, magic-link, and OAuth two-step flows
           use separate per-step keys, so completing one step does not consume
-          the next step&apos;s quota.
+          the next step&apos;s quota. Zero-value{" "}
+          <code>Config.RateLimit</code> windows and{" "}
+          <code>CleanupTick</code> select defaults of <code>15m</code> and{" "}
+          <code>5m</code> respectively; negative values fail validation with{" "}
+          <code>autherr.ErrRateLimitWindowInvalid</code> (
+          <code>&quot;rate limit window and cleanup tick cannot be
+          negative&quot;</code>).
         </p>
         <Code
           tabs={[
             {
-              label: "Handler Options",
+              label: "Root goauth.WithRateLimiters",
+              lang: "go",
+              filename: "root_limits.go",
+              code: `// Non-nil fields replace the matching limiter; nil fields keep the
+// library defaults built from cfg.RateLimit. Repeated calls compose
+// field by field. Custom limiters are caller-owned (Auth.Close leaves
+// them open).
+auth, err := goauth.NewWithStore(store, cfg,
+    goauth.WithRateLimiters(ratelimit.RateLimiters{
+        Login:             ratelimit.NewLimiter(15*time.Minute, 10),
+        LoginIP:           ratelimit.NewLimiter(15*time.Minute, 100),
+        Signup:            ratelimit.NewLimiter(15*time.Minute, 10),
+        SignupIP:          ratelimit.NewLimiter(15*time.Minute, 50),
+        Reset:             ratelimit.NewLimiter(15*time.Minute, 5),
+        ResetIP:           ratelimit.NewLimiter(15*time.Minute, 20),
+        Resend:            ratelimit.NewLimiter(15*time.Minute, 5),
+        ResendIP:          ratelimit.NewLimiter(15*time.Minute, 20),
+        Profile:           ratelimit.NewLimiter(15*time.Minute, 10),
+        ProfileIP:         ratelimit.NewLimiter(15*time.Minute, 50),
+        Delete:            ratelimit.NewLimiter(15*time.Minute, 10),
+        DeleteIP:          ratelimit.NewLimiter(15*time.Minute, 50),
+        Session:           ratelimit.NewLimiter(15*time.Minute, 60),
+        SessionIP:         ratelimit.NewLimiter(15*time.Minute, 300),
+        Logout:            ratelimit.NewLimiter(15*time.Minute, 30),
+        LogoutIP:          ratelimit.NewLimiter(15*time.Minute, 150),
+        OAuthIP:           ratelimit.NewLimiter(15*time.Minute, 100),
+        TOTP:              ratelimit.NewLimiter(5*time.Minute, 5),
+        MagicLink:         ratelimit.NewLimiter(15*time.Minute, 5),
+        MagicLinkIP:       ratelimit.NewLimiter(15*time.Minute, 20),
+        PasskeyRegister:   ratelimit.NewLimiter(15*time.Minute, 10),
+        PasskeyRegisterIP: ratelimit.NewLimiter(15*time.Minute, 50),
+        Audit:             ratelimit.NewLimiter(15*time.Minute, 30),
+        AuditIP:           ratelimit.NewLimiter(15*time.Minute, 150),
+    }),
+)
+if err != nil {
+    log.Fatal(err)
+}
+defer auth.Close() // does not close the custom limiters`,
+            },
+            {
+              label: "Standalone handler.WithRateLimiters",
               lang: "go",
               filename: "handler_limits.go",
-              code: `h := handler.New(
+              code: `// Every field is assigned: nil fields leave that endpoint unthrottled.
+// A second call wholly replaces the first, except nil Session/SessionIP
+// keep a pre-attached SessionHandler's limiters.
+h := handler.New(
     cfg,
     svc,
-    handler.WithRateLimiters(loginLim, resetLim, signupLim),
-    handler.WithIPRateLimiters(loginIPLim, resetIPLim, signupIPLim),
-    handler.WithOAuthIPLimiters(oauthIPLim),
-    handler.WithTOTPLimiter(totpLim),
+    handler.WithRateLimiters(ratelimit.RateLimiters{
+        Login:       ratelimit.NewLimiter(15*time.Minute, 10),
+        LoginIP:     ratelimit.NewLimiter(15*time.Minute, 100),
+        Reset:       ratelimit.NewLimiter(15*time.Minute, 5),
+        ResetIP:     ratelimit.NewLimiter(15*time.Minute, 20),
+        Signup:      ratelimit.NewLimiter(15*time.Minute, 10),
+        SignupIP:    ratelimit.NewLimiter(15*time.Minute, 50),
+        OAuthIP:     ratelimit.NewLimiter(15*time.Minute, 100),
+        TOTP:        ratelimit.NewLimiter(5*time.Minute, 5),
+        MagicLink:   ratelimit.NewLimiter(15*time.Minute, 5),
+        MagicLinkIP: ratelimit.NewLimiter(15*time.Minute, 20),
+    }),
 )`,
             },
             {
@@ -230,6 +282,19 @@ func (l *RedisTOTPLimiter) Reset(key string) {
             },
           ]}
         />
+        <Callout variant="note" title="Limiter option consolidation in v0.7.0">
+          <p>
+            The 18 root <code>With*</code> limiter options and 19 handler{" "}
+            <code>With*Limiter*</code> options were replaced by{" "}
+            <code>WithRateLimiters</code>. Magic-link email and IP limiters (
+            <code>MagicLink</code>, <code>MagicLinkIP</code>) are customizable
+            through <code>ratelimit.RateLimiters</code> at both layers. The
+            upstream changelog describes &quot;54 rate-limiter options&quot;
+            removed; the <code>6aa38f7</code> diff removes 37{" "}
+            <code>func With*</code> declarations (18 in goauth.go, 19 in
+            handler/handler.go).
+          </p>
+        </Callout>
       </Section>
 
       <Section title="HTTP 429 Responses & Retry-After">

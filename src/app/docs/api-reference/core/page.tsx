@@ -116,8 +116,8 @@ func NewWithStore(store db.Store, cfg config.Config, opts ...Option) (*Auth, err
               "Returns the passwordless magiclink.Service, or a fail-closed unconfiguredMagicLinkService returning autherr.CodeInvalidConfig (errMagicLinkNotConfigured) when disabled.",
             ],
             [
-              "Root limiter options",
-              "WithResendRateLimiters, WithProfileRateLimiters, WithDeleteRateLimiters, WithSessionRateLimiters, WithLogoutRateLimiters, WithPasskeyRegisterRateLimiters, WithAuditRateLimiters, plus their ...IP... variants, supply custom per-endpoint limiters; see /docs/rate-limiting for the full matrix.",
+              "WithRateLimiters(l ratelimit.RateLimiters) Option",
+              "Supplies custom limiters for the 24 ratelimit.RateLimiters fields (Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend, ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP, Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP, PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP). Non-nil fields overwrite; repeated calls compose field by field; nil and typed-nil fields leave the prior value (library default when unset). Custom limiters are caller-owned; see /docs/rate-limiting.",
             ],
             [
               "OAuthService() oauth.Service",
@@ -323,24 +323,12 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
               "Attaches an OAuthService and OAuthRegistry.",
             ],
             [
-              "WithRateLimiters(login, reset, signup)",
-              "Attaches account-tier ratelimit.RateLimiter instances.",
-            ],
-            [
-              "WithIPRateLimiters(loginIP, resetIP, signupIP)",
-              "Attaches IP-tier ratelimit.RateLimiter instances.",
-            ],
-            [
-              "WithOAuthIPLimiters(oauthIP)",
-              "Attaches an IP-tier ratelimit.RateLimiter for OAuth initiate/callback routes.",
+              "WithRateLimiters(l ratelimit.RateLimiters)",
+              "Configures custom limiters for the 24 fields (Login, LoginIP, Signup, SignupIP, Reset, ResetIP, Resend, ResendIP, Profile, ProfileIP, Delete, DeleteIP, Session, SessionIP, Logout, LogoutIP, OAuthIP, TOTP, MagicLink, MagicLinkIP, PasskeyRegister, PasskeyRegisterIP, Audit, AuditIP). Every field is assigned, so a second call wholly replaces the first; nil fields leave the matching endpoint unthrottled (nil Session/SessionIP keep a pre-attached SessionHandler's limiters).",
             ],
             [
               "WithTOTPService(svc)",
               "Attaches a totp.Service to Handler.",
-            ],
-            [
-              "WithTOTPLimiter(limiter)",
-              "Accepts a ratelimit.RateLimiter for TOTP verification routes.",
             ],
             [
               "RequestTimeout(d)",
@@ -377,10 +365,6 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler`}
             [
               "WithHookDispatcher(d)",
               "Injects a *hooks.Dispatcher for lifecycle hook callbacks.",
-            ],
-            [
-              "Dedicated limiter options",
-              "WithResendLimiters, WithProfileLimiters, WithDeleteLimiters, WithSessionLimiters, WithLogoutLimiters, WithPasskeyRegisterLimiters, WithAuditLimiters, WithMagicLinkLimiters, and their IP-tier variants; see /docs/rate-limiting.",
             ],
           ]}
         />
