@@ -231,9 +231,11 @@ enabled, err := totpSvc.Status(ctx, userID)`}
           throttling: <code>NewServiceWithStore</code> builds a limiter from{" "}
           <code>AttemptWindow</code> / <code>MaxAttemptsPerWindow</code>{" "}
           (defaults: 5 attempts per 5 minutes).{" "}
-          <code>DisableTOTP</code> is
-          throttled per user before any credential check. User-scoped
-          signatures use <code>uuid.UUID</code> (
+          <code>DisableTOTP</code> is throttled per user before any credential
+          check.
+        </p>
+        <p>
+          User-scoped signatures use <code>uuid.UUID</code> (
           <code>github.com/google/uuid</code> v1.6.0, intentionally retained as
           the v1 identifier type) with <code>uuid.Nil</code> as the unset
           sentinel.
