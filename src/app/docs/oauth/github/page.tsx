@@ -43,7 +43,7 @@ export default function GitHubOAuthPage() {
         <KeyTable
           rows={[
             ["ClientID", "GitHub OAuth App Client ID."],
-            ["ClientSecret", "GitHub OAuth App Client Secret (redacted via slog.LogValuer)."],
+            ["ClientSecret", "GitHub OAuth App Client Secret (json:\"-\" and redacted via slog.LogValuer)."],
             ["RedirectURL", "Exact registered callback URL (/auth/oauth/github/callback)."],
             ["Scopes", "Optional override; defaults to read:user, user:email."],
             ["Enabled", "bool; set true to enable the provider."],

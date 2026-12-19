@@ -543,7 +543,10 @@ if (data.two_factor_required) {
         <p>
           Returns the authenticated session metadata using its 64-character hex
           SHA-256 digest (<code className="text-zinc-200">session_id</code>),
-          never the raw token.
+          never the raw token. Raw session tokens are never exposed via
+          request-context accessors in v0.7.0 (use{" "}
+          <code className="text-zinc-200">handler.SessionIDFromContext</code>{" "}
+          for the session UUID).
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={200} label="OK" />
