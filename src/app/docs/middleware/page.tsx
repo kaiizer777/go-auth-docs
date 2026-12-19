@@ -44,11 +44,7 @@ export default function Middleware() {
             ],
             [
               "SessionIDFromContext(ctx)",
-              "Returns (uuid.UUID, bool) for the session record ID.",
-            ],
-            [
-              "RawSessionIDFromContext(ctx)",
-              "Returns (string, bool) for the raw session token.",
+              "Returns (uuid.UUID, bool) for the session record ID (raw session tokens are never exposed in context).",
             ],
           ]}
         />
@@ -65,11 +61,9 @@ protected := handler.RequireAuth(sessionSvc, &cfg)(
         }
         sess := handler.SessionFromContext(r.Context())
         sessID, _ := handler.SessionIDFromContext(r.Context())
-        rawID, _ := handler.RawSessionIDFromContext(r.Context())
         _ = userID
         _ = sess
         _ = sessID
-        _ = rawID
     }),
 )
 mux.Handle("/api/profile", protected)`}
@@ -88,7 +82,7 @@ mux.Handle("/api/profile", protected)`}
           <code>csrf.PreAuthMiddleware(&amp;cfg)</code> enforce Double Submit
           Cookie validation: unsafe requests must send an{" "}
           <code>X-CSRF-Token</code> header matching the 64-hex{" "}
-          <code>cfg.CSRFCookieName</code> cookie. Safe methods (
+          <code>cfg.CSRF.CookieName</code> cookie. Safe methods (
           <code>GET</code>, <code>HEAD</code>, <code>OPTIONS</code>,{" "}
           <code>TRACE</code>) ensure the CSRF cookie exists. Unsafe requests
           reject a present <code>Origin</code> (or a <code>Referer</code>

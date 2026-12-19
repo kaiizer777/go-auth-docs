@@ -116,7 +116,7 @@ func NewServiceWithStore(store db.Store, cfg *config.Config) (Service, error)`}
             ],
             [
               "SetSessionCookie(w, rawID, cfg)",
-              "Writes the session cookie with MaxAge set to SessionAbsoluteMaxAge.",
+              "Writes the session cookie with MaxAge set to Session.AbsoluteMaxAge.",
             ],
             [
               "SetSessionCookieWithExpiry(w, rawID, expiresAt, cfg)",
@@ -256,6 +256,7 @@ func RetryAfterFromError(err error) (int, bool)`}
     ConsumeChallengeToken(ctx context.Context, rawToken string) (*db.UserView, error)
     DisableTOTP(ctx context.Context, userID uuid.UUID, password, code string) error
     Status(ctx context.Context, userID uuid.UUID) (bool, error)
+    RetryAfter(userID uuid.UUID) time.Duration
 }
 
 func NewServiceWithStore(
@@ -376,48 +377,37 @@ func NewServiceWithStore(
         <Code
           lang="go"
           filename="passkey/service.go"
-          code={`// passkey/service.go:28
-type Service struct
+          code={`// passkey/service.go:28-35
+type Service interface {
+	BeginRegistration(ctx context.Context, userID uuid.UUID) (*protocol.CredentialCreation, error)
+	FinishRegistration(ctx context.Context, userID uuid.UUID, name string, r *http.Request) (*db.WebAuthnCredential, error)
+	BeginLogin(ctx context.Context, email string) (*protocol.CredentialAssertion, error)
+	FinishLogin(ctx context.Context, r *http.Request) (*db.User, error)
+	ListCredentials(ctx context.Context, userID uuid.UUID) ([]*db.WebAuthnCredential, error)
+	DeleteCredential(ctx context.Context, userID, credID uuid.UUID, r *http.Request) error
+}
 
-// passkey/service.go:39-41
-func (s *Service) SetIPResolver(r *ratelimit.IPResolver)
+// SetIPResolver is on the unexported *service concrete type (passkey/service.go:50-52).
+func (s *service) SetIPResolver(r *ratelimit.IPResolver)
 
-// passkey/service.go:44-77
+// passkey/service.go:55-61
 func NewService(
 	cfg config.WebAuthnConfig,
 	store db.Store,
 	hookDispatcher *hooks.Dispatcher,
 	hookCfg *hooks.Hooks,
 	auditSvc audit.Service,
-) (*Service, error)
-
-// passkey/service.go:80-114
-func (s *Service) BeginRegistration(ctx context.Context, userID uuid.UUID) (*protocol.CredentialCreation, error)
-
-// passkey/service.go:117-191
-func (s *Service) FinishRegistration(ctx context.Context, userID uuid.UUID, name string, r *http.Request) (*db.WebAuthnCredential, error)
-
-// passkey/service.go:195-207
-func (s *Service) BeginLogin(ctx context.Context, _ string) (*protocol.CredentialAssertion, error)
-
-// passkey/service.go:210-293
-func (s *Service) FinishLogin(ctx context.Context, r *http.Request) (*db.User, error)
-
-// passkey/service.go:296-304
-func (s *Service) ListCredentials(ctx context.Context, userID uuid.UUID) ([]*db.WebAuthnCredential, error)
-
-// passkey/service.go:307-324
-func (s *Service) DeleteCredential(ctx context.Context, userID uuid.UUID, credID uuid.UUID, r *http.Request) error`}
+) (Service, error)`}
         />
         <KeyTable
           rows={[
             [
               "Service",
-              "WebAuthn ceremonies and credential management backed by db.Store; holds the webauthn instance, config, hook dispatcher, audit service, and optional IP resolver.",
+              "Interface for WebAuthn ceremonies and credential management. Concrete *service is unexported and holds the webauthn instance, config, hook dispatcher, audit service, and optional IP resolver.",
             ],
             [
               "SetIPResolver",
-              "Supplies the resolver for the IP recorded in passkey audit events and hook payloads; a nil resolver falls back to r.RemoteAddr.",
+              "Method on the unexported *service struct supplying the resolver for the IP recorded in passkey audit events and hook payloads; a nil resolver falls back to r.RemoteAddr.",
             ],
             [
               "NewService",

@@ -98,29 +98,29 @@ cfg.AllowedMethods = []string{"GET", "POST", "DELETE", "OPTIONS"}`}
       <Section title="Sessions & CSRF">
         <KeyTable
           rows={[
-            ["SessionIdleTimeout (30m)", "Sliding window refreshed on activity."],
-            ["SessionAbsoluteMaxAge (24h)", "Hard lifetime cap regardless of activity."],
-            ["SessionCookieSecure (true)", "Cookies require HTTPS by default; false is supported for plain-HTTP localhost only — unsafe anywhere else."],
-            ["SessionCookiePath (\"/\")", "Cookie Path for the session; it must cover the mounted /auth family. / and /auth are accepted; narrower values such as /auth/oauth are rejected with autherr.ErrSessionCookiePathInvalid."],
-            ["CSRFCookieMaxAge (24h)", "Lifetime of the Double Submit CSRF cookie."],
-            ["RequireEmailVerification (true)", "DefaultConfig requires verified email for password login; unverified credentials yield no session. Set false to opt out (honored, logs a warning)."],
+            ["Session.IdleTimeout (30m)", "Sliding window refreshed on activity."],
+            ["Session.AbsoluteMaxAge (24h)", "Hard lifetime cap regardless of activity."],
+            ["Session.DisableSessionCookieSecure (false)", "Zero value keeps Secure on session, CSRF, and GET-redirect OAuth state cookies (SameSite=None OAuth state cookies always stay Secure); true is for plain-HTTP local dev only."],
+            ["Session.CookiePath (\"/\")", "Cookie Path for the session; it must cover the mounted /auth family. / and /auth are accepted; narrower values such as /auth/oauth are rejected with autherr.ErrSessionCookiePathInvalid."],
+            ["CSRF.CookieMaxAge (24h)", "Lifetime of the Double Submit CSRF cookie."],
+            ["Password.DisableEmailVerification (false)", "Zero value requires verified email for password login; unverified credentials yield no session. Set true to opt out (honored, logs a warning)."],
           ]}
         />
         <Code
           code={`// Shorten idle windows on shared devices; keep the absolute cap.
-cfg.SessionIdleTimeout = 15 * time.Minute
-cfg.SessionAbsoluteMaxAge = 12 * time.Hour`}
+cfg.Session.IdleTimeout = 15 * time.Minute
+cfg.Session.AbsoluteMaxAge = 12 * time.Hour`}
         />
         <Callout variant="warning" title="Migrating from a narrower cookie path">
           <p>
             A deployment that previously set a narrower{" "}
-            <code className="font-mono text-[13px] text-zinc-200">SessionCookiePath</code>{" "}
+            <code className="font-mono text-[13px] text-zinc-200">Session.CookiePath</code>{" "}
             must expire the old cookie at its previous{" "}
             <code className="font-mono text-[13px] text-zinc-200">Path</code>{" "}
             (and{" "}
             <code className="font-mono text-[13px] text-zinc-200">Domain</code>,
             if set) or change{" "}
-            <code className="font-mono text-[13px] text-zinc-200">SessionCookieName</code>.
+            <code className="font-mono text-[13px] text-zinc-200">Session.CookieName</code>.
             Otherwise the more-specific stale cookie shadows the new one on that
             route family until it expires.
           </p>
